@@ -1,0 +1,18 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "routes": [
+    {
+      "src": "/(.*)",
+      "dest": "https://origin.regemarkfp.com/$1",
+      "transforms": [
+        {
+          "type": "request.headers",
+          "op": "set",
+          "target": { "key": "x-rfp-edge" },
+          "args": "$RFP_EDGE_SECRET",
+          "env": ["RFP_EDGE_SECRET"]
+        }
+      ]
+    }
+  ]
+}
