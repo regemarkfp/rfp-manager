@@ -252,7 +252,7 @@
 
   function open() {
     const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-    ws = new WebSocket(`${proto}://${location.host}/live/ws${CG.query}`);
+    ws = new WebSocket(`${proto}://${(document.cookie.match(/(?:^|;\s*)rfp_ws=([^;]+)/) || [])[1] || location.host}/live/ws${CG.query}`);   // rfp_ws: behind Vercel, straight to the server
     ws.onopen = () => {
       CG.connected = true;
       reconnectDelay = 500;
