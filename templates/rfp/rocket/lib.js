@@ -66,7 +66,7 @@
 
   // where the data comes from: RFP Manager's /rl/ws. A page from RFP Manager finds it by itself, OBS can add ?ws=…,
   // and in CasparCG (a file:// template) the address comes in the template data: update({ ws, part })
-  RL.wsUrl = (() => { const q = new URLSearchParams(location.search).get('ws'); if (q) return q; if (location.protocol === 'file:' || !location.host) return ''; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/rl/ws'; })();
+  RL.wsUrl = (() => { const q = new URLSearchParams(location.search).get('ws'); if (q) return q; if (location.protocol === 'file:' || !location.host) return ''; return (location.protocol === 'https:' ? 'wss://' : 'ws://') + ((document.cookie.match(/(?:^|;\s*)rfp_ws=([^;]+)/) || [])[1] || location.host) + '/rl/ws'; })();
   let retryT = null;
   RL.connect = function (url) {
     if (url) { if (url === RL.wsUrl && ws && ws.readyState < 2) return; RL.wsUrl = url; if (ws) { ws.onclose = null; try { ws.close(); } catch (e) { /* gone */ } } }
