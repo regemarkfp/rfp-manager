@@ -33,6 +33,26 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.9.9
+
+- **Rocket League remote** (`http://<production PC>:<port>/rl/remote`): run the Rocket League graphics from any browser on the network – a phone, a tablet or another PC – while the game stays connected to the production PC. It has the operator essentials: game connection (source and address), score, clock and **series wins** (− / +, swap sides, reset), the **graphics switches**, the **moments** (goal stinger per team, transition, kick-off GO, overtime, winner, event icons, capture the post-game scoreboard), match and team names / tags / colours, and the live players. Big buttons for touch screens.
+  - **PIN**: set it on the control page (**Remote & shortcuts** → PIN, 4 to 12 letters or numbers; **Turn off** switches remote control off). The remote page asks for it once and remembers it on that device (**Lock** forgets it). Only a salted hash is kept on the PC, five wrong PINs from one address wait a minute, and a new PIN locks every remote out. With the PIN the remote changes the match and the graphics; the theme, CasparCG, outputs and shortcuts need a sign-in. Signed in to RFP Manager, the remote needs no PIN. **Just watch** shows it without control.
+  - The Remote & shortcuts tab lists the remote page's addresses on this PC's network, and warns when this PC only answers itself and Tailscale devices (Settings → This machine → Who can reach this app → the local network).
+- **Keyboard shortcuts** on the control and remote pages, the same for every operator: 1–9 the graphics on / off, Q / W goal stinger blue / orange, T transition, G kick-off GO, O overtime, Z / X winner, I event icons, P capture the scoreboard, A / S series win + blue / orange (series −, swap sides and reset series can have keys too). Change them in **Remote & shortcuts → Keyboard shortcuts** (click, press the key; Backspace = none; **Default keys**). Each button shows its key and flashes when the key is pressed; they do nothing while you type in a field.
+- **The Rocket League control page in tabs**: **Control** (match, teams, graphics and moments, program preview, live players), **Customise** (theme & branding, logo, graphic colours, with a preview beside), **Outputs** (CasparCG layers, OBS browser sources) and **Remote & shortcuts**. The address keeps the tab (`/rl/control#custom`).
+- Fix: the minimap no longer throws an error drawing in a hidden preview.
+
+### 1.9.8
+
+- **vMix Data Sources**: vMix can be a graphics machine with everything RFP Manager knows. In vMix's Data Source Manager add a **JSON** source with one of these addresses (interval 1 second), then bind the fields of a GT title to its columns. Every address returns a table (an array of rows, every value text), free from the production PC and with `?key=<screen key>` from another machine:
+  - `/live/api/vmix/values` – every live value in one row (score, teams, clocks, devices, timeline, custom variables, Rocket League …); `?keys=score,overs` for just those columns in that order, `?only=teamA_,bat_` by prefix
+  - `/live/api/vmix/teams` – team A and team B, a row each (name, short, logo, colours …)
+  - `/live/api/vmix/graphic/<graphic id>` – what a graphic sends, one row, with `onair`. It shows the same batter / player / innings / team as the one on air, or the one asked for (`?playerId=`, `?innings=`, `?team=`, `?stat=`)
+  - `/live/api/vmix/rows/<graphic id>` – its numbered lines as rows (batting and bowling cards, line-ups, partnerships, fall of wickets, standings, fixtures, start lists, results …), the graphic's own list first, `?rows=<prefix>` for another (e.g. `stat`)
+  - `/live/api/vmix/onair/lt` (`/fs`, `/bug`, `/wipe`) – the graphic of that kind on air now with its data (one title in vMix for every lower third); `/live/api/vmix/onair` lists everything on air
+  - `/live/api/vmix/list` (a row per value: key, value, group), `/live/api/vmix/graphics` (every graphic with its addresses) and `/live/api/vmix` (these addresses)
+  - Pictures (logos, photos) come as full web addresses; `?images=file` gives the file on this PC when vMix runs on it. Settings → Connections → **vMix Data Sources** lists the addresses for this PC and for each graphic.
+
 ### 1.9.7
 
 - **Scopes meters to broadcast standards** (RFP Manager's /scopes and RFP Scopes 1.0.4): the colours sit on the scale, so a level lights only the zones it reaches – green below the alignment level, yellow up to the highest permitted peak, red above it, with a line at −1 dBFS (the true-peak limit for delivery, EBU R128 / streaming). Choose the standard under the meters: **EBU R68** (−18 dBFS reference, −9 max), **SMPTE RP155** (−20 reference, −10 max) or **Streaming** (−18 reference, −6 max). The peak numbers take the colour of their zone, the short-term and integrated loudness turn green within ±1 LU of the target, yellow a little off and red far off, and the Peaks check warns above the permitted peak and fails over −1 dBFS.
@@ -222,6 +242,7 @@ Easy to use for anyone, everywhere (the File Sharing approach across the Studio,
   - Game data from the **SOS plugin** (BakkesMod, `ws://localhost:49122`), Psyonix's **official Stats API** (`TAStatsAPI.ini` / `DefaultStatsAPI.ini`: `PacketSendRate=30`, `WebPort=49125` – 49124 is taken by the RocketLink voice-chat plugin; or its TCP port `tcp://localhost:49123`), or a **relay** on another PC (any `ws://` address; SOS and official messages are both understood).
   - The graphics are CasparCG templates (`templates/rfp/rocket/overlay.html`), **one layer per graphic** from layer 40: scorebug, boost bars and event icons, player card and boost meter, minimap, goal stinger / GO / overtime / winner, replay transitions, post-game scoreboard. The switches take them in and out (CG PLAY / STOP); each layer reads the fast data (boost, clock, car positions) from `/rl/ws` itself. Copy `templates/rfp` (with `rocket`) into CasparCG's template folder.
   - The same pages still work in OBS: `/rl/overlay`, `/rl/postgame`, `/rl/stats` (add `?part=scorebug,boost` for some of them only).
+  - **Remote control from any browser** (`/rl/remote`, with a PIN) and **keyboard shortcuts**; the control page has tabs (Control, Customise, Outputs, Remote & shortcuts). See What's new 1.9.9.
   - **From the match on air** fills the teams (names, tags, colours, logos) from the Rocket League fixture in Graphics control. Series wins count by themselves when a game ends.
   - Live values `{rl_…}` (score, clock, seconds, overtime, replay, spectated player and their boost, last goal …) for graphics triggers, dashboards and templates.
 - **Game triggers for Rocket League and at set times**: goal, assist, shot, save, epic save, demolition, aerial goal, hat trick, kick-off, goal replay start / end, overtime, game start / end, series point; **Game clock reaches** (At `1:00`, `+1:00` in overtime) and **Time of day** (At `19:30`, any sport). New action **Rocket League graphic**: take one in or out, transition, GO, overtime, winner, post-game, series ±1.
@@ -1110,6 +1131,8 @@ Everything this production PC talks to, in one place (Admins, on the production 
   (no key from the same PC, `?key=<screen key>` from another machine):
   `/live/api/companion/macro/<name>`, `/timeline/go` (play, pause, stop, prev), `/take/<graphic id>`,
   `/out/<graphic id>`, `/hideall`, `/device/<device id>/<command>?value=…`, and `/values` (every live value as JSON).
+- **vMix Data Sources**: JSON tables vMix's Data Source Manager reads, so vMix titles show RFP Manager's data
+  (`/live/api/vmix/values`, `/teams`, `/graphic/<id>`, `/rows/<id>`, `/onair/lt` …; see What's new 1.9.8).
 
 **MIDI and X-keys** plugged into the production PC connect by themselves, like vMix: add a MIDI or X-keys device in
 Settings → Connections (optionally the part of the port / unit name to use; the ports found on the PC are listed
