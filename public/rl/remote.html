@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0b">
+<title>RL Remote</title>
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="stylesheet" href="/rl/theme.css">
+<style>
+/* Rocket League remote (2.0): the operator essentials from any browser on the network – the game stays connected on the
+   production PC. With the PIN set on the control page (Remote & shortcuts), or signed in to RFP Manager. */
+html,body{background:#0f0f0f;min-height:100%}
+body{font-family:var(--font-body,var(--font));font-size:15px;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2,h3{font-family:var(--font-head)}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--ink);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.top img{height:28px}
+.brand{font-family:var(--font-head);font-weight:800;letter-spacing:.06em;font-style:italic;font-size:17px}
+.brand span{color:var(--muted);font-weight:400;font-style:normal;margin-left:6px;font-size:12px;letter-spacing:.2em}
+.sp{flex:1}
+.pill{display:flex;align-items:center;gap:8px;padding:6px 16px;background:var(--slab2);font-size:11px;letter-spacing:.12em;text-transform:uppercase;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.pill i{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+.pill.connected i{background:var(--good);box-shadow:0 0 8px var(--good)}
+.pill.connecting i{background:var(--gold);animation:bl 1s infinite}
+.pill.locked i{background:var(--gold)}
+.pill.unlocked i{background:var(--good)}
+@keyframes bl{50%{opacity:.3}}
+button{font-family:var(--font);font-size:13px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;background:var(--slab3);border:0;color:var(--text);padding:12px 16px;cursor:pointer;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);touch-action:manipulation}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.35;cursor:default;transform:none}
+button.acc{background:var(--accent);color:#000}
+button.sm{padding:6px 12px;font-size:11px}
+input,select{font-family:var(--font);font-size:16px;background:var(--ink);border:0;color:var(--text);padding:10px 14px;width:100%;outline:none;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+input[type=color]{padding:2px;height:42px;width:56px;flex:none;clip-path:none}
+input:disabled,select:disabled{opacity:.5}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:14px;padding:14px;max-width:1400px;margin:0 auto}
+.sec{background:var(--slab2);border:1px solid var(--line);padding:14px}
+.sec h3{display:inline-block;margin:0 0 12px;font-size:12px;letter-spacing:.24em;background:var(--accent);color:#000;padding:3px 16px;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.row{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+.row label{font-size:11px;letter-spacing:.16em;color:var(--muted);min-width:70px;text-transform:uppercase}
+.hint{font-size:12px;color:var(--muted);line-height:1.5}
+.score{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:stretch}
+.ser kbd.hk{display:none}
+input[type=checkbox]{clip-path:none;width:auto;accent-color:var(--accent)}
+@media (max-width:480px){.side{padding:10px 6px}.side .nm{font-size:15px}.ser button{width:38px}.mid .clock{font-size:20px}}
+.side{background:linear-gradient(180deg,var(--c) 0 5px,var(--slab3) 5px);padding:12px;text-align:center;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%)}
+.side .nm{font-family:var(--font-head);font-weight:800;font-size:18px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side .tag{color:var(--muted);font-size:11px;letter-spacing:.2em}
+.side .goals{font-size:40px;font-weight:900;line-height:1.1}
+.ser{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:6px}
+.ser b{font-size:28px;min-width:34px}
+.ser button{width:46px;padding:8px 0;font-size:20px}
+.mid{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;color:var(--muted);font-size:11px;letter-spacing:.16em;text-align:center}
+.mid .clock{font-size:26px;font-weight:900;color:var(--text);letter-spacing:0}
+.toggles{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.tg{padding:18px 8px;text-align:center;background:var(--slab3);cursor:pointer;user-select:none;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:12px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);touch-action:manipulation}
+.tg.on{background:rgba(0,255,130,.14);color:var(--accent);box-shadow:inset 0 -4px 0 var(--accent)}
+.tg.big{grid-column:1/-1}
+.tg.big.on{background:rgba(255,59,59,.15);color:#fff;box-shadow:inset 0 -4px 0 var(--live)}
+.locked .tg{cursor:default;opacity:.6}
+.moments{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.moments button{padding:16px 8px}
+.moments .blue{box-shadow:inset 0 -4px 0 var(--c0)}.moments .orange{box-shadow:inset 0 -4px 0 var(--c1)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:10px;letter-spacing:.16em;color:var(--muted);text-align:center;padding:4px;font-weight:600}
+th:first-child,td:first-child{text-align:left}
+td{padding:7px 4px;text-align:center;border-top:1px solid var(--line)}
+td:first-child{border-left:4px solid var(--c);padding-left:8px;font-weight:700;text-transform:uppercase}
+tr.t td{background:rgba(255,255,255,.06)}
+details summary{cursor:pointer;font-size:12px;letter-spacing:.2em;color:var(--accent);font-weight:800;padding:4px 0;list-style:none}
+details summary::before{content:'▸ '}details[open] summary::before{content:'▾ '}
+.teams{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+@media (max-width:560px){.teams{grid-template-columns:1fr}}
+kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,0,.35);color:inherit;font:700 11px Consolas,monospace;letter-spacing:0;opacity:.8}
+.hk-hit{animation:hkhit .45s}@keyframes hkhit{0%{filter:brightness(2.2)}100%{filter:none}}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:4px 16px;margin-top:8px;font-size:13px}
+.keys div{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0}
+.keys b{font-family:Consolas,monospace;color:var(--accent)}
+/* the PIN screen */
+#lock{position:fixed;inset:0;background:rgba(8,8,8,.96);z-index:20;display:grid;place-items:center;padding:20px}
+#lock[hidden]{display:none}
+.lockbox{width:min(360px,100%);text-align:center}
+.lockbox h2{margin:12px 0 4px;font-style:italic;letter-spacing:.06em}
+.lockbox input{font-size:28px;text-align:center;letter-spacing:.3em;margin:16px 0 10px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.pad button{padding:16px 0;font-size:22px}
+#lockErr{color:var(--bad);min-height:20px;font-size:13px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--slab3);padding:10px 18px;font-size:13px;z-index:30;display:none;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="top">
+  <img class="brand-logo" src="/rl/rfp-logo.png" alt="Logo" style="transform:none"><div class="brand">ROCKET LEAGUE<span>REMOTE</span></div>
+  <div class="sp"></div>
+  <div class="pill" id="pill"><i></i><span id="pillT">Connecting</span></div>
+  <div class="pill locked" id="lockPill"><i></i><span id="lockT">Locked</span></div>
+  <button class="sm" id="lockBtn" title="Forget the PIN on this device">Lock</button>
+</div>
+
+<div id="lock" hidden>
+  <div class="lockbox">
+    <img src="/rl/rfp-logo.png" alt="" style="height:48px">
+    <h2>REMOTE CONTROL</h2>
+    <div class="hint" id="lockWhy">Type the PIN set on the production PC (Rocket League control → Remote &amp; shortcuts).</div>
+    <input id="pinIn" type="password" inputmode="numeric" autocomplete="current-password" maxlength="12" placeholder="PIN">
+    <div class="pad" id="pad"></div>
+    <div class="row" style="justify-content:center"><button class="acc" id="unlock" style="flex:1">Unlock</button><button id="watch">Just watch</button></div>
+    <div id="lockErr"></div>
+  </div>
+</div>
+
+<main id="main" class="locked">
+  <section class="sec" style="grid-column:1/-1">
+    <h3>SCORE &amp; SERIES</h3>
+    <div class="score">
+      <div class="side" id="side0" style="--c:var(--blue)"><div class="nm" id="nm0">Blue</div><div class="tag" id="tag0"></div><div class="goals num" id="g0">0</div>
+        <div class="ser"><button data-s="0" data-d="-1" data-hk="seriesA-">−</button><b class="num" id="sw0">0</b><button data-s="0" data-d="1" data-hk="seriesA+">+</button></div></div>
+      <div class="mid"><div id="fmt">BEST OF 5</div><div class="clock num" id="clock">–:––</div><div id="gameNo"></div></div>
+      <div class="side" id="side1" style="--c:var(--orange)"><div class="nm" id="nm1">Orange</div><div class="tag" id="tag1"></div><div class="goals num" id="g1">0</div>
+        <div class="ser"><button data-s="1" data-d="-1" data-hk="seriesB-">−</button><b class="num" id="sw1">0</b><button data-s="1" data-d="1" data-hk="seriesB+">+</button></div></div>
+    </div>
+    <div class="row" style="margin-top:12px;flex-wrap:wrap"><button id="swap" data-hk="swap">⇄ Swap sides</button><button id="reset" data-hk="resetSeries">Reset series</button>
+      <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="autoSeries" style="width:auto"> Auto-add series win</label></div>
+  </section>
+
+  <section class="sec">
+    <h3>GRAPHICS</h3>
+    <div class="toggles" id="toggles"></div>
+  </section>
+
+  <section class="sec">
+    <h3>MOMENTS</h3>
+    <div class="moments" id="moments">
+      <button class="blue" data-act="testGoal" data-team="0" data-hk="goalA">Goal · <span class="t0">Blue</span></button>
+      <button class="orange" data-act="testGoal" data-team="1" data-hk="goalB">Goal · <span class="t1">Orange</span></button>
+      <button data-act="testTransition" data-hk="transition">Transition</button>
+      <button data-act="testGo" data-hk="go">Kick-off GO</button>
+      <button data-act="testOT" data-hk="overtime">Overtime</button>
+      <button data-act="testIcons" data-hk="icons">Event icons</button>
+      <button class="blue" data-act="testWinner" data-team="0" data-hk="winnerA">Winner · <span class="t0">Blue</span></button>
+      <button class="orange" data-act="testWinner" data-team="1" data-hk="winnerB">Winner · <span class="t1">Orange</span></button>
+      <button class="acc" data-act="snapshotPostgame" data-hk="snapshot">Capture scoreboard</button>
+    </div>
+  </section>
+
+  <section class="sec">
+    <h3>MATCH &amp; TEAMS</h3>
+    <div class="row"><label>Title</label><input data-k="title" placeholder="Event name"></div>
+    <div class="row"><label>Subtitle</label><input data-k="subtitle" placeholder="Stage / round"></div>
+    <div class="row"><label>Format</label><select data-k="bestOf" data-num="1"><option value="1">Single game</option><option value="3">Best of 3</option><option value="5">Best of 5</option><option value="7">Best of 7</option><option value="9">Best of 9</option></select></div>
+    <div class="row"><label></label><label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="useGameNames" style="width:auto"> Use team names from the game</label></div>
+    <div class="teams" id="teams"></div>
+  </section>
+
+  <section class="sec">
+    <h3>GAME CONNECTION</h3>
+    <div class="row"><label>Source</label><select id="srcSel"><option value="sos">SOS plugin (BakkesMod)</option><option value="official">Official Stats API (no mods)</option><option value="relay">Relay on another PC</option></select></div>
+    <div class="row"><label>Address</label><input id="srcUrl" spellcheck="false"></div>
+    <div class="hint" id="srcHint"></div>
+  </section>
+
+  <section class="sec">
+    <h3>LIVE PLAYERS</h3>
+    <table id="pl"><tr><td class="hint" style="border:0">Waiting for game data …</td></tr></table>
+  </section>
+
+  <section class="sec">
+    <details><summary>KEYBOARD SHORTCUTS</summary>
+      <div class="hint" style="margin-top:6px">Change them on the control page (Remote &amp; shortcuts). They do nothing while you type in a field.</div>
+      <div class="keys" id="keys"></div>
+    </details>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>window.RL_THEME_LIMITED = true;</script>
+<script src="/rl/lib.js"></script>
+<script src="/rl/keys.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const TOGGLES = [['scorebug','Scorebug'],['boost','Boost bars'],['player','Player cam card'],['minimap','Minimap'],['stinger','Goal stinger'],['stats','Event icons'],['transitions','Replay transitions'],['banners','GO / OT / Winner'],['postgame','Post-game scoreboard',true]];
+const PIN_KEY = 'rfp-rl-remote-pin';
+const store = { get: () => { try { return localStorage.getItem(PIN_KEY) || ''; } catch (e) { return ''; } }, set: (v) => { try { v ? localStorage.setItem(PIN_KEY, v) : localStorage.removeItem(PIN_KEY); } catch (e) { /* private window */ } } };
+let tried = '', watching = false, deb = {};
+const toast = (t) => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => el.style.display = 'none', 2600); };
+const can = () => RL.canControl;
+
+// ---- the PIN
+const pad = $('pad');
+pad.innerHTML = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].map(k => `<button type="button" data-p="${k}">${k}</button>`).join('');
+pad.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const k = b.dataset.p, i = $('pinIn'); if (k === '⌫') i.value = i.value.slice(0, -1); else if (k === '✓') unlock(); else if (i.value.length < 12) i.value += k; });
+$('pinIn').addEventListener('keydown', e => { if (e.key === 'Enter') unlock(); });
+$('unlock').onclick = unlock;
+function unlock(){ const p = $('pinIn').value.trim(); if (!p) return; tried = p; $('lockErr').textContent = ''; RL.pin(p); }
+$('watch').onclick = () => { watching = true; paintLock(); };
+function paintLock(){
+  const ok = can();
+  $('lock').hidden = ok || watching;
+  $('main').classList.toggle('locked', !ok);
+  $('lockPill').className = 'pill ' + (ok ? 'unlocked' : 'locked');
+  $('lockT').textContent = ok ? (RL.signedIn ? 'Signed in' : 'Remote') : 'View only';
+  const lb = $('lockBtn');
+  if (!ok && watching) { lb.style.display = ''; lb.textContent = 'Unlock'; lb.onclick = () => { watching = false; paintLock(); }; }
+  else { lb.style.display = ok && !RL.signedIn ? '' : 'none'; lb.textContent = 'Lock'; lb.onclick = () => { store.set(''); location.reload(); }; }
+  $('lockWhy').textContent = RL.remoteOn ? 'Type the PIN set on the production PC (Rocket League control → Remote & shortcuts).' : 'Remote control is off. On the production PC open Rocket League control → Remote & shortcuts and set a PIN.';
+  document.querySelectorAll('main button, main input, main select').forEach(el => el.disabled = !ok);
+}
+RL.on('open', () => { if (!RL.signedIn) { const p = store.get(); if (p) { tried = p; RL.pin(p); } } paintLock(); });
+RL.on('auth', m => {
+  if (m.ok) { if (tried) store.set(tried); watching = false; $('pinIn').value = ''; toast('Unlocked – you control the graphics'); }
+  else { if (tried && tried === store.get()) store.set(''); $('lockErr').textContent = m.error || 'Wrong PIN'; if (m.error === 'The PIN has changed') { watching = false; toast(m.error); } }
+  tried = ''; paintLock();
+});
+RL.on('error', e => toast(e));
+
+// ---- building and wiring
+let built = false;
+function build(){
+  $('toggles').innerHTML = TOGGLES.map(([k,l,big]) => `<div class="tg ${big?'big':''}" data-t="${k}" data-hk="show:${k}">${l}</div>`).join('');
+  $('teams').innerHTML = [0,1].map(i => `<div class="side" id="tm${i}" style="text-align:left">
+    <div class="row"><label>Name</label><input data-team="${i}" data-f="name"></div>
+    <div class="row"><label>Tag</label><input data-team="${i}" data-f="tag" maxlength="5"><input type="color" data-team="${i}" data-f="color"></div></div>`).join('');
+  document.querySelectorAll('[data-t]').forEach(t => t.onclick = () => { if (can()) RL.patch({ show: { [t.dataset.t]: !RL.control.show[t.dataset.t] } }); });
+  document.querySelectorAll('[data-act]').forEach(b => b.onclick = () => RL.action(b.dataset.act, b.dataset.team != null ? { team: +b.dataset.team } : {}));
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = [...RL.control.series]; s[+b.dataset.s] += +b.dataset.d; RL.patch({ series: s }); });
+  $('swap').onclick = () => RL.action('swapTeams');
+  $('reset').onclick = () => { if (confirmTap($('reset'))) RL.action('resetSeries'); };
+  document.querySelectorAll('[data-k]').forEach(el => {
+    const ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
+    el.addEventListener(ev, () => { const k = el.dataset.k, v = el.type === 'checkbox' ? el.checked : (el.dataset.num ? Number(el.value) : el.value); clearTimeout(deb[k]); deb[k] = setTimeout(() => RL.patch({ [k]: v }), ev === 'input' ? 300 : 0); });
+  });
+  document.querySelectorAll('[data-team]').forEach(el => el.addEventListener('input', () => {
+    const key = el.dataset.team + el.dataset.f;
+    clearTimeout(deb[key]); deb[key] = setTimeout(() => { const teams = structuredClone(RL.control.teams); teams[+el.dataset.team][el.dataset.f] = el.value; RL.patch({ teams }); }, 300);
+  }));
+  $('srcSel').addEventListener('change', e => RL.patch({ source: e.target.value }));
+  $('srcUrl').addEventListener('change', e => RL.patch({ [urlKey()]: e.target.value.trim() }));
+}
+// a second tap within 3 s does it (no browser dialogs)
+function confirmTap(b){ if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.txt; return true; } b.dataset.txt = b.textContent; b.dataset.armed = 1; b.textContent = 'Tap again to reset'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.txt; RLKeys.paint(); } }, 3000); return false; }
+const urlKey = () => (RL.control.source === 'official' ? 'officialUrl' : RL.control.source === 'relay' ? 'relayUrl' : 'sosUrl');
+function setVal(el, v){ if (document.activeElement === el) return; if (el.type === 'checkbox') el.checked = !!v; else if (el.value !== String(v ?? '')) el.value = v ?? ''; }
+
+RL.on('control', c => {
+  if (!built) { build(); built = true; }
+  [0,1].forEach(i => {
+    const col = RL.teamColor(i);
+    $('side' + i).style.setProperty('--c', col); $('tm' + i).style.setProperty('--c', col);
+    document.documentElement.style.setProperty('--c' + i, col);
+    $('nm' + i).textContent = RL.teamName(i); $('tag' + i).textContent = RL.teamTag(i); $('sw' + i).textContent = c.series[i];
+    document.querySelectorAll('.t' + i).forEach(s => s.textContent = RL.teamName(i));
+  });
+  $('fmt').textContent = c.bestOf > 1 ? 'BEST OF ' + c.bestOf : 'SINGLE GAME';
+  $('gameNo').textContent = c.bestOf > 1 ? 'GAME ' + Math.min(c.bestOf, c.series[0] + c.series[1] + 1) : '';
+  document.querySelectorAll('[data-t]').forEach(t => t.classList.toggle('on', !!c.show[t.dataset.t]));
+  document.querySelectorAll('[data-k]').forEach(el => setVal(el, c[el.dataset.k]));
+  document.querySelectorAll('[data-team]').forEach(el => setVal(el, c.teams[+el.dataset.team][el.dataset.f]));
+  setVal($('srcSel'), c.source || 'sos'); setVal($('srcUrl'), c[urlKey()]);
+  $('srcUrl').placeholder = c.source === 'relay' ? 'ws://192.168.1.30:49122' : c.source === 'official' ? 'ws://localhost:49125' : 'ws://localhost:49122';
+  $('srcHint').innerHTML = c.source === 'official' ? 'Rocket League on the production PC: <code>TAStatsAPI.ini</code> (or <code>DefaultStatsAPI.ini</code>) → <code>PacketSendRate=30</code>, <code>WebPort</code> = the port above; restart the game.' : c.source === 'relay' ? 'The game data from another PC, e.g. <code>ws://192.168.1.30:49122</code>.' : 'BakkesMod with the SOS plugin on the production PC.';
+  $('keys').innerHTML = RL.hotkeys.map(([id, label]) => { const k = RLKeys.keyOf(id); return k ? `<div><span>${RL.esc(label)}</span><b>${RL.esc(RLKeys.show(k))}</b></div>` : ''; }).join('') || '<div class="hint">No shortcuts set.</div>';
+  paintLock();
+});
+RL.on('status', s => {
+  $('pill').className = 'pill ' + s;
+  $('pillT').textContent = ({ connected: 'Game connected', connecting: 'Finding the game', disconnected: 'Game not found', offline: 'RFP Manager offline' })[s] || s;
+});
+RL.on('update', d => {
+  const g = d.game || {}, ts = g.teams || [];
+  [0,1].forEach(i => { $('g' + i).textContent = (ts[i] && ts[i].score) ?? 0; $('nm' + i).textContent = RL.teamName(i); });
+  const sec = Math.max(0, Math.round(g.time_seconds ?? 0));
+  $('clock').textContent = (g.isOT ? '+' : '') + Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+  const tp = RL.targetPlayer(d), teams = RL.playersByTeam(d);
+  $('pl').innerHTML = '<tr><th>Player</th><th>Boost</th><th>Score</th><th>G</th><th>A</th><th>SV</th><th>SH</th><th>D</th></tr>' +
+    teams.flat().map(p => `<tr class="${tp && tp._id === p._id ? 't' : ''}" style="--c:${RL.teamColor(p.team === 1 ? 1 : 0)}"><td>${RL.esc(p.name)}</td><td class="num">${Math.round(p.boost ?? 0)}</td><td class="num">${p.score ?? 0}</td><td>${p.goals ?? 0}</td><td>${p.assists ?? 0}</td><td>${p.saves ?? 0}</td><td>${p.shots ?? 0}</td><td>${p.demos ?? 0}</td></tr>`).join('');
+});
+RLKeys.attach();
+RL.connect();
+</script>
+</body>
+</html>
