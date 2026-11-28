@@ -2,7 +2,7 @@
 (function () {
   const RL = window.RL = {
     control: null, update: null, sos: 'disconnected', postgame: null,
-    handlers: { update: [], ev: [], control: [], status: [], postgame: [], open: [], error: [] }, canControl: false, parts: [],
+    handlers: { update: [], ev: [], control: [], status: [], postgame: [], open: [], error: [], auth: [] }, canControl: false, signedIn: false, remoteOn: false, hotkeys: [], parts: [],
   };
   RL.on = (type, fn) => { RL.handlers[type].push(fn); return RL; };
   const emit = (type, ...a) => RL.handlers[type].forEach(fn => { try { fn(...a); } catch (e) { console.error(e); } });
@@ -75,8 +75,9 @@
     ws = new WebSocket(RL.wsUrl);
     ws.onmessage = (e) => {
       const m = JSON.parse(e.data);
-      if (m.t === 'hello') { RL.control = m.control; RL.sos = m.sos; RL.canControl = !!m.canControl; RL.parts = m.parts || []; emit('control', m.control); emit('status', m.sos); emit('open'); }
+      if (m.t === 'hello') { RL.control = m.control; RL.sos = m.sos; RL.canControl = !!m.canControl; RL.signedIn = !!m.signedIn; RL.remoteOn = !!m.remoteOn; RL.hotkeys = m.hotkeys || []; RL.parts = m.parts || []; emit('control', m.control); emit('status', m.sos); emit('open'); }
       else if (m.t === 'error') emit('error', m.error);
+      else if (m.t === 'auth') { RL.canControl = !!m.canControl; emit('auth', m); }   // the remote page's PIN: accepted or not
       else if (m.t === 'control') { RL.control = m.control; emit('control', m.control); }
       else if (m.t === 'status') { RL.sos = m.sos; emit('status', m.sos); }
       else if (m.t === 'update') { RL.update = m.d; emit('update', m.d); }
@@ -88,6 +89,7 @@
   RL.send = (obj) => ws && ws.readyState === 1 && ws.send(JSON.stringify(obj));
   RL.patch = (patch) => RL.send({ t: 'control', patch });
   RL.action = (name, extra) => RL.send({ t: 'action', name, ...(extra || {}) });
+  RL.pin = (pin) => RL.send({ t: 'pin', pin: String(pin || '') });
 
   /* ---- helpers ---- */
   RL.teamColor = (i) => RL.control?.teams?.[i]?.color || (i ? '#ff7a1a' : '#1f7cff');
@@ -196,7 +198,7 @@
       c.lineWidth = 2; c.strokeStyle = 'rgba(255,255,255,.6)'; c.stroke();
       c.lineWidth = 1.2; c.strokeStyle = 'rgba(255,255,255,.28)';
       this.path([[-X, 0], [X, 0]]); c.stroke();
-      const [cx, cy] = this.P(0, 0); c.beginPath(); c.arc(cx, cy, 1000 * this.v.s, 0, Math.PI * 2); c.stroke();
+      const [cx, cy] = this.P(0, 0); c.beginPath(); c.arc(cx, cy, Math.max(0, 1000 * this.v.s), 0, Math.PI * 2); c.stroke();
       // penalty-ish boxes
       [-1, 1].forEach(s => { this.path([[-1800, s * Y], [-1800, s * (Y - 1400)], [1800, s * (Y - 1400)], [1800, s * Y]]); c.stroke(); });
       if (this.opts.pads) {
