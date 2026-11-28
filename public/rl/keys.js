@@ -1,4 +1,4 @@
-/* Rocket League keyboard shortcuts (2.0) for the control and remote pages. The list of actions comes from RFP Manager
+/* Rocket League keyboard shortcuts (1.9.9) for the control and remote pages. The list of actions comes from RFP Manager
    (RL.hotkeys: [id, label, default key]); the keys chosen are in RL.control.hotkeys, shared by every operator.
    A key not set uses its default, '' switches it off. Shortcuts never fire while typing in a field or with Ctrl / Alt. */
 (function () {
