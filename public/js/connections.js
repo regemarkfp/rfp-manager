@@ -1,10 +1,10 @@
 /* Settings → Connections: everything this production PC talks to. CasparCG, vMix, ATEM, HyperDeck, OBS, Bitfocus Companion,
    OSC, Art-Net, MIDI, X-keys and a Raspberry Pi GPIO box; input mappings (a key, note, GPI or OSC message runs actions);
-   and the addresses Companion / a Stream Deck can call to drive RFP Manager. */
+   and the addresses Companion / a Stream Deck can call to drive RFP Manager, and those vMix Data Sources read. */
 'use strict';
 (() => {
   const EXTRA = {   // per kind: what the host field means, and the extra fields
-    vmix: { host: 'Host / IP', help: 'vMix → Settings → Web Controller must be on.' },
+    vmix: { host: 'Host / IP', help: 'vMix → Settings → Web Controller must be on. For RFP Manager data in vMix titles, see vMix Data Sources below.' },
     atem: { host: 'Switcher IP', help: 'The switcher\'s own address (ATEM Setup → Network).' },
     hyperdeck: { host: 'HyperDeck IP', help: 'Remote must be on (Setup → Remote).' },
     obs: { host: 'Host / IP', extra: [['password', 'Password', 'password']], help: 'OBS → Tools → WebSocket Server Settings: enable, port 4455, copy the password.' },
@@ -175,8 +175,45 @@
         h('div', { class: 'help' }, 'Screen key: ', h('code', {}, C.outputKey)));
     }
 
+    // ---------------- vMix Data Sources ← RFP Manager (1.9.8)
+    let vmixGraphics = null, vmixPick = '';
+    function vmixCard() {
+      const base = `http://${(C.hostname || 'pc-name').toLowerCase()}:${C.port}/live/api/vmix`, k = '?key=' + C.outputKey;
+      const line = (path, what) => h('tr', {}, h('td', {}, h('code', { style: { wordBreak: 'break-all' } }, base + path)), h('td', { class: 'dim' }, what));
+      const box = h('div', { class: 'row', style: { alignItems: 'flex-end', marginTop: '10px' } });
+      const fill = () => {
+        const g = (vmixGraphics || []).find((x) => x.id === vmixPick);
+        box.replaceChildren(
+          h('label', { class: 'f', style: { flex: '1 1 240px' } }, h('span', {}, 'Addresses for one graphic'),
+            h('select', { onchange: (e) => { vmixPick = e.target.value; fill(); } }, [h('option', { value: '' }, vmixGraphics ? 'Choose a graphic …' : 'Loading …')].concat((vmixGraphics || []).map((x) => h('option', { value: x.id, selected: x.id === vmixPick }, (x.group ? x.group + ' · ' : '') + x.name))))),
+          g ? h('div', { style: { flex: '2 1 360px' } },
+            h('div', {}, h('span', { class: 'dim' }, 'One row: '), h('code', { style: { wordBreak: 'break-all' } }, base + '/graphic/' + encodeURIComponent(g.id))),
+            h('div', {}, h('span', { class: 'dim' }, 'Its lines as rows: '), h('code', { style: { wordBreak: 'break-all' } }, base + '/rows/' + encodeURIComponent(g.id))),
+            g.param ? h('div', { class: 'dim' }, 'Shows the ' + g.follows + ' of this graphic on air; add ?' + g.param + '=… for a particular one.') : null) : null);
+      };
+      if (!vmixGraphics) api('GET', '/live/api/vmix/graphics').then((r) => { vmixGraphics = r; fill(); }).catch(() => { vmixGraphics = []; fill(); });
+      fill();
+      return h('div', { class: 'card' }, h('h2', {}, 'vMix Data Sources'),
+        h('p', { class: 'dim', style: { marginTop: 0 } }, 'vMix as a graphics machine: its titles show what RFP Manager knows.'),
+        h('ol', { class: 'dim', style: { margin: '0 0 10px', paddingLeft: '20px', lineHeight: 1.6 } },
+          h('li', {}, 'In vMix open the Data Source Manager, add a JSON source and paste an address from below; interval 1 second.'),
+          h('li', {}, 'In the GT Title Designer (or Title → Data Source), bind each text or image field to a column.'),
+          h('li', {}, 'On this PC no key is needed. From another machine add ', h('code', {}, k), ' (or &key=… after other options).'),
+          h('li', {}, 'Pictures come as web addresses; add ?images=file when vMix runs on this PC and should read the files.')),
+        h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {},
+          line('/values', 'every live value in one row (scores, teams, clocks, devices, timeline, custom variables …); ?keys=score,overs for just those columns'),
+          line('/teams', 'team A and team B, one row each: name, short, logo, colours'),
+          line('/onair/lt', 'the lower third on air now with its data (also /onair/fs, /onair/bug, /onair/wipe)'),
+          line('/onair', 'every graphic on air'),
+          line('/graphic/<graphic id>', 'what a graphic sends, one row; it follows the one on air'),
+          line('/rows/<graphic id>', 'its numbered lines as rows: batting card, line-up, standings … (?rows=<prefix> to pick)'),
+          line('/list', 'one row per value: key, value, group'),
+          line('', 'all of these addresses')))),
+        box);
+    }
+
     function paint() {
-      el.replaceChildren(casparCard(), deviceCard(), mappingCard(), remoteCard());
+      el.replaceChildren(casparCard(), deviceCard(), mappingCard(), remoteCard(), vmixCard());
     }
     // status every 2 s, without touching what is being typed
     function refresh() {
