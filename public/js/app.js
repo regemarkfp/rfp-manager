@@ -77,7 +77,7 @@ const App = {
     if (this.ws) { this.ws.onclose = null; this.ws.close(); }
     this.wsReady = false;
     if (!this.team) return;
-    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+    const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + ((document.cookie.match(/(?:^|;\s*)rfp_ws=([^;]+)/) || [])[1] || location.host) + '/ws');   // rfp_ws: behind Vercel the live connection goes straight to the server
     this.ws = ws;
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', team: this.team }));
     ws.onmessage = (ev) => this.onMessage(JSON.parse(ev.data));
