@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.10.0
+
+- **Vercel in front of the website** (`deploy/vercel/`, see its README): the website's address (regemarkfp.com) can point at Vercel, which passes every request on to the home server through a second tunnel address (e.g. `origin.regemarkfp.com`). The server, database, NAS, streaming and Cloudflare tunnel stay as they are – Vercel cannot run RFP Manager itself (no long-running server, WebSockets, disk or streaming).
+  - Vercel adds a secret header (`RFP_EDGE_SECRET` on Vercel and in `/etc/rfp-manager/env`); only requests with it are treated as the visitor's: the website's host name (sign-in cookies, links), the visitor's address, https. Without it nothing changes.
+  - Vercel's CDN keeps fonts, logos and pictures the server marks public; pages, the API and anything that sets a cookie are never kept.
+  - Live connections: Vercel does not pass WebSockets on, so pages get `rfp_ws=<RFP_EDGE_WS_HOST>` and the Studio, live screens and Rocket League pages connect straight to the server there.
+  - `https://<site>/healthz` shows `"edge":"vercel"` when the secret matches. Big uploads stay on `admin.` and `sharing.` (straight to the tunnel).
+
 ### 1.9.9
 
 - **Rocket League remote** (`http://<production PC>:<port>/rl/remote`): run the Rocket League graphics from any browser on the network – a phone, a tablet or another PC – while the game stays connected to the production PC. It has the operator essentials: game connection (source and address), score, clock and **series wins** (− / +, swap sides, reset), the **graphics switches**, the **moments** (goal stinger per team, transition, kick-off GO, overtime, winner, event icons, capture the post-game scoreboard), match and team names / tags / colours, and the live players. Big buttons for touch screens.
