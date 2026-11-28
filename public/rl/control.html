@@ -91,6 +91,25 @@ input[type=range]{clip-path:none;padding:0;background:transparent;accent-color:v
 .gc.unset input[type=color]{opacity:.35}
 .gc span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gc button{padding:2px 8px;font-size:11px}
+
+/* ===== TABS (2.0): Control · Customise · Outputs · Remote & shortcuts ===== */
+.row button{white-space:nowrap}
+.tabs{display:flex;gap:6px;padding:14px 20px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.tabs button{background:transparent;color:var(--muted);padding:10px 20px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
+.tabs button.on{background:var(--accent);color:#000}
+.tabs button:hover:not(.on){background:var(--slab3);color:var(--text)}
+.wrap[hidden]{display:none}
+kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,0,.35);color:inherit;font:700 11px Consolas,monospace;letter-spacing:0;opacity:.8;vertical-align:1px}
+.tg kbd.hk{margin-left:6px}
+.hk-hit{animation:hkhit .45s}
+@keyframes hkhit{0%{filter:brightness(2.2)}100%{filter:none}}
+.hk-list{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+.hk-row{display:flex;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+.hk-row span{flex:1}
+.hk-set{min-width:70px;padding:6px 10px;font-family:Consolas,monospace;letter-spacing:0;text-transform:none}
+.hk-set.none{color:var(--muted)}
+.hk-set.wait{background:var(--accent);color:#000}
+@media (max-width:760px){.hk-list{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -112,7 +131,8 @@ input[type=range]{clip-path:none;padding:0;background:transparent;accent-color:v
   SOS and the official API only listen on that PC itself; run RFP Manager there too and use its <code>ws://&lt;that PC&gt;:8080/rl/ws</code>, or any relay that passes the messages on. SOS and official messages are both understood.
 </div>
 <div id="signin" style="display:none;margin:12px 20px 0;padding:10px 16px;background:rgba(255,59,59,.12);border-left:4px solid var(--live);font-size:13px">You are not signed in: you can watch but not change anything. <a href="/app" style="color:var(--accent)">Sign in to RFP Manager</a>, then come back.</div>
-<div class="wrap">
+<div class="tabs" id="tabs"><button data-tab="control" class="on">Control</button><button data-tab="custom">Customise</button><button data-tab="outputs">Outputs</button><button data-tab="remote">Remote &amp; shortcuts</button></div>
+<div class="wrap" data-pane="control">
   <div>
     <div class="sec">
       <h3>MATCH</h3>
@@ -132,18 +152,32 @@ input[type=range]{clip-path:none;padding:0;background:transparent;accent-color:v
     <div class="sec">
       <h3>TEAMS</h3>
       <div class="teams" id="teams"></div>
-      <div class="btns" style="margin-top:12px"><button id="swap">⇄ Swap sides</button><button id="reset">Reset series</button><button id="fromMatch" title="Names, short names, colours and logos of the Rocket League match on air in Graphics control">From the match on air</button></div>
+      <div class="btns" style="margin-top:12px"><button id="swap" data-hk="swap">⇄ Swap sides</button><button id="reset" data-hk="resetSeries">Reset series</button><button id="fromMatch" title="Names, short names, colours and logos of the Rocket League match on air in Graphics control">From the match on air</button></div>
     </div>
 
     <div class="sec">
       <h3>GRAPHICS</h3>
       <div class="toggles" id="toggles"></div>
       <div class="btns" style="margin-top:12px">
-        <button id="tg0">Goal · Blue</button><button id="tg1">Goal · Orange</button><button id="tIc">Event icons</button><button id="tTr">Transition</button><button id="tGo">Kickoff GO</button><button id="tOt">Overtime</button><button id="tW0">Winner · Blue</button><button id="tW1">Winner · Orange</button><button id="snap" class="acc">Capture scoreboard now</button>
+        <button id="tg0" data-hk="goalA">Goal · Blue</button><button id="tg1" data-hk="goalB">Goal · Orange</button><button id="tIc" data-hk="icons">Event icons</button><button id="tTr" data-hk="transition">Transition</button><button id="tGo" data-hk="go">Kickoff GO</button><button id="tOt" data-hk="overtime">Overtime</button><button id="tW0" data-hk="winnerA">Winner · Blue</button><button id="tW1" data-hk="winnerB">Winner · Orange</button><button id="snap" class="acc" data-hk="snapshot">Capture scoreboard now</button>
       </div>
       <div class="hint">The post-game scoreboard fills in automatically when a match ends. "Capture scoreboard now" builds it from the current live stats.</div>
     </div>
 
+  </div>
+  <div>
+    <div class="sec">
+      <h3>PROGRAM PREVIEW</h3>
+      <div class="preview"><iframe src="/rl/overlay?preview=1"></iframe></div>
+    </div>
+    <div class="sec">
+      <h3>LIVE PLAYERS</h3>
+      <table id="pl"></table>
+    </div>
+  </div>
+</div>
+<div class="wrap" data-pane="custom" hidden>
+  <div>
     <div class="sec" id="themeSec">
       <h3>THEME &amp; BRANDING</h3>
       <div class="row"><label>Main logo</label><div class="logoPrev wide"><img class="brand-logo" id="thLogoPrev" src="/rl/rfp-logo.png" alt="" style="transform:none"></div>
@@ -180,7 +214,14 @@ input[type=range]{clip-path:none;padding:0;background:transparent;accent-color:v
     </div>
 
   </div>
-
+  <div>
+    <div class="sec">
+      <h3>PREVIEW</h3>
+      <div class="preview"><iframe data-src="/rl/overlay?preview=1"></iframe></div>
+    </div>
+  </div>
+</div>
+<div class="wrap" data-pane="outputs" hidden>
   <div>
     <div class="sec">
       <h3>CASPARCG</h3>
@@ -189,24 +230,39 @@ input[type=range]{clip-path:none;padding:0;background:transparent;accent-color:v
       <table id="cgLayers"></table>
       <div class="hint">Copy <code>templates/rfp</code> (with its <code>rocket</code> folder) into CasparCG's template folder. Each graphic is its own layer and goes in and out with the switches above; goal stingers, GO, overtime, winner and transitions play by themselves on game moments. Game triggers can take them too (action <b>Rocket League graphic</b>).</div>
     </div>
-    <div class="sec">
-      <h3>PROGRAM PREVIEW</h3>
-      <div class="preview"><iframe src="/rl/overlay?preview=1"></iframe></div>
-    </div>
+  </div>
+  <div>
     <div class="sec">
       <h3>OBS BROWSER SOURCES (1920 × 1080)</h3>
       <div class="links" id="links"></div>
       <div class="hint">In Rocket League spectator mode, press <b>H</b> to hide the game's own HUD so only this overlay shows.</div>
     </div>
+  </div>
+</div>
+<div class="wrap" data-pane="remote" hidden>
+  <div>
     <div class="sec">
-      <h3>LIVE PLAYERS</h3>
-      <table id="pl"></table>
+      <h3>REMOTE CONTROL</h3>
+      <div class="hint" style="margin-top:0">Run the graphics from any browser on the network – a phone, a tablet or another PC – with a PIN, while the game stays connected here. The remote page has the operator essentials: game connection, teams and series, the graphics switches, the moments and the keyboard shortcuts. Theme, outputs and these settings stay on this page.</div>
+      <div class="links" id="rmLinks" style="margin-top:12px"></div>
+      <div class="row" style="margin-top:12px"><label>PIN</label><input id="rmPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" placeholder="4 to 12 letters or numbers" style="max-width:240px"><button id="rmSave" class="acc">Set PIN</button><button id="rmOff">Turn off</button></div>
+      <div class="row"><label>Status</label><span id="rmState" class="hint" style="margin:0"></span></div>
+      <div class="hint" id="rmAccess"></div>
+    </div>
+  </div>
+  <div>
+    <div class="sec">
+      <h3>KEYBOARD SHORTCUTS</h3>
+      <div class="hint" style="margin:0 0 10px">On this page and the remote page. Click a key, then press the new one (Backspace = none, Esc = cancel). Shortcuts do nothing while you type in a field.</div>
+      <div id="hkEditor"></div>
+      <div class="btns" style="margin-top:12px"><button id="hkDefaults">Default keys</button></div>
     </div>
   </div>
 </div>
 
 <script>window.RL_THEME_LIMITED = true;</script>
 <script src="/rl/lib.js"></script>
+<script src="/rl/keys.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const TOGGLES = [['scorebug','Scorebug'],['boost','Boost bars'],['player','Player cam card'],['minimap','Minimap'],['stinger','Goal stinger'],['stats','Player event icons'],['transitions','Replay transitions'],['banners','GO / OT / Winner'],['postgame','Post-game scoreboard',true]];
@@ -222,7 +278,7 @@ function buildTeams(){
       <div class="series"><label style="font-size:11px;letter-spacing:.16em;color:var(--muted);flex:1">SERIES WINS</label>
         <button data-s="${i}" data-d="-1">−</button><b class="num" id="sw${i}">0</b><button data-s="${i}" data-d="1">+</button></div>
     </div>`).join('');
-  $('toggles').innerHTML = TOGGLES.map(([k,l,big]) => `<div class="tg ${big?'big':''}" data-t="${k}">${l}</div>`).join('');
+  $('toggles').innerHTML = TOGGLES.map(([k,l,big]) => `<div class="tg ${big?'big':''}" data-t="${k}" data-hk="show:${k}">${l}</div>`).join('');
   const base = location.origin;
   $('links').innerHTML = [['OVERLAY','/rl/overlay'],['POST-GAME','/rl/postgame'],['STATS + MAP','/rl/stats']].map(([n,p]) =>
     `<span>${n}</span><code>${base}${p}</code><button data-copy="${base}${p}">Copy</button>`).join('');
@@ -398,6 +454,41 @@ RL.on('update', d => {
   $('pl').innerHTML = `<tr><th>Player</th><th>Boost</th><th>Score</th><th>G</th><th>A</th><th>SV</th><th>SH</th><th>D</th></tr>` +
     teams.flat().map(p => `<tr class="${tp && tp._id===p._id?'t':''}" style="--c:${RL.teamColor(p.team===1?1:0)}"><td>${RL.esc(p.name)}</td><td class="num">${Math.round(p.boost??0)}</td><td class="num">${p.score??0}</td><td>${p.goals??0}</td><td>${p.assists??0}</td><td>${p.saves??0}</td><td>${p.shots??0}</td><td>${p.demos??0}</td></tr>`).join('');
 });
+// ---- tabs: Control · Customise · Outputs · Remote & shortcuts (the address keeps the tab: /rl/control#custom)
+function showTab(name){
+  if (!document.querySelector(`[data-pane="${name}"]`)) name = 'control';
+  document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== name);
+  document.querySelectorAll('#tabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === name));
+  document.querySelectorAll(`[data-pane="${name}"] iframe[data-src]`).forEach(f => { if (!f.src) f.src = f.dataset.src; });   // the second preview loads when first seen
+  if (name === 'remote') remoteInfo();
+}
+document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { history.replaceState(null, '', '#' + b.dataset.tab); showTab(b.dataset.tab); });
+window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
+showTab(location.hash.slice(1));
+
+// ---- keyboard shortcuts and the remote page
+RLKeys.attach();
+const hkEd = RLKeys.editor($('hkEditor'));
+$('hkDefaults').onclick = () => hkEd.defaults();
+async function remoteInfo(){
+  try {
+    const r = await fetch('/api/rl', { credentials: 'same-origin' }); if (!r.ok) { $('rmState').textContent = 'Sign in to set the PIN'; return; }
+    const v = (await r.json()).remote || {};
+    const hosts = [...new Set([location.hostname !== 'localhost' && location.hostname !== '127.0.0.1' ? location.host : '', ...(v.addresses || []).map(a => a + ':' + v.port)].filter(Boolean))];
+    $('rmLinks').innerHTML = hosts.map(h => `<span>REMOTE</span><code>http://${RL.esc(h)}/rl/remote</code><button data-copy="http://${RL.esc(h)}/rl/remote">Copy</button>`).join('') || '<span></span><code>http://&lt;this PC&gt;:' + v.port + '/rl/remote</code><span></span>';
+    $('rmLinks').querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard?.writeText(b.dataset.copy); b.textContent = 'Copied'; setTimeout(() => b.textContent = 'Copy', 1200); });
+    $('rmState').innerHTML = v.hasPin ? '<b style="color:var(--good)">On</b> – the remote page asks for the PIN' : '<b style="color:var(--bad)">Off</b> – set a PIN to allow remote control (signed-in people can always control)';
+    $('rmAccess').innerHTML = v.access === 'lan' || v.access === 'any' ? '' : '⚠ This PC only answers itself and Tailscale devices. For phones and PCs on the local network: RFP Manager → Settings → This machine → Who can reach this app → “This PC, Tailscale and the local network”.';
+  } catch (e) { $('rmState').textContent = e.message; }
+}
+async function setPin(pin){
+  const r = await fetch('/api/rl/pin', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify({ pin }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) { $('rmState').textContent = j.error || 'Could not save the PIN'; return; }
+  $('rmPin').value = ''; remoteInfo();
+}
+$('rmSave').onclick = () => { const p = $('rmPin').value.trim(); if (!/^[0-9A-Za-z]{4,12}$/.test(p)) { $('rmState').textContent = 'The PIN is 4 to 12 letters or numbers'; return; } setPin(p); };
+$('rmOff').onclick = () => setPin('');
 RL.connect();
 </script>
 <script src="/js/help.js" data-help="{&quot;topic&quot;: {&quot;t&quot;: &quot;Rocket League graphics&quot;, &quot;d&quot;: &quot;Run the Rocket League graphics on CasparCG from the game feed.&quot;, &quot;s&quot;: [&quot;Connect the game feed at the top (SOS plugin, the official Stats API or a relay).&quot;, &quot;Switch each graphic on or off; they follow the game by themselves.&quot;]}, &quot;keys&quot;: []}"></script>
