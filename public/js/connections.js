@@ -176,7 +176,7 @@
     }
 
     // ---------------- vMix Data Sources ← RFP Manager (1.9.8)
-    let vmixGraphics = null, vmixPick = '';
+    let vmixGraphics = null, vmixPick = '', vmixMatches = null, vmixTours = null, vmixMatch = '', vmixTour = '';
     function vmixCard() {
       const base = `http://${(C.hostname || 'pc-name').toLowerCase()}:${C.port}/live/api/vmix`, k = '?key=' + C.outputKey;
       const line = (path, what) => h('tr', {}, h('td', {}, h('code', { style: { wordBreak: 'break-all' } }, base + path)), h('td', { class: 'dim' }, what));
@@ -193,6 +193,21 @@
       };
       if (!vmixGraphics) api('GET', '/live/api/vmix/graphics').then((r) => { vmixGraphics = r; fill(); }).catch(() => { vmixGraphics = []; fill(); });
       fill();
+      // any match or tournament (1.10.1)
+      const box2 = h('div', { class: 'row', style: { alignItems: 'flex-start', marginTop: '10px' } });
+      const code = (t) => h('code', { style: { wordBreak: 'break-all' } }, t);
+      const fill2 = () => {
+        const m = (vmixMatches || []).find((x) => x.id === vmixMatch), tr = (vmixTours || []).find((x) => x.id === vmixTour), M = base + '/match/' + encodeURIComponent(vmixMatch), T = base + '/tournament/' + encodeURIComponent(vmixTour);
+        box2.replaceChildren(
+          h('label', { class: 'f', style: { flex: '1 1 240px' } }, h('span', {}, 'Addresses for one match'),
+            h('select', { onchange: (e) => { vmixMatch = e.target.value; fill2(); } }, [h('option', { value: '' }, vmixMatches ? 'Choose a match …' : 'Loading …')].concat((vmixMatches || []).map((x) => h('option', { value: x.id, selected: x.id === vmixMatch }, [x.date, x.name, x.status === 'Live' ? '· LIVE' : ''].filter(Boolean).join('  '))))),
+            m ? h('div', { style: { marginTop: '6px' } }, h('div', {}, h('span', { class: 'dim' }, 'Values: '), code(M)), h('div', {}, h('span', { class: 'dim' }, 'Teams: '), code(M + '/teams')), h('div', { class: 'dim' }, 'Its graphics: ', code(M + '/graphic/<graphic id>'), ' and ', code(M + '/rows/<graphic id>'))) : null),
+          h('label', { class: 'f', style: { flex: '1 1 240px' } }, h('span', {}, 'Addresses for one tournament'),
+            h('select', { onchange: (e) => { vmixTour = e.target.value; fill2(); } }, [h('option', { value: '' }, vmixTours ? 'Choose a tournament …' : 'Loading …')].concat((vmixTours || []).map((x) => h('option', { value: x.id, selected: x.id === vmixTour }, [x.name, x.season].filter(Boolean).join(' '))))),
+            tr ? h('div', { style: { marginTop: '6px' } }, h('div', {}, h('span', { class: 'dim' }, 'Matches: '), code(T)), h('div', {}, h('span', { class: 'dim' }, 'Log table: '), code(T + '/standings')), h('div', {}, h('span', { class: 'dim' }, 'Its match being played: '), code(T + '/live'))) : null));
+      };
+      if (!vmixMatches) Promise.all([api('GET', '/live/api/vmix/matches?limit=1000').catch(() => []), api('GET', '/live/api/vmix/tournaments').catch(() => [])]).then(([ms, ts]) => { vmixMatches = ms.slice().reverse(); vmixTours = ts; fill2(); });
+      fill2();
       return h('div', { class: 'card' }, h('h2', {}, 'vMix Data Sources'),
         h('p', { class: 'dim', style: { marginTop: 0 } }, 'vMix as a graphics machine: its titles show what RFP Manager knows.'),
         h('ol', { class: 'dim', style: { margin: '0 0 10px', paddingLeft: '20px', lineHeight: 1.6 } },
@@ -208,8 +223,12 @@
           line('/graphic/<graphic id>', 'what a graphic sends, one row; it follows the one on air'),
           line('/rows/<graphic id>', 'its numbered lines as rows: batting card, line-up, standings … (?rows=<prefix> to pick)'),
           line('/list', 'one row per value: key, value, group'),
+          line('/matches', 'every match, a row each: teams, logos, score, status, competition (?status=Live ?date=today ?competition=<id> ?sport=rugby)'),
+          line('/match/<match id>', 'every value of any match (not only the one on air), one row; add /teams, /graphic/<id>, /rows/<id> – or ?match=<id> on any address'),
+          line('/tournaments', 'every tournament with its addresses'),
+          line('/tournament/<id>/standings', 'its log table, a row per team (/tournament/<id> its matches, /live its match being played)'),
           line('', 'all of these addresses')))),
-        box);
+        box, box2);
     }
 
     function paint() {
