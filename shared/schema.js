@@ -10,8 +10,8 @@
   const ROLES = ['Admin', 'Producer', 'Scorer', 'Crew', 'Coach', 'Official'];
   // Coaches and officials see only what is about their teams and matches.
   const ROLE_SEES = {
-    Coach: ['org', 'member', 'club', 'squad', 'player', 'competition', 'venue', 'fixture', 'image', 'theme'],
-    Official: ['org', 'member', 'club', 'squad', 'player', 'competition', 'venue', 'fixture', 'image', 'theme'],
+    Coach: ['org', 'member', 'club', 'squad', 'player', 'competition', 'venue', 'fixture', 'rlgame', 'image', 'theme'],
+    Official: ['org', 'member', 'club', 'squad', 'player', 'competition', 'venue', 'fixture', 'rlgame', 'image', 'theme'],
     // an external producer (1.7.0): not a team member; one production and the lists they book from (lib/hub.js guestView)
     Guest: ['org', 'production', 'venue', 'crewRole', 'crewMember', 'equipment', 'channel', 'image'],
   };
@@ -91,6 +91,7 @@
       { k: 'graphicFirstName', l: 'Graphic first name', t: 'text', ph: 'First name', help: 'How the name reads on graphics (leave empty to use the name).' }, { k: 'graphicLastName', l: 'Graphic last name', t: 'text', ph: 'Last name' },
       { k: 'sports', l: 'Sports', t: 'multi', opts: 'sports' },
       { k: 'dateOfBirth', l: 'Date of birth', t: 'date', help: 'Age is worked out from this.' }, { k: 'height', l: 'Height (cm)', t: 'number' }, { k: 'weight', l: 'Weight (kg)', t: 'number' },
+      { k: 'gamertag', l: 'Gamertag / in-game name', t: 'text', help: 'E-Sports: the name the game shows, so the game\'s stats count for this player (Rocket League stats).' },
       { k: 'nationality', l: 'Nationality', t: 'text' }, { k: 'position', l: 'Position', t: 'text' }, { k: 'positionType', l: 'Position type', t: 'combo', opts: POSITION_TYPES }, { k: 'image', l: 'Photo', t: 'image' },
       { k: 'archived', l: 'Archived (greyed out in lists, left out of pickers)', t: 'bool' }] },
 
@@ -249,6 +250,19 @@
       { k: 'phone', l: 'Phone', t: 'phone' }, { k: 'email', l: 'Email', t: 'text' }, { k: 'image', l: 'Photo', t: 'image' },
       { k: 'roles', l: 'Roles', t: 'multi', opts: 'crewRoles' }, { k: 'notes', l: 'Notes', t: 'textarea' },
       { k: 'unavailable', l: 'Not available', t: 'list', help: 'Days this person cannot work. Crew set these themselves on their home page; booking them then shows a clash.', fields: [{ k: 'from', l: 'From', t: 'date' }, { k: 'to', l: 'To', t: 'date' }, { k: 'note', l: 'Note', t: 'text' }] }] },
+
+    // Rocket League (1.11.0): one game of a series, kept by the production PC when the game ends (lib/rocket.js); the
+    // series is the match in Fixtures. Corrections can be made here; the tables are on the Rocket League stats page.
+    rlgame: { label: 'Rocket League game', plural: 'Rocket League games', group: 'Matches', title: (d) => `${d.teamA || 'Blue'} ${d.scoreA ?? 0}–${d.scoreB ?? 0} ${d.teamB || 'Orange'}${d.gameNo ? ' · game ' + d.gameNo : ''}`, cols: ['date', 'series', 'gameNo', 'teamA', 'scoreA', 'scoreB', 'teamB', 'arena'], fields: [
+      { k: 'series', l: 'Series (match)', t: 'ref', ref: 'fixture' }, { k: 'competition', l: 'Competition', t: 'ref', ref: 'competition' },
+      { k: 'gameNo', l: 'Game', t: 'number' }, { k: 'bestOf', l: 'Best of', t: 'number' }, { k: 'date', l: 'Date', t: 'date' }, { k: 'time', l: 'Time', t: 'text' },
+      { k: 'teamA', l: 'Blue team', t: 'text' }, { k: 'squadA', l: 'Blue team (team)', t: 'ref', ref: 'squad' }, { k: 'scoreA', l: 'Blue goals', t: 'number' },
+      { k: 'teamB', l: 'Orange team', t: 'text' }, { k: 'squadB', l: 'Orange team (team)', t: 'ref', ref: 'squad' }, { k: 'scoreB', l: 'Orange goals', t: 'number' },
+      { k: 'winner', l: 'Winner', t: 'combo', opts: ['A', 'B'] }, { k: 'overtime', l: 'Went to overtime', t: 'bool' }, { k: 'seconds', l: 'Length (seconds)', t: 'number' }, { k: 'arena', l: 'Arena', t: 'text' },
+      { k: 'players', l: 'Players', t: 'list', fields: [{ k: 'name', l: 'In-game name', t: 'text' }, { k: 'team', l: 'Side', t: 'combo', opts: ['A', 'B'] }, { k: 'player', l: 'Player', t: 'ref', ref: 'player' },
+        { k: 'score', l: 'Score', t: 'number' }, { k: 'goals', l: 'Goals', t: 'number' }, { k: 'assists', l: 'Assists', t: 'number' }, { k: 'saves', l: 'Saves', t: 'number' }, { k: 'shots', l: 'Shots', t: 'number' },
+        { k: 'demos', l: 'Demos', t: 'number' }, { k: 'touches', l: 'Touches', t: 'number' }, { k: 'mvp', l: 'MVP', t: 'bool' }] },
+      { k: 'source', l: 'Recorded from', t: 'text' }, { k: 'guid', l: 'Game id', t: 'text' }, { k: 'notes', l: 'Notes', t: 'textarea' }] },
 
     riderTemplate: { label: 'Tech rider template', plural: 'Tech rider templates', group: 'Productions', title: (d) => d.name, cols: ['name', 'productionType'], fields: [
       { k: 'name', l: 'Name', t: 'text', req: true, ph: 'Sport OB (multi-camera)' }, { k: 'productionType', l: 'For productions of type', t: 'combo', opts: PRODUCTION_TYPES },
