@@ -5,6 +5,7 @@
   const P = {
     search: 'M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z',
     code: 'M4 7v2c0 .55-.45 1-1 1H2v4h1c.55 0 1 .45 1 1v2c0 1.65 1.35 3 3 3h3v-2H7c-.55 0-1-.45-1-1v-2c0-1.3-.84-2.42-2-2.83v-.34C5.16 11.42 6 10.3 6 9V7c0-.55.45-1 1-1h3V4H7C5.35 4 4 5.35 4 7zm17 3c-.55 0-1-.45-1-1V7c0-1.65-1.35-3-3-3h-3v2h3c.55 0 1 .45 1 1v2c0 1.3.84 2.42 2 2.83v.34c-1.16.41-2 1.52-2 2.83v2c0 .55-.45 1-1 1h-3v2h3c1.65 0 3-1.35 3-3v-2c0-.55.45-1 1-1h1v-4h-1z',
+    scan: 'M5 15H3v4c0 1.1.9 2 2 2h4v-2H5v-4zM5 5h4V3H5c-1.1 0-2 .9-2 2v4h2V5zm14-2h-4v2h4v4h2V5c0-1.1-.9-2-2-2zm0 16h-4v2h4c1.1 0 2-.9 2-2v-4h-2v4zM12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm0 6c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z',
     game: 'M21.58 16.09l-1.09-7.66C20.21 6.46 18.52 5 16.53 5H7.47C5.48 5 3.79 6.46 3.51 8.43l-1.09 7.66C2.2 17.63 3.39 19 4.94 19c.68 0 1.32-.27 1.8-.75L9 16h6l2.25 2.25c.48.48 1.13.75 1.8.75 1.56 0 2.75-1.37 2.53-2.91zM11 11H9v2H8v-2H6v-1h2V8h1v2h2v1zm4-1c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm2 3c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1z',
     home: 'M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z',
     dashboard: 'M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z',
@@ -68,8 +69,8 @@
   const BY_HREF = {
     '#/': 'dashboard', '#/notifications': 'bell', '#/list/booking': 'inbox', '#/list/client': 'work', '#/money': 'receipt', '#/list/service': 'tag', '#/ratings': 'star',
     '#/list/production': 'video', '#/calendar': 'calendar', '#/list/crewMember': 'people', '#/list/crewRole': 'badge', '#/list/equipment': 'camera', '#/list/riderTemplate': 'doc', '#/list/releaseForm': 'doc', '#/list/expense': 'receipt', '#/availability': 'event',
-    '#/fixtures': 'trophy', '#/list/competition': 'flag', '#/list/club': 'shield', '#/list/squad': 'people', '#/list/player': 'person', '#/list/venue': 'place',
-    '#/pcs': 'computer', '#/monitors': 'monitor', '#/templates': 'layers', '#/list/theme': 'palette', '#/adverts': 'play', '#/list/dashboard': 'tune', '#/list/timeline': 'timeline', '#/automation': 'bolt', '#/variables': 'code', '/rl/control': 'game',
+    '#/fixtures': 'trophy', '#/list/competition': 'flag', '#/list/club': 'shield', '#/list/squad': 'people', '#/list/player': 'person', '#/list/venue': 'place', '#/rlstats': 'game', '#/list/rlgame': 'game',
+    '#/pcs': 'computer', '#/monitors': 'monitor', '#/templates': 'layers', '#/list/theme': 'palette', '#/adverts': 'play', '#/list/dashboard': 'tune', '#/list/timeline': 'timeline', '#/automation': 'bolt', '#/variables': 'code', '/rl/control': 'game', '/ocr': 'scan',
     '#/list/channel': 'tv', '#/streams': 'live', '#/content': 'library', '#/vod': 'movie', '#/playlists': 'playlist', '#/analytics': 'chart', '#/youtube': 'live', '#/sales': 'payments', '#/streamads': 'adframe',
     '#/list/advert': 'campaign', '#/list/adSlot': 'quilt', '#/list/playlist': 'numbered', '#/playlog': 'history', '#/sponsors': 'report',
     '#/images': 'image', '#/sharing': 'people', '#/list/track': 'note', '#/music': 'queue', '#/musicrights': 'copyright',
