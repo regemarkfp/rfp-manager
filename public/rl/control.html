@@ -147,6 +147,10 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
       <div class="row"><label></label>
         <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-k="useGameNames"> Use team names from the game</label>
       </div>
+      <div class="row"><label></label>
+        <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-k="recordStats"> Keep every game's stats (Sport → Rocket League stats)</label>
+      </div>
+      <div class="row"><label></label><button id="recNow" data-hk="recordGame" title="Keep the stats of the game being played now (normally kept by itself when a game ends)">Keep this game now</button><a href="/app#/rlstats" target="_blank" style="color:var(--accent);font-size:12px;letter-spacing:.1em">STATS ›</a><span class="hint" id="recInfo" style="margin:0"></span></div>
     </div>
 
     <div class="sec">
@@ -403,6 +407,7 @@ function wire(){
   $('srcSel').addEventListener('change', e => RL.patch({ source: e.target.value }));
   $('srcUrl').addEventListener('change', e => RL.patch({ [urlKey()]: e.target.value.trim() }));
   $('fromMatch').onclick = () => RL.action('fromMatch');
+  $('recNow').onclick = () => RL.action('recordGame');
   $('cgOn').onchange = e => RL.patch({ caspar: { on: e.target.checked } });
   $('cgCh').onchange = e => RL.patch({ caspar: { channel: Number(e.target.value) || 0 } });
   $('cgLayer').onchange = e => RL.patch({ caspar: { layer: Number(e.target.value) || 40 } });
@@ -445,6 +450,7 @@ async function cgLayers(){
   } catch (e) { /* not signed in */ }
 }
 RL.on('error', e => { $('pillT').textContent = e; });
+RL.on('recorded', g => { const el = $('recInfo'); if (el) el.textContent = `Kept: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`; });
 RL.on('status', s => {
   $('pill').className = 'pill ' + s;
   $('pillT').textContent = ({connected:'Live data', connecting:'Connecting to game', disconnected:'Game not found', offline:'RFP Manager offline'})[s] || s;

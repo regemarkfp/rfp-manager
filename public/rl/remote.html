@@ -120,7 +120,8 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
         <div class="ser"><button data-s="1" data-d="-1" data-hk="seriesB-">−</button><b class="num" id="sw1">0</b><button data-s="1" data-d="1" data-hk="seriesB+">+</button></div></div>
     </div>
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><button id="swap" data-hk="swap">⇄ Swap sides</button><button id="reset" data-hk="resetSeries">Reset series</button>
-      <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="autoSeries" style="width:auto"> Auto-add series win</label></div>
+      <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="autoSeries" style="width:auto"> Auto-add series win</label>
+      <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="recordStats" style="width:auto"> Keep every game's stats</label></div>
   </section>
 
   <section class="sec">
@@ -140,6 +141,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
       <button class="blue" data-act="testWinner" data-team="0" data-hk="winnerA">Winner · <span class="t0">Blue</span></button>
       <button class="orange" data-act="testWinner" data-team="1" data-hk="winnerB">Winner · <span class="t1">Orange</span></button>
       <button class="acc" data-act="snapshotPostgame" data-hk="snapshot">Capture scoreboard</button>
+      <button data-act="recordGame" data-hk="recordGame" title="Keep this game's stats now (normally kept by itself when a game ends)">Keep game stats</button>
     </div>
   </section>
 
@@ -212,6 +214,7 @@ RL.on('auth', m => {
   tried = ''; paintLock();
 });
 RL.on('error', e => toast(e));
+RL.on('recorded', g => toast(`Stats kept: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`));
 
 // ---- building and wiring
 let built = false;
