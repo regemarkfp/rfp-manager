@@ -33,6 +33,19 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.0
+
+- **Score reader (OCR)** – Live & graphics → **Score reader** (`/ocr`, on the production PC): reads numbers and short words off a picture and turns them into live values, with nothing to install.
+  - **Pictures:** a capture card or webcam (the game PC's output, or a camera pointed at the venue's scoreboard), a **screen or window** on the PC (the game itself, a scoreboard program), or **NDI** through NDI Tools' *NDI Webcam Input* (the NDI source then shows up as a camera).
+  - **Boxes:** draw a box over each number (drag to move, corner to resize). Each box reads as **LED digits** (seven-segment scoreboards, with a slant setting for italic displays and mm:ss for clocks), **taught characters** (a game HUD or any fixed font: type what the box shows and press Teach, once per character – digits, team codes, "HT") or **picture match** (take a picture of the half-time / full-time screen; the box then gives its text, e.g. HALF TIME, whenever it looks the same). A value only changes after it reads the same several times in a row (Steady), and the black-and-white picture of the selected box shows what the reader sees.
+  - **Every box is a live value** `{ocr_<key>}` (templates, triggers, dashboards, vMix Data Sources), and a box can **replace a value of the sport** on air (`scoreA`, `scoreB`, `clock_text`, `shot_text`, `teamA_short`, `period` …): while the reader sends fresh values, every graphic, template and vMix address uses the scoreboard's number instead. "Replace sport values" switches that off; when the reader stops (15 s) nothing is replaced any more.
+  - **Profiles** start from **EA FC HUD** (home / away code, both scores, the match clock, added time, half-time and full-time screens), **LED scoreboard** (home, away, clock, period), **Basketball board** (+ shot clock, quarter, fouls) or nothing; one is active.
+- **Rocket League stats keeping:** every game of a series is kept when it ends (Rocket League control → *Keep every game's stats*, on by default; **Keep this game now** / the remote's *Keep game stats* or a shortcut by hand). A game is a **Rocket League game** record (Sport → Rocket League stats → All games): the series (the Rocket League match on air in Fixtures), the competition, game number, both teams, the score, overtime, arena and every player's line (score, goals, assists, saves, shots, demos, touches, MVP). Corrections are made on the record.
+  - Players count for the right person through their **gamertag** (new field on Players), else their name; the side is matched to the right team by its players.
+  - The match in Fixtures gets the **series score as its result** (Live, then Completed when a team has won the best-of), so fixtures, results, log tables and the vMix match addresses show it.
+  - **Sport → Rocket League stats:** Players (games, wins, MVPs, score, goals, assists, saves, shots, shooting %, demos, per game; sort by any column), Teams (series won, games, W / L, goals for and against), Series and Games, filtered by competition, series, team, player and dates; Export CSV.
+  - **vMix:** `/live/api/vmix/rl/series` (the series on air: a row per player with their totals and the series score), `/rl/players` (leaderboard, `?competition=` `?limit=`), `/rl/teams`, `/rl/games`.
+
 ### 1.10.1
 
 - **vMix Data Sources for any match and tournament**, not only the match on air (same key rule; every value text):
