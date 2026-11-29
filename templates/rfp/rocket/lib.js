@@ -2,7 +2,7 @@
 (function () {
   const RL = window.RL = {
     control: null, update: null, sos: 'disconnected', postgame: null,
-    handlers: { update: [], ev: [], control: [], status: [], postgame: [], open: [], error: [], auth: [] }, canControl: false, signedIn: false, remoteOn: false, hotkeys: [], parts: [],
+    handlers: { update: [], ev: [], control: [], status: [], postgame: [], open: [], error: [], auth: [], recorded: [] }, canControl: false, signedIn: false, remoteOn: false, hotkeys: [], parts: [],
   };
   RL.on = (type, fn) => { RL.handlers[type].push(fn); return RL; };
   const emit = (type, ...a) => RL.handlers[type].forEach(fn => { try { fn(...a); } catch (e) { console.error(e); } });
@@ -77,6 +77,7 @@
       const m = JSON.parse(e.data);
       if (m.t === 'hello') { RL.control = m.control; RL.sos = m.sos; RL.canControl = !!m.canControl; RL.signedIn = !!m.signedIn; RL.remoteOn = !!m.remoteOn; RL.hotkeys = m.hotkeys || []; RL.parts = m.parts || []; emit('control', m.control); emit('status', m.sos); emit('open'); }
       else if (m.t === 'error') emit('error', m.error);
+      else if (m.t === 'recorded') emit('recorded', m.game);              // a finished game kept for the stats (1.11.0)
       else if (m.t === 'auth') { RL.canControl = !!m.canControl; emit('auth', m); }   // the remote page's PIN: accepted or not
       else if (m.t === 'control') { RL.control = m.control; emit('control', m.control); }
       else if (m.t === 'status') { RL.sos = m.sos; emit('status', m.sos); }
