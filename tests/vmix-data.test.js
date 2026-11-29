@@ -115,3 +115,57 @@ test('vMix data sources: a sport line-up as rows (its own list comes first)', as
   assert.deepEqual(Object.keys(r.data[0]), ['row', 'label', 'a', 'b']);
   assert.ok(r.data.length > 5);
 });
+
+test('vMix data sources: any match, every match, tournaments and their log tables', async (t) => {
+  const { app, c, team, put } = await world(t);
+  await put('fixture', 'fixture_two', { sport: 'Rugby', competition: 'comp_cc', team1: 'squad_bul', team2: 'squad_che', startDate: '2026-10-03', startTime: '15:00', venue: 'venue_toyota', status: 'Completed' });
+  // a finished match as the scorer leaves it (its result is the scorer's, not editable through the API)
+  app.cache.get('fixture_two').data.result = { kind: 'timed', started: true, finished: true, a: 24, b: 17, text: '24 – 17', period: 'Full time', status: 'BULLS WIN', winner: 0, teams: ['Bulls', 'Cheetahs'] };
+  // the cricket match is on air
+  const sc = await liveClient(app, { cookie: c.cookie(), fixture: 'fixture_cric', role: 'stats' });
+  t.after(() => sc.close());
+  await until(() => app.gfx.fixtureId === 'fixture_cric' && sc.state && sc.state.match.teamA.name === 'Cheetahs', 3000, 'cricket on air');
+
+  // every match: one row each, the same columns, by date
+  let r = await get(app, '/live/api/vmix/matches');
+  assert.deepEqual(r.data.map((m) => m.id), ['fixture_two', 'fixture_one', 'fixture_cric']);
+  assert.ok(r.data.every((m) => JSON.stringify(Object.keys(m)) === JSON.stringify(Object.keys(r.data[0]))));
+  const two = r.data[0];
+  assert.deepEqual([two.teamA_name, two.teamB_short, two.scoreA, two.scoreB, two.score, two.winner, two.finished, two.status], ['Bulls', 'CHE', '24', '17', '24 – 17', 'Bulls', '1', 'Completed']);
+  assert.equal(r.data.find((m) => m.id === 'fixture_cric').onair, '1');
+  assert.ok(two.values.endsWith('/live/api/vmix/match/fixture_two'));
+  // filters
+  assert.deepEqual((await get(app, '/live/api/vmix/matches?status=completed')).data.map((m) => m.id), ['fixture_two']);
+  assert.deepEqual((await get(app, '/live/api/vmix/matches?sport=cricket')).data.map((m) => m.id), ['fixture_cric']);
+  assert.deepEqual((await get(app, '/live/api/vmix/matches?from=2026-10-04&to=2026-10-10')).data.map((m) => m.id), ['fixture_one']);
+  assert.deepEqual((await get(app, '/live/api/vmix/matches?team=club_bul&limit=1')).data.map((m) => m.id), ['fixture_two']);
+
+  // any match, not only the one on air: the same values a graphic would get
+  r = await get(app, '/live/api/vmix/match/fixture_one');
+  assert.deepEqual([r.data[0].teamA_name, r.data[0].teamB_name, r.data[0].sport_name], ['CHEETAHS', 'BULLS', 'RUGBY']);
+  assert.deepEqual((await get(app, '/live/api/vmix/values?match=fixture_one&keys=teamA_short')).data, [{ teamA_short: 'CHE' }]);
+  r = await get(app, '/live/api/vmix/match/fixture_one/teams');
+  assert.deepEqual(r.data.map((x) => x.short), ['CHE', 'BUL']);
+  r = await get(app, '/live/api/vmix/match/fixture_one/rows/sport_lineup_fs?team=A');
+  assert.equal(r.data[0].number, '10');
+  r = await get(app, '/live/api/vmix/match/fixture_one/graphic/sport_lineup_fs');
+  assert.deepEqual([r.data[0].onair, r.data[0].team_name], ['0', 'CHEETAHS']);
+  // the one on air is still the default
+  assert.equal((await get(app, '/live/api/vmix/values?keys=teamA_name')).data[0].teamA_name, 'Cheetahs');
+  assert.equal((await get(app, '/live/api/vmix/match/onair?keys=teamA_name')).data[0].teamA_name, 'Cheetahs');
+  assert.equal((await get(app, '/live/api/vmix/match/nope')).status, 404);
+  assert.equal((await get(app, '/live/api/vmix/values?match=comp_cc')).status, 404);
+
+  // tournaments
+  r = await get(app, '/live/api/vmix/tournaments');
+  const cc = r.data.find((x) => x.id === 'comp_cc');
+  assert.deepEqual([cc.name, cc.season, cc.matches, cc.played], ['Carling Currie Cup', '2026', '3', '1']);
+  assert.ok(cc.standings_url.endsWith('/live/api/vmix/tournament/comp_cc/standings'));
+  assert.deepEqual((await get(app, '/live/api/vmix/tournament/comp_cc')).data.map((m) => m.id), ['fixture_two', 'fixture_one', 'fixture_cric']);
+  r = await get(app, '/live/api/vmix/tournament/comp_cc/standings');
+  assert.deepEqual(r.data.map((x) => [x.pos, x.name, x.short, x.P, x.W, x.L, x.PD, x.Pts]), [['1', 'Bulls', 'BUL', '1', '1', '0', '+7', '4'], ['2', 'Cheetahs', 'CHE', '1', '0', '1', '-7', '0']]);
+  r = await get(app, '/live/api/vmix/tournament/comp_cc/live');
+  assert.deepEqual([r.data[0].match_id, r.data[0].onair, r.data[0].teamA_name], ['fixture_cric', '1', 'Cheetahs']);
+  assert.equal((await get(app, '/live/api/vmix/tournament/nope')).status, 404);
+  assert.ok((await get(app, '/live/api/vmix')).data.some((x) => x.name === 'tournaments'));
+});
