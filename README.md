@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.10.1
+
+- **vMix Data Sources for any match and tournament**, not only the match on air (same key rule; every value text):
+  - `/live/api/vmix/matches` – **every match**, a row each with the same columns: date, time, status, live / on air / finished, competition (+ logo), venue, both teams (name, short, logo, colour), score (cricket: each side's innings), period, status text, winner, and the address of that match's values. Filters: `?status=Live`, `?date=today` (or a date), `?from=` / `?to=`, `?sport=rugby`, `?competition=<id>`, `?team=<team or club id>`, `?q=` (name), `?limit=`.
+  - `/live/api/vmix/match/<match id>` – **every value of that match**, one row, exactly as a graphic would get it if it were on air (score, teams, clocks, line-ups, stats …). Also `/match/<id>/teams`, `/match/<id>/graphic/<graphic id>` and `/match/<id>/rows/<graphic id>` (batting card, line-up … of that match), or `?match=<id>` on any address.
+  - `/live/api/vmix/tournaments` – every tournament (competition) with its matches played / live and its addresses; `/tournament/<id>` its matches, `/tournament/<id>/standings` its **log table** (pos, team, short, logo, colour, P W D L PF PA +/- Pts, with the competition's points for a win / draw / loss) and `/tournament/<id>/live` the values of its match on air (else the one being played, else the next).
+  - Settings → Connections → vMix Data Sources lists them, with a match and a tournament picker that give their addresses.
+
 ### 1.10.0
 
 - **Vercel in front of the website** (`deploy/vercel/`, see its README): the website's address (regemarkfp.com) can point at Vercel, which passes every request on to the home server through a second tunnel address (e.g. `origin.regemarkfp.com`). The server, database, NAS, streaming and Cloudflare tunnel stay as they are – Vercel cannot run RFP Manager itself (no long-running server, WebSockets, disk or streaming).
