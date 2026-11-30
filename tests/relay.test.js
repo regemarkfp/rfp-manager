@@ -97,6 +97,12 @@ test('remote access: the PC\'s live screens, settings and adverts through the we
   // Companion addresses are not "local" just because the PC fetched them itself
   assert.equal((await fetch(`${cloud.url}/live/api/companion/hideall?pc=${id}`)).status, 401);
   assert.equal((await fetch(`${cloud.url}/live/api/companion/hideall?pc=${id}&key=${pc.config.outputKey}`)).status, 200);
+  // the data addresses through the website (Google Sheets fetches them from Google, not from the PC's network)
+  const sheet = await fetch(`${cloud.url}/live/api/data/matches.csv?pc=${id}&key=${pc.config.outputKey}`);
+  assert.equal(sheet.status, 200);
+  assert.match(sheet.headers.get('content-type'), /^text\/csv/);
+  assert.match(await sheet.text(), /^id,name,sport,/);
+  assert.equal((await fetch(`${cloud.url}/live/api/data/matches.csv?pc=${id}`)).status, 401);
 
   // someone outside the team cannot use the PC, even naming it
   const other = client(cloud.url);
