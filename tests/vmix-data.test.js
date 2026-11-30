@@ -169,3 +169,36 @@ test('vMix data sources: any match, every match, tournaments and their log table
   assert.equal((await get(app, '/live/api/vmix/tournament/nope')).status, 404);
   assert.ok((await get(app, '/live/api/vmix')).data.some((x) => x.name === 'tournaments'));
 });
+
+test('the data addresses as CSV and TSV for spreadsheets (Google Sheets IMPORTDATA)', async (t) => {
+  const { app, put } = await world(t);
+  await put('fixture', 'fixture_q', { sport: 'Rugby', competition: 'comp_cc', team1: 'squad_che', team2: 'squad_bul', startDate: '2026-12-01', startTime: '10:00', name: 'Quote "test", with comma', venue: 'venue_toyota' });
+  await put('fixture', 'fixture_f', { sport: 'Rugby', team1: 'squad_che', team2: 'squad_bul', startDate: '2026-12-02', name: '=HYPERLINK("x")' });
+  // .csv on the address
+  let r = await fetch(app.url + '/live/api/vmix/matches.csv');
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get('content-type'), /^text\/csv; charset=utf-8/);
+  assert.match(r.headers.get('content-disposition'), /^inline; filename="rfp-matches\.csv"/);
+  let text = await r.text();
+  const lines = text.trim().split('\r\n');
+  const head = lines[0].split(',');
+  assert.deepEqual(head.slice(0, 6), ['id', 'name', 'sport', 'date', 'time', 'status']);
+  const json = await (await fetch(app.url + '/live/api/vmix/matches')).json();
+  assert.equal(lines.length, json.length + 1);
+  assert.ok(text.includes('"Quote ""test"", with comma"'));
+  assert.ok(text.includes(`'=HYPERLINK(""x"")`), 'no formulas');
+  // the same through /live/api/data and ?format=; TSV
+  r = await fetch(app.url + '/live/api/data/tournament/comp_cc.tsv?download=1');
+  assert.match(r.headers.get('content-type'), /^text\/tab-separated-values/);
+  assert.match(r.headers.get('content-disposition'), /^attachment; filename="rfp-tournament-comp_cc\.tsv"/);
+  text = await r.text();
+  assert.equal(text.split('\r\n')[0].split('\t')[0], 'id');
+  assert.ok(text.includes('Quote "test", with comma'));
+  r = await fetch(app.url + '/live/api/vmix/teams?format=csv');
+  assert.equal((await r.text()).split('\r\n')[0].split(',')[0], 'team');
+  // the index lists its addresses in the same format
+  text = await (await fetch(app.url + '/live/api/data.csv')).text();
+  assert.ok(text.includes('/live/api/vmix/matches.csv'));
+  // JSON is still JSON
+  assert.ok(Array.isArray(await (await fetch(app.url + '/live/api/data/matches.json')).json()));
+});
