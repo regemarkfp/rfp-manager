@@ -175,6 +175,26 @@
         h('div', { class: 'help' }, 'Screen key: ', h('code', {}, C.outputKey)));
     }
 
+    // ---------------- the same data as CSV / TSV for spreadsheets (1.11.1): Google Sheets fetches from Google's servers, so
+    // its addresses go through the website (?pc=<this PC>&key=…); Excel and LibreOffice on the network can use this PC
+    function sheetsBox() {
+      const onSite = !!(App.pc && !/^(localhost|127\.|\[::1\])/.test(location.hostname) && App.cfg.mode !== 'local');
+      const web = location.origin + '/live/api/data', q = '?pc=' + encodeURIComponent(App.pc || '') + '&key=' + encodeURIComponent(C.outputKey || '');
+      const local = `http://${(C.hostname || 'pc-name').toLowerCase()}:${C.port}/live/api/data`;
+      const code = (t) => h('code', { style: { wordBreak: 'break-all', userSelect: 'all' } }, t);
+      const copyBtn = (t) => h('button', { class: 'sm', onclick: (e) => { navigator.clipboard && navigator.clipboard.writeText(t); e.currentTarget.textContent = 'Copied'; } }, 'Copy');
+      const formula = (p) => `=IMPORTDATA("${web}${p}.csv${q}")`;
+      return h('div', { style: { marginTop: '16px', borderTop: '1px solid var(--line, #333)', paddingTop: '12px' } },
+        h('h3', { style: { margin: '0 0 6px' } }, 'Spreadsheets (CSV / TSV)'),
+        h('p', { class: 'dim', style: { margin: '0 0 8px' } }, 'Every address above also comes as a table file: add ', h('code', {}, '.csv'), ' or ', h('code', {}, '.tsv'), ' to it (', h('code', {}, '/live/api/vmix/matches.csv'), ', ', h('code', {}, '/tournament/<id>/standings.tsv'), ' …), and ', h('code', {}, '?download=1'), ' to save it as a file. Excel / LibreOffice on this network: Data → From web / Link to external data with ', code(local + '/matches.csv' + '?key=' + (C.outputKey || '')), '.'),
+        onSite
+          ? h('div', {}, h('p', { class: 'dim', style: { margin: '0 0 6px' } }, 'Google Sheets: type one of these in a cell (Google refreshes it about every hour; the website passes it on to this PC):'),
+            h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {}, [['/matches', 'every match'], ['/tournaments', 'every tournament'], ['/rl/players', 'Rocket League players'], ['/values', 'the match on air']].map(([p, what]) =>
+              h('tr', {}, h('td', {}, code(formula(p))), h('td', { class: 'dim' }, what), h('td', {}, copyBtn(formula(p)))))))),
+            h('div', { class: 'help' }, 'Any other address works the same way: ', code(`=IMPORTDATA("${web}/<address>.csv${q}")`), '. The link carries this PC\'s screen key – share the sheet, not the link.'))
+          : h('p', { class: 'dim', style: { margin: 0 } }, 'Google Sheets cannot reach this PC on your network: open RFP Manager on the website (admin.…) → Settings → Connections with this PC chosen, and this card gives the =IMPORTDATA(…) formulas that go through the website.'));
+    }
+
     // ---------------- vMix Data Sources ← RFP Manager (1.9.8)
     let vmixGraphics = null, vmixPick = '', vmixMatches = null, vmixTours = null, vmixMatch = '', vmixTour = '';
     function vmixCard() {
@@ -228,7 +248,7 @@
           line('/tournaments', 'every tournament with its addresses'),
           line('/tournament/<id>/standings', 'its log table, a row per team (/tournament/<id> its matches, /live its match being played)'),
           line('', 'all of these addresses')))),
-        box, box2);
+        box, box2, sheetsBox());
     }
 
     function paint() {
