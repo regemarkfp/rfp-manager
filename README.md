@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.1
+
+- **CSV and TSV for spreadsheets:** every data address (`/live/api/vmix/…`, now also `/live/api/data/…`) comes as a table file too – add `.csv` or `.tsv` (`/live/api/data/matches.csv`, `/live/api/data/tournament/<id>/standings.tsv`, `/live/api/data/rl/players.csv` …) or `?format=csv`; `?download=1` saves it as a file. One header row with every column, then a row per record; text with commas or quotes is quoted, and nothing that starts with `=` or `@` can act as a formula.
+  - **Google Sheets:** `=IMPORTDATA("https://<website>/live/api/data/matches.csv?pc=<production PC>&key=<screen key>")` – Google fetches it through the website, which passes it on to the production PC. Settings → Connections → vMix Data Sources → *Spreadsheets* on the website (with the PC chosen) gives the formulas ready to copy. Excel / LibreOffice on the PC's network can use the PC's own address.
+
 ### 1.11.0
 
 - **Score reader (OCR)** – Live & graphics → **Score reader** (`/ocr`, on the production PC): reads numbers and short words off a picture and turns them into live values, with nothing to install.
