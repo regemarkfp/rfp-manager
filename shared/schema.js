@@ -258,7 +258,7 @@
       { k: 'gameNo', l: 'Game', t: 'number' }, { k: 'bestOf', l: 'Best of', t: 'number' }, { k: 'date', l: 'Date', t: 'date' }, { k: 'time', l: 'Time', t: 'text' },
       { k: 'teamA', l: 'Blue team', t: 'text' }, { k: 'squadA', l: 'Blue team (team)', t: 'ref', ref: 'squad' }, { k: 'scoreA', l: 'Blue goals', t: 'number' },
       { k: 'teamB', l: 'Orange team', t: 'text' }, { k: 'squadB', l: 'Orange team (team)', t: 'ref', ref: 'squad' }, { k: 'scoreB', l: 'Orange goals', t: 'number' },
-      { k: 'winner', l: 'Winner', t: 'combo', opts: ['A', 'B'] }, { k: 'overtime', l: 'Went to overtime', t: 'bool' }, { k: 'seconds', l: 'Length (seconds)', t: 'number' }, { k: 'arena', l: 'Arena', t: 'text' },
+      { k: 'winner', l: 'Winner', t: 'combo', opts: ['A', 'B'] }, { k: 'inProgress', l: 'Still being played (numbers not final: * in the stats)', t: 'bool' }, { k: 'overtime', l: 'Went to overtime', t: 'bool' }, { k: 'seconds', l: 'Length (seconds)', t: 'number' }, { k: 'arena', l: 'Arena', t: 'text' },
       { k: 'players', l: 'Players', t: 'list', fields: [{ k: 'name', l: 'In-game name', t: 'text' }, { k: 'team', l: 'Side', t: 'combo', opts: ['A', 'B'] }, { k: 'player', l: 'Player', t: 'ref', ref: 'player' },
         { k: 'score', l: 'Score', t: 'number' }, { k: 'goals', l: 'Goals', t: 'number' }, { k: 'assists', l: 'Assists', t: 'number' }, { k: 'saves', l: 'Saves', t: 'number' }, { k: 'shots', l: 'Shots', t: 'number' },
         { k: 'demos', l: 'Demos', t: 'number' }, { k: 'touches', l: 'Touches', t: 'number' }, { k: 'mvp', l: 'MVP', t: 'bool' }] },
