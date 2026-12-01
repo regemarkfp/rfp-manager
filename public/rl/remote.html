@@ -58,6 +58,7 @@ input[type=checkbox]{clip-path:none;width:auto;accent-color:var(--accent)}
 .tg.big{grid-column:1/-1}
 .tg.big.on{background:rgba(255,59,59,.15);color:#fff;box-shadow:inset 0 -4px 0 var(--live)}
 .locked .tg{cursor:default;opacity:.6}
+.tg.nosos{opacity:.45}.tg.nosos::after{content:' · NEEDS SOS';font-size:10px;letter-spacing:.1em}
 .moments{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .moments button{padding:16px 8px}
 .moments .blue{box-shadow:inset 0 -4px 0 var(--c0)}.moments .orange{box-shadow:inset 0 -4px 0 var(--c1)}
@@ -112,6 +113,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
 <main id="main" class="locked">
   <section class="sec" style="grid-column:1/-1">
     <h3>SCORE &amp; SERIES</h3>
+    <div class="row" style="flex-wrap:wrap"><select id="matchSel" style="flex:1 1 260px" title="The match being controlled – choosing one puts it on air"></select><button class="acc" id="nextMatch" data-hk="nextMatch">Next match ›</button></div>
     <div class="score">
       <div class="side" id="side0" style="--c:var(--blue)"><div class="nm" id="nm0">Blue</div><div class="tag" id="tag0"></div><div class="goals num" id="g0">0</div>
         <div class="ser"><button data-s="0" data-d="-1" data-hk="seriesA-">−</button><b class="num" id="sw0">0</b><button data-s="0" data-d="1" data-hk="seriesA+">+</button></div></div>
@@ -277,6 +279,17 @@ RL.on('update', d => {
   $('pl').innerHTML = '<tr><th>Player</th><th>Boost</th><th>Score</th><th>G</th><th>A</th><th>SV</th><th>SH</th><th>D</th></tr>' +
     teams.flat().map(p => `<tr class="${tp && tp._id === p._id ? 't' : ''}" style="--c:${RL.teamColor(p.team === 1 ? 1 : 0)}"><td>${RL.esc(p.name)}</td><td class="num">${Math.round(p.boost ?? 0)}</td><td class="num">${p.score ?? 0}</td><td>${p.goals ?? 0}</td><td>${p.assists ?? 0}</td><td>${p.saves ?? 0}</td><td>${p.shots ?? 0}</td><td>${p.demos ?? 0}</td></tr>`).join('');
 });
+// the match being controlled (1.11.3): choosing one puts it on air
+RL.on('matches', (list) => {
+  const sel = $('matchSel'), cur = list.find((m) => m.current), i = list.findIndex((m) => m.current);
+  if (document.activeElement !== sel) sel.innerHTML = (cur ? '' : '<option value="">Choose the match …</option>') + list.map((m) => `<option value="${RL.esc(m.id)}"${m.current ? ' selected' : ''}>${RL.esc(m.time || m.date)} ${RL.esc(m.teamA)} v ${RL.esc(m.teamB)}${m.status === 'Completed' ? ' ✓' : ''}</option>`).join('') || '<option value="">No Rocket League matches in Fixtures</option>';
+  $('nextMatch').disabled = !can() || !list.slice(i + 1).some((m) => m.status !== 'Completed');
+});
+$('matchSel').addEventListener('change', (e) => { if (e.target.value) RL.action('setMatch', { id: e.target.value }); });
+$('nextMatch').onclick = () => RL.action('nextMatch');
+// the minimap needs SOS's live positions: marked (and hidden on air) on the official Stats API (1.11.4)
+const markMini = () => document.querySelectorAll('[data-t="minimap"]').forEach(t => { const off = !!RL.update && !RL.positionsLive(); t.classList.toggle('nosos', off); t.title = off ? 'Hidden: the official Stats API sends no car positions – use the SOS plugin (BakkesMod) for the minimap' : ''; });
+RL.on('update', markMini); RL.on('control', markMini);
 RLKeys.attach();
 RL.connect();
 </script>
