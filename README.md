@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.2
+
+- **Rocket League stats while the game is played:** a game is now kept on **every goal and every 30 seconds, whichever comes first** (from kick-off), as one record marked *Still being played*; when the game ends the same record gets the final numbers and the winner. Nothing is kept before kick-off, a player linked by hand stays linked, and after a restart of RFP Manager the same game (by its game id) carries on in its record.
+  - **Sport → Rocket League stats** shows a green **\*** next to every value that includes a game still being played (players, teams, series, the game's score, "playing"), with a note above the table; the \* goes when the game is finished. A game still being played counts no win and does not change the series result. Export CSV has a *Not final* column.
+  - vMix / CSV: `not_final` (`*` or empty) on `/rl/players`, `/rl/teams`, `/rl/games`, and `series_not_final` on `/rl/series`.
+  - A game left before it ended (a new match started) keeps its \*: finish or delete it under All games.
+
 ### 1.11.1
 
 - **CSV and TSV for spreadsheets:** every data address (`/live/api/vmix/…`, now also `/live/api/data/…`) comes as a table file too – add `.csv` or `.tsv` (`/live/api/data/matches.csv`, `/live/api/data/tournament/<id>/standings.tsv`, `/live/api/data/rl/players.csv` …) or `?format=csv`; `?download=1` saves it as a file. One header row with every column, then a row per record; text with commas or quotes is quoted, and nothing that starts with `=` or `@` can act as a formula.
