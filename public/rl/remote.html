@@ -123,7 +123,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
     </div>
     <div class="row" style="margin-top:12px;flex-wrap:wrap"><button id="swap" data-hk="swap">⇄ Swap sides</button><button id="reset" data-hk="resetSeries">Reset series</button>
       <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="autoSeries" style="width:auto"> Auto-add series win</label>
-      <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="recordStats" style="width:auto"> Keep every game's stats</label></div>
+      <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer;text-transform:none;letter-spacing:0;font-size:13px;color:var(--text)"><input type="checkbox" data-k="recordStats" style="width:auto"> Keep every game's stats</label><select data-k="statsEvery" data-num="1" title="How often the game being played goes to the stats and the website (a goal always does)" style="width:auto;flex:0 1 auto"><option value="0">On goals only</option><option value="5">Goals + every 5 s</option><option value="10">Goals + every 10 s</option><option value="15">Goals + every 15 s</option><option value="30">Goals + every 30 s</option><option value="60">Goals + every minute</option><option value="120">Goals + every 2 min</option></select></div>
   </section>
 
   <section class="sec">
@@ -144,6 +144,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
       <button class="orange" data-act="testWinner" data-team="1" data-hk="winnerB">Winner · <span class="t1">Orange</span></button>
       <button class="acc" data-act="snapshotPostgame" data-hk="snapshot">Capture scoreboard</button>
       <button data-act="recordGame" data-hk="recordGame" title="Keep this game's stats now (normally kept by itself when a game ends)">Keep game stats</button>
+      <button id="rmLast" data-hk="removeLastGame" title="Delete the last game kept for this match (and its series win)">Remove last game</button>
     </div>
   </section>
 
@@ -216,7 +217,8 @@ RL.on('auth', m => {
   tried = ''; paintLock();
 });
 RL.on('error', e => toast(e));
-RL.on('recorded', g => toast(`Stats kept: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`));
+RL.on('recorded', g => { if (!g.inProgress) toast(`Stats kept: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`); });
+RL.on('removed', g => toast(`Removed: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`));
 
 // ---- building and wiring
 let built = false;
@@ -230,6 +232,7 @@ function build(){
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const s = [...RL.control.series]; s[+b.dataset.s] += +b.dataset.d; RL.patch({ series: s }); });
   $('swap').onclick = () => RL.action('swapTeams');
   $('reset').onclick = () => { if (confirmTap($('reset'))) RL.action('resetSeries'); };
+  $('rmLast').onclick = () => { if (confirmTap($('rmLast'))) RL.action('removeLastGame'); };
   document.querySelectorAll('[data-k]').forEach(el => {
     const ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
     el.addEventListener(ev, () => { const k = el.dataset.k, v = el.type === 'checkbox' ? el.checked : (el.dataset.num ? Number(el.value) : el.value); clearTimeout(deb[k]); deb[k] = setTimeout(() => RL.patch({ [k]: v }), ev === 'input' ? 300 : 0); });
@@ -242,7 +245,7 @@ function build(){
   $('srcUrl').addEventListener('change', e => RL.patch({ [urlKey()]: e.target.value.trim() }));
 }
 // a second tap within 3 s does it (no browser dialogs)
-function confirmTap(b){ if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.txt; return true; } b.dataset.txt = b.textContent; b.dataset.armed = 1; b.textContent = 'Tap again to reset'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.txt; RLKeys.paint(); } }, 3000); return false; }
+function confirmTap(b){ if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.txt; return true; } b.dataset.txt = b.textContent; b.dataset.armed = 1; b.textContent = b.id === 'rmLast' ? 'Tap again to remove' : 'Tap again to reset'; setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = b.dataset.txt; RLKeys.paint(); } }, 3000); return false; }
 const urlKey = () => (RL.control.source === 'official' ? 'officialUrl' : RL.control.source === 'relay' ? 'relayUrl' : 'sosUrl');
 function setVal(el, v){ if (document.activeElement === el) return; if (el.type === 'checkbox') el.checked = !!v; else if (el.value !== String(v ?? '')) el.value = v ?? ''; }
 

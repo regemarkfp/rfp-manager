@@ -139,7 +139,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
   <label>MATCH</label><select id="matchSel" title="The Rocket League match being controlled – choosing one puts it on air"></select>
   <button id="nextMatch" class="acc" data-hk="nextMatch" title="The next Rocket League match in Fixtures: on air, teams and series filled">Next match ›</button>
   <span class="hint" id="matchInfo" style="margin:0"></span><span class="sp"></span>
-  <a id="handScore" href="/live/sport.html" style="color:var(--muted);font-size:12px;letter-spacing:.12em;text-decoration:none" title="The Rocket League hand scorer, for when the game feed is not there">HAND SCORER ›</a>
+  <a id="handScore" href="/app#/rlstats" target="_blank" style="color:var(--muted);font-size:12px;letter-spacing:.12em;text-decoration:none" title="Type in or correct each game's score and player stats for this match">RESULTS ›</a>
   <a href="/live/control.html" style="color:var(--muted);font-size:12px;letter-spacing:.12em;text-decoration:none" title="Graphics control (all the other graphics)">GRAPHICS CONTROL ›</a>
 </div>
 <div class="tabs" id="tabs"><button data-tab="control" class="on">Control</button><button data-tab="custom">Customise</button><button data-tab="outputs">Outputs</button><button data-tab="remote">Remote &amp; shortcuts</button></div>
@@ -150,7 +150,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
       <div class="row"><label>Title</label><input data-k="title" placeholder="Event name"></div>
       <div class="row"><label>Subtitle</label><input data-k="subtitle" placeholder="Stage / round"></div>
       <div class="row"><label>Format</label>
-        <select data-k="bestOf" data-num="1"><option value="1">Single game</option><option value="3">Best of 3</option><option value="5">Best of 5</option><option value="7">Best of 7</option></select>
+        <select data-k="bestOf" data-num="1"><option value="1">Single game</option><option value="3">Best of 3</option><option value="5">Best of 5</option><option value="7">Best of 7</option><option value="9">Best of 9</option></select>
       </div>
       <div class="row"><label></label>
         <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-k="autoSeries"> Auto-add series win at match end</label>
@@ -161,7 +161,8 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
       <div class="row"><label></label>
         <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-k="recordStats"> Keep every game's stats (Sport → Rocket League stats)</label>
       </div>
-      <div class="row"><label></label><button id="recNow" data-hk="recordGame" title="Keep the stats of the game being played now (normally kept by itself when a game ends)">Keep this game now</button><a href="/app#/rlstats" target="_blank" style="color:var(--accent);font-size:12px;letter-spacing:.1em">STATS ›</a><span class="hint" id="recInfo" style="margin:0"></span></div>
+      <div class="row"><label>Update stats</label><select data-k="statsEvery" data-num="1" title="How often the game being played goes to the stats and the website (a goal always does)" style="flex:0 1 auto;width:auto"><option value="0">On goals only</option><option value="5">Goals + every 5 s</option><option value="10">Goals + every 10 s</option><option value="15">Goals + every 15 s</option><option value="30">Goals + every 30 s</option><option value="60">Goals + every minute</option><option value="120">Goals + every 2 min</option></select><span class="hint" style="margin:0">to the stats and the website while a game is played</span></div>
+      <div class="row"><label></label><button id="recNow" data-hk="recordGame" title="Keep the stats of the game being played now (normally kept by itself when a game ends)">Keep this game now</button><button id="rmLast" data-hk="removeLastGame" title="Delete the last game kept for this match (and its series win)">Remove last game</button><a href="/app#/rlstats" target="_blank" style="color:var(--accent);font-size:12px;letter-spacing:.1em">STATS ›</a><span class="hint" id="recInfo" style="margin:0"></span></div>
     </div>
 
     <div class="sec">
@@ -419,6 +420,7 @@ function wire(){
   $('srcUrl').addEventListener('change', e => RL.patch({ [urlKey()]: e.target.value.trim() }));
   $('fromMatch').onclick = () => RL.action('fromMatch');
   $('recNow').onclick = () => RL.action('recordGame');
+  $('rmLast').onclick = () => { const b = $('rmLast'); if (!b.dataset.armed) { b.dataset.armed = 1; b.firstChild.textContent = 'Click again to remove'; setTimeout(() => { delete b.dataset.armed; b.firstChild.textContent = 'Remove last game'; }, 3000); return; } delete b.dataset.armed; b.firstChild.textContent = 'Remove last game'; RL.action('removeLastGame'); };
   $('cgOn').onchange = e => RL.patch({ caspar: { on: e.target.checked } });
   $('cgCh').onchange = e => RL.patch({ caspar: { channel: Number(e.target.value) || 0 } });
   $('cgLayer').onchange = e => RL.patch({ caspar: { layer: Number(e.target.value) || 40 } });
@@ -461,7 +463,8 @@ async function cgLayers(){
   } catch (e) { /* not signed in */ }
 }
 RL.on('error', e => { $('pillT').textContent = e; });
-RL.on('recorded', g => { const el = $('recInfo'); if (el) el.textContent = `Kept: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`; });
+RL.on('recorded', g => { const el = $('recInfo'); if (el) el.textContent = `${g.inProgress ? 'Updated' : 'Kept'} ${new Date(g.at || Date.now()).toLocaleTimeString()}: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}${g.inProgress ? ' *' : ''}`; });
+RL.on('removed', g => { const el = $('recInfo'); if (el) el.textContent = `Removed: game ${g.gameNo} · ${g.teamA} ${g.scoreA}–${g.scoreB} ${g.teamB}`; });
 RL.on('status', s => {
   $('pill').className = 'pill ' + s;
   $('pillT').textContent = ({connected:'Live data', connecting:'Connecting to game', disconnected:'Game not found', offline:'RFP Manager offline'})[s] || s;
@@ -499,7 +502,7 @@ $('matchSel').addEventListener('change', e => { if (e.target.value) RL.action('s
 let wantFx = new URLSearchParams(location.search).get('fixture') || '';
 RL.on('matches', list => {
   const cur = list.find(m => m.current);
-  $('handScore').href = '/live/sport.html' + (cur ? '?fixture=' + encodeURIComponent(cur.id) : '');
+  $('handScore').href = cur ? '/app#/rlmatch/' + encodeURIComponent(cur.id) : '/app#/rlstats';
   if (!wantFx || !RL.canControl) return;
   if (!(cur && cur.id === wantFx) && list.some(m => m.id === wantFx)) RL.action('setMatch', { id: wantFx });
   wantFx = ''; history.replaceState(null, '', location.pathname + location.hash);
