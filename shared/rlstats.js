@@ -34,16 +34,16 @@
     const players = new Map(), teams = new Map(), series = new Map();
     const team = (name, squad) => { const k = squad ? 's:' + squad : 'n:' + String(name).toLowerCase(); if (!teams.has(k)) teams.set(k, { key: k, squad: squad || '', name, games: 0, wins: 0, losses: 0, goalsFor: 0, goalsAgainst: 0, series: 0, seriesWins: 0, ...Object.fromEntries(STATS.map((s) => [s, 0])) }); return teams.get(k); };
     for (const g of list) {
-      const d = g.data, sides = { A: team(d.teamA || 'Blue', d.squadA), B: team(d.teamB || 'Orange', d.squadB) };
+      const d = g.data, sides = { A: team(d.teamA || 'Blue', d.squadA), B: team(d.teamB || 'Orange', d.squadB) }, live = !!d.inProgress;   // a game still being played: its numbers are not final (partial)
       for (const [k, o] of [['A', 'B'], ['B', 'A']]) {
-        const t = sides[k]; t.games++; t.goalsFor += n(k === 'A' ? d.scoreA : d.scoreB); t.goalsAgainst += n(k === 'A' ? d.scoreB : d.scoreA);
+        const t = sides[k]; t.games++; if (live) t.partial = true; t.goalsFor += n(k === 'A' ? d.scoreA : d.scoreB); t.goalsAgainst += n(k === 'A' ? d.scoreB : d.scoreA);
         if (d.winner === k) t.wins++; else if (d.winner === o) t.losses++;
       }
       for (const p of d.players || []) {
         const k = keyOf(p);
         if (!players.has(k)) players.set(k, { key: k, player: p.player || '', name: p.name, teams: [], games: 0, wins: 0, mvps: 0, ...Object.fromEntries(STATS.map((s) => [s, 0])) });
         const x = players.get(k), tn = p.team === 'B' ? d.teamB : d.teamA;
-        x.games++; if (d.winner && d.winner === p.team) x.wins++; if (p.mvp) x.mvps++;
+        x.games++; if (live) x.partial = true; if (d.winner && d.winner === p.team) x.wins++; if (p.mvp) x.mvps++;
         if (tn && !x.teams.includes(tn)) x.teams.push(tn);
         if (p.name) x.name = p.name;
         for (const s of STATS) x[s] += n(p[s]);
@@ -56,6 +56,7 @@
       if (d.winner === wA) s.winsA++; else if (d.winner) s.winsB++;
       s.goalsA += n(flip ? d.scoreB : d.scoreA); s.goalsB += n(flip ? d.scoreA : d.scoreB);
       if (n(d.bestOf)) s.bestOf = n(d.bestOf);
+      if (live) s.partial = true;
       s.games.push(g.id);
     }
     for (const s of series.values()) {
