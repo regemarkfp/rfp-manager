@@ -27,6 +27,15 @@
 
   // ================================================================ committing changes (optimistic concurrency)
   let waiters = [];
+  // Rocket League is never scored by hand here (1.11.5): the Rocket League controller on the production PC, the results
+  // page on the website
+  let rlAway = false;
+  CG.on('state', () => {
+    const su = CG.state && CG.state.sport && CG.state.sport.setup, fid = (CG.state && CG.state.rfp && CG.state.rfp.fixtureId) || new URLSearchParams(location.search).get('fixture') || '';
+    if (rlAway || !su || su.sport !== 'rocketleague') return;
+    rlAway = true;
+    fetch('/live/api/info', { credentials: 'same-origin' }).then((r) => r.json()).then((i) => { location.replace(i.mode === 'local' && !new URLSearchParams(location.search).get('pc') ? '/rl/control' + (fid ? '?fixture=' + encodeURIComponent(fid) : '') : '/app#/rlmatch/' + encodeURIComponent(fid)); }).catch(() => { rlAway = false; });
+  });
   CG.on('state', () => { waiters.splice(0).forEach(f => f()); render(); });
   const nextState = () => new Promise(r => { waiters.push(r); setTimeout(r, 1500); });
 
