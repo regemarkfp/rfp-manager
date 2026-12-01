@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.5
+
+- **Rocket League results by hand, no hand scorer:** a Rocket League match never opens the hand scorer any more. On the production PC *Score* opens the Rocket League controller; through the website it opens the new **Results** page (`#/rlmatch/<match>`, also *Results & player stats* on the match, *Results* in Fixtures, *RESULTS ›* on the controller and the Series tab of Rocket League stats). There every game of the match is typed in or corrected: which team was blue, the goals of each side, overtime, finished or still being played, and optionally each player's score, goals, assists, saves, shots, demos and MVP (*Add the team sheets* fills the players). The match format (single game, best of 3 / 5 / 7 / 9) is chosen there too.
+- **The match's final score follows the format:** best of 3, 5, 7 or 9 – the series score (games won); a single game – the goals of each team. It is worked out from the kept games on the PC and the website whenever a game changes, by the controller or by hand.
+- **How often a game goes to the stats and the website:** new **Update stats** choice on the controller and the remote – on goals only, or goals plus every 5 s, 10 s, 15 s, 30 s (default), minute or 2 minutes. A goal is now also seen from the score changing (not only from the game's goal event), and a new game is seen from its game id even when the feed sends no *match created*, so every game of a series keeps updating. The controller shows when the stats were last updated (*Updated 20:14:05: game 2 · … \**).
+- **Remove last game** on the controller and the remote (click twice; also a keyboard shortcut): deletes the last game kept for the match on air and takes back its series win. A game being played that is removed is not kept again until the next game starts (*Keep this game now* keeps it).
+- **Fix: one game is one record.** A game being kept could start a new record (so another game played in the stats) on the timer updates when the game feed sent *match created* / *initialized* again during the game. The game being played now always carries on in its record while it is the same game (the same game id; without ids: the scores and the time played never go back), also after a restart of RFP Manager. Extra games kept before this can be deleted with *Remove last game* or on the match's Results page.
+- Best of 9 on the controller.
+
 ### 1.11.4
 
 - **Scoring a Rocket League match opens the Rocket League controller:** the *Score* buttons of a Rocket League match (Fixtures, the match page) and the PC's `/scorer` short link open `/rl/control?fixture=<match>`, which takes that match on air and fills the teams, title, best-of and series. Graphics control stays the graphics page for every sport. The controller links to *Hand scorer ›* (the Rocket League hand scorer, for when there is no game feed) and *Graphics control ›*. Through the website the Score button still opens the hand scorer (the controller runs on the production PC).
