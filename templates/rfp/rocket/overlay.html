@@ -472,7 +472,7 @@ function layout(){
   cardShown = showCard;
   vis($('pcard'), showCard);
   vis($('dial'), has('player') && sh.player && !pg && !inReplay && !!tp);
-  vis($('mini'), has('minimap') && sh.minimap && !pg && !inReplay && hasData);
+  vis($('mini'), has('minimap') && sh.minimap && !pg && !inReplay && hasData && RL.positionsLive());   // no live positions without SOS
   vis($('replay'), has('scorebug') && inReplay && !pg);
   $('feed').style.display = sh.stats === false || pg ? 'none' : '';
 }
