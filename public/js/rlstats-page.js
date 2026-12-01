@@ -48,7 +48,7 @@
         exp = () => csv('rocket-league-teams', ['Team', 'Series', 'Series won', 'Games', 'W', 'L', 'Goals for', 'Against', 'Shots', 'Saves', 'Demos', 'Win %'], agg.teams.map((t) => [t.name, t.series, t.seriesWins, t.games, t.wins, t.losses, t.goalsFor, t.goalsAgainst, t.shots, t.saves, t.demos, t.winPct]));
       } else if (F.tab === 'Series') {
         table = h('table', { class: 't' }, h('thead', {}, h('tr', {}, th('Date'), th('Series'), th('Score', ''), th('Games', ''), th('Goals', ''), th('Winner'))),
-          h('tbody', {}, agg.series.map((s) => h('tr', {}, td(s.date, false), h('td', {}, s.series ? h('a', { href: '#/edit/fixture/' + s.series }, `${s.teamA} v ${s.teamB}`) : `${s.teamA} v ${s.teamB}`, s.bestOf ? h('span', { class: 'dim small' }, ` · best of ${s.bestOf}`) : null),
+          h('tbody', {}, agg.series.map((s) => h('tr', {}, td(s.date, false), h('td', {}, s.series ? h('a', { href: '#/rlmatch/' + s.series, title: 'The games and player stats of this match' }, `${s.teamA} v ${s.teamB}`) : `${s.teamA} v ${s.teamB}`, s.bestOf ? h('span', { class: 'dim small' }, ` · best of ${s.bestOf}`) : null),
             td(star(`${s.winsA} – ${s.winsB}`, s.partial)), td(star(s.games.length, s.partial)), td(star(`${s.goalsA} – ${s.goalsB}`, s.partial)), td(s.finished ? s.winner : h('span', { class: 'dim' }, s.partial ? 'game being played' : 'not decided'), false)))));
         exp = () => csv('rocket-league-series', ['Date', 'Blue', 'Orange', 'Series', 'Games', 'Goals', 'Winner'], agg.series.map((s) => [s.date, s.teamA, s.teamB, `${s.winsA}-${s.winsB}`, s.games.length, `${s.goalsA}-${s.goalsB}`, s.winner]));
       } else {
@@ -59,7 +59,7 @@
       }
       const anyLive = agg.games.some((g) => g.inProgress);
       body.replaceChildren(h('div', { class: 'card' }, h('div', { class: 'row', style: { justifyContent: 'space-between', marginBottom: '8px' } },
-        h('span', { class: 'dim small' }, anyLive ? h('span', {}, h('b', { style: { color: 'var(--accent)' } }, '*'), ' includes a game still being played (kept on every goal and every 30 s) – the * goes when the game is finished') : ''),
+        h('span', { class: 'dim small' }, anyLive ? h('span', {}, h('b', { style: { color: 'var(--accent)' } }, '*'), ' includes a game still being played (kept on goals and the controller\'s Update stats interval) – the * goes when the game is finished') : ''),
         h('button', { class: 'sm', onclick: exp }, 'Export CSV')), h('div', { class: 'tablewrap' }, table)));
     };
     paint();

@@ -18,6 +18,7 @@
       air ? h('span', { class: 'pill live', title: 'Graphics, outputs and monitors follow this match' }, 'ON AIR') : null,
       statusPill(f),
       App.canScore() ? h('a', { class: 'btn sm' + (f.status === 'Live' ? ' primary' : ''), href: App.scorerUrl(d.id, f) }, 'Score') : null,
+      /rocket/i.test(f.sport || '') && App.can('score') ? h('a', { class: 'btn sm', href: '#/rlmatch/' + d.id, title: 'Each game\'s score and, if wanted, each player\'s stats' }, 'Results') : null,
       App.gfx && App.can('score') && !air ? h('button', { class: 'sm', title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: d.id }).then(() => { App.machine.onAirFixture = d.id; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air') : null,
       App.gfx && App.can('score') && air ? h('a', { class: 'btn sm primary', href: '/live/control.html', title: 'Graphics control for the match on air' }, 'Graphics ↗') : null,
       App.limited() ? null : h('a', { class: 'btn sm', href: '#/rundown/fixture/' + d.id }, 'Rundown'));
@@ -347,7 +348,8 @@
     fixture(doc) {
       const f = doc.data, r = res(f), sp = Scoring.sportFor(f.sport);
       return h('div', { class: 'card' }, h('div', { class: 'spread' }, h('div', {}, h('h2', { style: { marginBottom: '4px' } }, App.fixtureName(f)), h('div', { class: 'row' }, statusPill(f), r && r.started ? h('b', {}, r.text) : null, r && r.started ? h('span', { class: 'dim' }, r.status || r.period) : null)),
-        h('div', { class: 'row' }, App.canScore() ? h('a', { class: 'btn primary', href: App.scorerUrl(doc.id, f) }, sp && sp.id === 'cricket' ? 'Open cricket scorer' : 'Open scorer') : null,
+        h('div', { class: 'row' }, App.canScore() ? h('a', { class: 'btn primary', href: App.scorerUrl(doc.id, f) }, sp && sp.id === 'cricket' ? 'Open cricket scorer' : sp && sp.id === 'rocketleague' ? (App.cfg.mode === 'local' ? 'Open Rocket League controller' : 'Enter results') : 'Open scorer') : null,
+          sp && sp.id === 'rocketleague' ? h('a', { class: 'btn', href: '#/rlmatch/' + doc.id, title: 'Each game\'s score and, if wanted, each player\'s stats' }, 'Results & player stats') : null,
           App.gfx && App.can('score') ? (App.machine.onAirFixture === doc.id ? h('a', { class: 'btn', href: '/live/control.html' }, 'Graphics control ↗')
             : h('button', { title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: doc.id }).then(() => { App.machine.onAirFixture = doc.id; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air')) : null,
           h('a', { class: 'btn', href: App.commsUrl(doc.id, f), target: '_blank', rel: 'noopener' }, 'Commentary screen ↗'), h('a', { class: 'btn', href: '#/rundown/fixture/' + doc.id }, `Rundown (${(f.rundown || []).length})`))),
