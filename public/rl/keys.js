@@ -21,7 +21,7 @@
     ({
       goalA: () => RL.action('testGoal', { team: 0 }), goalB: () => RL.action('testGoal', { team: 1 }), transition: () => RL.action('testTransition'),
       go: () => RL.action('testGo'), overtime: () => RL.action('testOT'), winnerA: () => RL.action('testWinner', { team: 0 }), winnerB: () => RL.action('testWinner', { team: 1 }),
-      icons: () => RL.action('testIcons'), snapshot: () => RL.action('snapshotPostgame'), swap: () => RL.action('swapTeams'), resetSeries: () => RL.action('resetSeries'), recordGame: () => RL.action('recordGame'),
+      icons: () => RL.action('testIcons'), snapshot: () => RL.action('snapshotPostgame'), swap: () => RL.action('swapTeams'), resetSeries: () => RL.action('resetSeries'), recordGame: () => RL.action('recordGame'), nextMatch: () => RL.action('nextMatch'),
       'seriesA+': () => series(0, 1), 'seriesB+': () => series(1, 1), 'seriesA-': () => series(0, -1), 'seriesB-': () => series(1, -1),
     }[id] || (() => {}))();
   };

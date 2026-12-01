@@ -94,6 +94,10 @@ input[type=range]{clip-path:none;padding:0;background:transparent;accent-color:v
 
 /* ===== TABS (1.9.9): Control · Customise · Outputs · Remote & shortcuts ===== */
 .row button{white-space:nowrap}
+.tg.nosos{opacity:.45}.tg.nosos::after{content:' · NEEDS SOS';font-size:10px;letter-spacing:.1em}
+.matchbar{display:flex;align-items:center;gap:10px;padding:10px 20px;background:#121212;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.matchbar label{font-size:11px;letter-spacing:.2em;color:var(--accent);font-weight:800}
+.matchbar select{max-width:520px;min-width:260px;flex:0 1 520px}
 .tabs{display:flex;gap:6px;padding:14px 20px 0;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .tabs button{background:transparent;color:var(--muted);padding:10px 20px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%)}
 .tabs button.on{background:var(--accent);color:#000}
@@ -122,7 +126,7 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
 </div>
 
 <div id="srcHint" style="display:none;margin:12px 20px 0;padding:10px 16px;background:rgba(0,255,130,.08);border-left:4px solid var(--accent);font-size:13px;line-height:1.5;color:#ddd">
-  <b style="color:var(--accent)">Official Stats API:</b> no BakkesMod needed. Scores, boost, stats, spectated player and goal events work. Rocket League does not stream car positions, so the minimap places each car where it last touched the ball or picked up boost (boost pickups need spectator mode) — less smooth than SOS.
+  <b style="color:var(--accent)">Official Stats API:</b> no BakkesMod needed. Scores, boost, stats, spectated player and goal events work. Rocket League does not stream car positions, so the minimap is hidden with this source (it needs the SOS plugin).
   Turn it on in <code>&lt;Rocket League folder&gt;\TAGame\Config\DefaultStatsAPI.ini</code> (or <code>TAStatsAPI.ini</code>) → <code>[TAGame.MatchStatsExporter_TA]</code>: <code>PacketSendRate=30</code> and <code>WebPort=49125</code> (49124, the default, is taken by the RocketLink voice-chat plugin), then restart the game. Spectate a match for full data.
   Address: <code>ws://localhost:49125</code>, or the TCP port <code>tcp://localhost:49123</code>.
 </div>
@@ -131,6 +135,13 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
   SOS and the official API only listen on that PC itself; run RFP Manager there too and use its <code>ws://&lt;that PC&gt;:8080/rl/ws</code>, or any relay that passes the messages on. SOS and official messages are both understood.
 </div>
 <div id="signin" style="display:none;margin:12px 20px 0;padding:10px 16px;background:rgba(255,59,59,.12);border-left:4px solid var(--live);font-size:13px">You are not signed in: you can watch but not change anything. <a href="/app" style="color:var(--accent)">Sign in to RFP Manager</a>, then come back.</div>
+<div class="matchbar" id="matchbar">
+  <label>MATCH</label><select id="matchSel" title="The Rocket League match being controlled – choosing one puts it on air"></select>
+  <button id="nextMatch" class="acc" data-hk="nextMatch" title="The next Rocket League match in Fixtures: on air, teams and series filled">Next match ›</button>
+  <span class="hint" id="matchInfo" style="margin:0"></span><span class="sp"></span>
+  <a id="handScore" href="/live/sport.html" style="color:var(--muted);font-size:12px;letter-spacing:.12em;text-decoration:none" title="The Rocket League hand scorer, for when the game feed is not there">HAND SCORER ›</a>
+  <a href="/live/control.html" style="color:var(--muted);font-size:12px;letter-spacing:.12em;text-decoration:none" title="Graphics control (all the other graphics)">GRAPHICS CONTROL ›</a>
+</div>
 <div class="tabs" id="tabs"><button data-tab="control" class="on">Control</button><button data-tab="custom">Customise</button><button data-tab="outputs">Outputs</button><button data-tab="remote">Remote &amp; shortcuts</button></div>
 <div class="wrap" data-pane="control">
   <div>
@@ -471,6 +482,34 @@ function showTab(name){
 document.querySelectorAll('#tabs [data-tab]').forEach(b => b.onclick = () => { history.replaceState(null, '', '#' + b.dataset.tab); showTab(b.dataset.tab); });
 window.addEventListener('hashchange', () => showTab(location.hash.slice(1)));
 showTab(location.hash.slice(1));
+
+// ---- the match being controlled (1.11.3): choosing one puts it on air; Next match goes to the next one in Fixtures
+function paintMatches(list){
+  const sel = $('matchSel'), cur = (list || []).find(m => m.current);
+  if (document.activeElement !== sel) {
+    sel.innerHTML = (cur ? '' : '<option value="">No Rocket League match on air – choose one …</option>') + (list || []).map(m => `<option value="${RL.esc(m.id)}"${m.current ? ' selected' : ''}>${RL.esc([m.date, m.time].filter(Boolean).join(' '))}  ${RL.esc(m.teamA)} v ${RL.esc(m.teamB)}${m.competition ? '  · ' + RL.esc(m.competition) : ''}${m.status === 'Completed' ? '  ✓ ' + RL.esc(m.score) : m.status === 'Live' ? '  ● ' + RL.esc(m.score) : ''}</option>`).join('');
+    if (!(list || []).length) sel.innerHTML = '<option value="">No Rocket League matches in Fixtures yet</option>';
+  }
+  const i = (list || []).findIndex(m => m.current), next = (list || []).slice(i + 1).find(m => m.status !== 'Completed');
+  $('matchInfo').textContent = next ? 'Next: ' + next.teamA + ' v ' + next.teamB + (next.time ? ' · ' + next.time : '') : (list || []).length ? 'No match after this one' : 'Add Rocket League matches in Fixtures';
+  $('nextMatch').disabled = !next;
+}
+$('matchSel').addEventListener('change', e => { if (e.target.value) RL.action('setMatch', { id: e.target.value }); });
+// opened as a match's scorer (Fixtures → Score: /rl/control?fixture=<id>): that match is controlled and on air
+let wantFx = new URLSearchParams(location.search).get('fixture') || '';
+RL.on('matches', list => {
+  const cur = list.find(m => m.current);
+  $('handScore').href = '/live/sport.html' + (cur ? '?fixture=' + encodeURIComponent(cur.id) : '');
+  if (!wantFx || !RL.canControl) return;
+  if (!(cur && cur.id === wantFx) && list.some(m => m.id === wantFx)) RL.action('setMatch', { id: wantFx });
+  wantFx = ''; history.replaceState(null, '', location.pathname + location.hash);
+});
+$('nextMatch').onclick = () => RL.action('nextMatch');
+RL.on('matches', paintMatches);
+// the minimap needs SOS's live positions: marked (and hidden on air) on the official Stats API (1.11.4)
+const markMini = () => document.querySelectorAll('[data-t="minimap"]').forEach(t => { const off = !!RL.update && !RL.positionsLive(); t.classList.toggle('nosos', off); t.title = off ? 'Hidden: the official Stats API sends no car positions – use the SOS plugin (BakkesMod) for the minimap' : ''; });
+RL.on('update', markMini); RL.on('control', markMini);
+
 
 // ---- keyboard shortcuts and the remote page
 RLKeys.attach();
