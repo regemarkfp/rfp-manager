@@ -51,7 +51,8 @@ const App = {
   isApp() { if (window.RFPNative) return true; try { if (/[?&]android=\d+/.test(location.search)) sessionStorage.setItem('rfp-app', 'android'); return sessionStorage.getItem('rfp-app') === 'android'; } catch (e) { return false; } },
   // scoring: on the production PC (and its network), and in the Android app – not in a web browser on the website
   canScore() { return !!this.cfg && this.can('score') && (this.cfg.mode === 'local' || this.isApp()); },
-  scorerUrl(id, f) { const s = Scoring.sportFor(f.sport); return `/live/${s && s.id === 'cricket' ? 'stats' : 'sport'}.html?fixture=${encodeURIComponent(id)}${this.cfg && this.cfg.mode === 'cloud' && this.isApp() ? '&app=android' : ''}`; },
+  // a Rocket League match on the production PC is scored by the Rocket League controller (the game feed, 1.11.4)
+  scorerUrl(id, f) { const s = Scoring.sportFor(f.sport); if (s && s.id === 'rocketleague' && this.cfg && this.cfg.mode === 'local') return `/rl/control?fixture=${encodeURIComponent(id)}`; return `/live/${s && s.id === 'cricket' ? 'stats' : 'sport'}.html?fixture=${encodeURIComponent(id)}${this.cfg && this.cfg.mode === 'cloud' && this.isApp() ? '&app=android' : ''}`; },
   commsUrl(id, f) { const s = Scoring.sportFor(f.sport); return `/live/${s && s.id === 'cricket' ? 'commentary' : 'sport-commentary'}.html?fixture=${encodeURIComponent(id)}`; },
   img(id) { return id && this.docs.has(id) ? '/media/' + id : ''; },
   fixtureName(f) { return f.name || f.autoName || 'Match'; },
