@@ -150,6 +150,7 @@ function cmpRow(label, a, b, fmt = v => v){
 RL.on('control', header);
 RL.on('status', s => $('conn').textContent = ({connected:'● LIVE — GAME CONNECTED', demo:'● DEMO MODE', connecting:'CONNECTING TO GAME…', disconnected:'GAME NOT CONNECTED — IS ROCKET LEAGUE RUNNING?', offline:'SERVER OFFLINE'})[s] || s);
 RL.on('update', d => {
+  $('map').parentElement.style.display = RL.positionsLive(d) ? '' : 'none';   // the map needs SOS's live positions
   const g = d.game || {};
   [0,1].forEach(i => $('hs'+i).textContent = g.teams?.[i]?.score ?? 0);
   if (RL.control?.useGameNames) header();
