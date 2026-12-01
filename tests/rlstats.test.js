@@ -175,3 +175,57 @@ test('a game being played is kept on every goal and every 30 s as one record mar
   await until(() => games().length === 2, 3000, 'game 2 started');
   assert.deepEqual(games().find((d) => d.id !== id).data.gameNo, 2);
 });
+
+test('the Rocket League controller chooses the match: on air, teams, best-of and the series so far; Next match', async (t) => {
+  const app = await boot({});
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  const team = (await c.post('/api/orgs', { name: 'Test Org' })).data.id;
+  const put = async (type, id, data) => { const r = await c.put(`/api/docs/${type}/${id}?team=${team}`, { data }); assert.equal(r.status, 200, JSON.stringify(r.data)); };
+  await put('club', 'club_l', { name: 'Lions Esports', graphicName: 'Lions', abbreviation: 'LIO', primaryColor: '#ff8800' });
+  await put('club', 'club_e', { name: 'Eagles Esports', graphicName: 'Eagles', abbreviation: 'EAG' });
+  await put('club', 'club_s', { name: 'Sharks Esports', graphicName: 'Sharks', abbreviation: 'SHK' });
+  for (const k of ['l', 'e', 's']) await put('squad', 'squad_' + k, { club: 'club_' + k, sport: 'Rocket League' });
+  await put('competition', 'comp_rl', { name: 'Test Cup', sport: 'Rocket League', season: '2026' });
+  await put('fixture', 'fixture_rl1', { sport: 'Rocket League', competition: 'comp_rl', team1: 'squad_l', team2: 'squad_e', startDate: '2026-12-05', startTime: '18:00', bestOf: 7 });
+  await put('fixture', 'fixture_rl2', { sport: 'Rocket League', competition: 'comp_rl', team1: 'squad_s', team2: 'squad_l', startDate: '2026-12-05', startTime: '19:00' });
+  await put('fixture', 'fixture_rugby', { sport: 'Rugby', team1: 'squad_l', team2: 'squad_e', startDate: '2026-12-05', startTime: '17:00' });
+  // a game of the first series already kept (Eagles won it, playing blue)
+  await put('rlgame', 'rlgame_kept1', { series: 'fixture_rl1', gameNo: 1, teamA: 'Eagles', squadA: 'squad_e', teamB: 'Lions', squadB: 'squad_l', scoreA: 3, scoreB: 1, winner: 'A', players: [] });
+
+  // the pages get the list of Rocket League matches (not the rugby one), in time order
+  const got = [];
+  const ws = new WebSocket(app.url.replace('http', 'ws') + '/rl/ws');
+  ws.onmessage = (e) => got.push(JSON.parse(e.data));
+  t.after(() => ws.close());
+  const list = (await until(() => got.find((m) => m.t === 'matches'), 3000, 'matches')).list;
+  assert.deepEqual(list.map((m) => [m.id, m.teamA, m.teamB, m.current]), [['fixture_rl1', 'Lions', 'Eagles', false], ['fixture_rl2', 'Sharks', 'Lions', false]]);
+
+  // Next match with nothing on air: the first one
+  let r = await c.post('/api/rl/action', { name: 'nextMatch' });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  assert.equal(app.gfx.fixtureId, 'fixture_rl1');
+  const ctl = app.rocket.control;
+  assert.deepEqual([ctl.teams[0].name, ctl.teams[0].tag, ctl.teams[0].color, ctl.teams[1].name, ctl.title, ctl.bestOf, ctl.series], ['Lions', 'LIO', '#ff8800', 'Eagles', 'TEST CUP 2026', 7, [0, 1]]);
+  await until(() => got.some((m) => m.t === 'matches' && m.list.find((x) => x.current && x.id === 'fixture_rl1')), 3000, 'the list says which is on air');
+  // Next: the second; then there is no next
+  r = await c.post('/api/rl/action', { name: 'nextMatch' });
+  assert.equal(app.gfx.fixtureId, 'fixture_rl2');
+  assert.deepEqual([app.rocket.control.teams[0].name, app.rocket.control.teams[1].name, app.rocket.control.series], ['Sharks', 'Lions', [0, 0]]);
+  assert.equal((await c.post('/api/rl/action', { name: 'nextMatch' })).status, 404);
+  // choose one directly (also for macros: { do: 'rocket', method: 'match', target })
+  r = await c.post('/api/rl/action', { name: 'setMatch', id: 'fixture_rl1' });
+  assert.equal(app.gfx.fixtureId, 'fixture_rl1');
+  assert.equal((await c.post('/api/rl/action', { name: 'setMatch', id: 'fixture_rugby' })).status, 404);
+  await app.rocket.run('match', 'fixture_rl2');
+  assert.equal(app.gfx.fixtureId, 'fixture_rl2');
+  // scoring a Rocket League match opens the Rocket League controller (the short link and the Score buttons); Graphics control stays
+  const sc = await fetch(app.url + '/scorer', { redirect: 'manual' });
+  assert.match(sc.headers.get('location') || '', /^\/rl\/control/);
+  assert.match(await (await fetch(app.url + '/js/app.js')).text(), /\/rl\/control\?fixture=/);
+  assert.doesNotMatch(await (await fetch(app.url + '/live/js/control.js')).text(), /\/rl\/control/);
+  // the minimap needs SOS's live positions: hidden on the official Stats API (overlay, stats page, marked on the controls)
+  assert.match(await (await fetch(app.url + '/rl/overlay')).text(), /hasData && RL\.positionsLive\(\)/);
+  assert.match(await (await fetch(app.url + '/rl/lib.js')).text(), /RL\.positionsLive = \(d\) => \{ d = d \|\| RL\.update; return !!d && d\.source !== 'official'; \}/);
+});
