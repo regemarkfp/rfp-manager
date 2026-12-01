@@ -73,5 +73,29 @@
       series: [...series.values()].sort((a, b) => String(b.date).localeCompare(String(a.date))),
     };
   }
-  return { fromUpdate, aggregate, STATS };
+  // the match's result from its games (1.11.5): best of 3 / 5 / 7 / 9 → the series score (games won); a single game (best
+  // of 1) → the goals of each team. fx: the match ({ team1, team2, bestOf }); games: rlgame data (not deleted).
+  // a = team 1 (home), b = team 2, whatever side (blue / orange) they played on.
+  function matchResult(fx, games) {
+    fx = fx || {};
+    const list = (games || []).filter(Boolean).slice().sort((x, y) => n(x.gameNo) - n(y.gameNo));
+    if (!list.length) return null;
+    const bo = [1, 3, 5, 7, 9].includes(n(fx.bestOf)) ? n(fx.bestOf) : (Math.max(0, ...list.map((g) => n(g.bestOf))) || 1);
+    const sideOf = (g) => (fx.team1 && g.squadB === fx.team1) || (fx.team2 && g.squadA === fx.team2) ? 'B' : 'A';   // the side team 1 played
+    const names = [0, 1].map((i) => { for (const g of list) { const s = sideOf(g); const nm = (i === 0) === (s === 'A') ? g.teamA : g.teamB; if (nm) return nm; } return i ? 'Away' : 'Home'; });
+    let a = 0, b = 0, finished;
+    if (bo <= 1) {
+      const g = list[list.length - 1], s = sideOf(g);
+      a = n(s === 'A' ? g.scoreA : g.scoreB); b = n(s === 'A' ? g.scoreB : g.scoreA); finished = !g.inProgress;
+    } else {
+      for (const g of list) { if (g.inProgress || !g.winner) continue; if (g.winner === sideOf(g)) a++; else b++; }
+      const need = Math.ceil(bo / 2); finished = a >= need || b >= need;
+    }
+    const winner = finished ? (a > b ? 0 : b > a ? 1 : -1) : -1;
+    const up = (x) => String(x).toUpperCase();
+    return { kind: bo > 1 ? 'series' : 'esports', bestOf: bo, started: true, finished, a, b, text: `${a} – ${b}`, teams: names,
+      period: finished ? 'Final' : bo > 1 ? `Game ${list.filter((g) => !g.inProgress).length + 1}` : 'Live',
+      status: finished ? (winner < 0 ? `DRAW ${a}–${b}` : `${up(names[winner])} WIN ${Math.max(a, b)}–${Math.min(a, b)}`) : bo > 1 ? `SERIES ${a}–${b}` : `${a}–${b}`, winner };
+  }
+  return { fromUpdate, aggregate, matchResult, STATS };
 });
