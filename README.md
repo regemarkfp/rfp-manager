@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.4
+
+- **Scoring a Rocket League match opens the Rocket League controller:** the *Score* buttons of a Rocket League match (Fixtures, the match page) and the PC's `/scorer` short link open `/rl/control?fixture=<match>`, which takes that match on air and fills the teams, title, best-of and series. Graphics control stays the graphics page for every sport. The controller links to *Hand scorer ›* (the Rocket League hand scorer, for when there is no game feed) and *Graphics control ›*. Through the website the Score button still opens the hand scorer (the controller runs on the production PC).
+- **Rocket League minimap only with the SOS plugin:** Psyonix's official Stats API sends no car or ball positions (only where a ball touch or a boost pickup happened), so the minimap is now hidden with that feed – on air (CasparCG / OBS overlay) and on the stats page – instead of showing cars where they last touched the ball. The Minimap switch on the controller and the remote says *needs SOS* while the official API is the source. With the SOS plugin (BakkesMod, or a relay of it) the minimap shows the live positions as before.
+
+### 1.11.3
+
+- **Rocket League matches in the Rocket League controller:** a **Match** bar on the control page (and on the remote) lists every Rocket League match in Fixtures in time order (on air, live ● and finished ✓ marked). Choosing one **puts it on air** in Graphics control and fills the controller: both teams (name, short name, colour, logo), the title from the competition, the series length (new *Best of* field on Rocket League matches) and the series score from the games already kept for it. **Next match ›** goes to the next match that is not finished (shortcut and macro too: `{ do: 'rocket', method: 'nextmatch' }`, or `method: 'match', target: <match id>`).
+
 ### 1.11.2
 
 - **Rocket League stats while the game is played:** a game is now kept on **every goal and every 30 seconds, whichever comes first** (from kick-off), as one record marked *Still being played*; when the game ends the same record gets the final numbers and the winner. Nothing is kept before kick-off, a player linked by hand stays linked, and after a restart of RFP Manager the same game (by its game id) carries on in its record.
