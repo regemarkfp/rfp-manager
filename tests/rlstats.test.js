@@ -119,3 +119,59 @@ test('the production PC keeps every game of the series, links players, scores th
   assert.equal(games().length, 3);
   assert.equal(games().find((d) => d.data.gameNo === 3).data.source, 'manual');
 });
+
+test('a game being played is kept on every goal and every 30 s as one record marked in progress, finished when it ends', async (t) => {
+  const game = await fakeGame(t);
+  const app = await boot({ rocket: { snapMs: 600 } });
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  const team = (await c.post('/api/orgs', { name: 'Test Org' })).data.id;
+  assert.ok(team);
+  await c.post('/api/rl/control', { sosUrl: game.url, source: 'sos', bestOf: 5, teams: [{ name: 'Lions' }, { name: 'Eagles' }] });
+  await until(() => app.rocket.status === 'connected' && game.count === 1, 4000, 'game feed');
+  const games = () => [...app.cache.values()].filter((d) => d.type === 'rlgame' && !d.deleted);
+  const pl = (g) => [P('AceOne', 0, [100 + g * 100, g, 0, 1, g + 1, 0]), P('BeeOne', 1, [150, 0, 0, 2, 1, 0])];
+  game.send({ event: 'game:match_created', data: {} });
+  // before kick-off nothing is kept
+  game.send(state(pl(0), 0, 0, { time_seconds: 300 }));
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal(games().length, 0);
+  // under way: kept every "30 s" (0.6 s here) as one record, in progress, nobody has won
+  game.send(state(pl(0), 0, 0, { time_seconds: 280 }));
+  await until(() => games().length === 1, 3000, 'first snapshot');
+  let g = games()[0];
+  assert.deepEqual([g.data.inProgress, g.data.winner, g.data.gameNo], [true, '', 1]);
+  const id = g.id;
+  // a goal: kept again straight away (the same record)
+  game.send(state(pl(1), 1, 0, { time_seconds: 200 }));
+  game.send({ event: 'game:goal_scored', data: { scorer: { name: 'AceOne', teamnum: 0 }, goalspeed: 90 } });
+  await until(() => games()[0].data.scoreA === 1, 3000, 'goal kept');
+  assert.equal(games().length, 1);
+  assert.equal(games()[0].id, id);
+  // the tables mark it: partial (*), no wins yet
+  const RlS = require('../shared/rlstats');
+  let a = RlS.aggregate(games());
+  assert.deepEqual([a.players[0].partial, a.players[0].wins, a.series[0].partial, a.teams[0].partial], [true, 0, true, true]);
+  let rows = await (await fetch(app.url + '/live/api/vmix/rl/players')).json();
+  assert.equal(rows.find((r) => r.name === 'AceOne').not_final, '*');
+  // the end: the same record, finished, the * goes
+  game.send(state(pl(2), 2, 0, { time_seconds: 0, hasWinner: true }));
+  await until(() => app.rocket.values().rl_score_a === '2', 3000, 'final state');
+  game.send({ event: 'game:match_ended', data: { winner_team_num: 0 } });
+  await until(() => games()[0].data.inProgress === false, 3000, 'finished');
+  assert.equal(games().length, 1);
+  g = games()[0];
+  assert.deepEqual([g.id, g.data.winner, g.data.scoreA, g.data.players.find((p) => p.name === 'AceOne').goals], [id, 'A', 2, 2]);
+  await new Promise((r) => setTimeout(r, 900));                       // no more snapshots after the end
+  assert.equal(games()[0].data.inProgress, false);
+  a = RlS.aggregate(games());
+  assert.deepEqual([!!a.players[0].partial, a.players.find((p) => p.name === 'AceOne').wins], [false, 1]);
+  rows = await (await fetch(app.url + '/live/api/vmix/rl/players')).json();
+  assert.equal(rows.find((r) => r.name === 'AceOne').not_final, '');
+  // the next game: a new record
+  game.send({ event: 'game:match_created', data: {} });
+  game.send(state(pl(0), 0, 0, { time_seconds: 250 }));
+  await until(() => games().length === 2, 3000, 'game 2 started');
+  assert.deepEqual(games().find((d) => d.id !== id).data.gameNo, 2);
+});
