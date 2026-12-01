@@ -82,6 +82,7 @@ test('the production PC keeps every game of the series, links players, scores th
   assert.equal(g1.team, team);
   assert.deepEqual([g1.data.series, g1.data.competition, g1.data.gameNo, g1.data.teamA, g1.data.squadA, g1.data.squadB, g1.data.scoreA, g1.data.scoreB, g1.data.winner], ['fixture_rl', 'comp_rl', 1, 'Lions', 'squad_l', 'squad_e', 2, 1, 'A']);
   assert.deepEqual(g1.data.players.map((p) => [p.name, p.team, p.player, p.goals, !!p.mvp]), [['AceOne', 'A', 'player_a1', 2, true], ['Mate', 'A', '', 0, false], ['BeeOne', 'B', 'player_b1', 1, false]]);
+  await until(() => app.cache.get('fixture_rl').data.result, 3000, 'series result');
   let fx = app.cache.get('fixture_rl').data;
   assert.deepEqual([fx.status, fx.result.kind, fx.result.a, fx.result.b, fx.result.finished], ['Live', 'series', 0, 1, false]);   // Eagles (team 1) 0, Lions 1
   // game 2: Lions again → 2–0 in a best of 3, the match is completed
@@ -228,4 +229,125 @@ test('the Rocket League controller chooses the match: on air, teams, best-of and
   // the minimap needs SOS's live positions: hidden on the official Stats API (overlay, stats page, marked on the controls)
   assert.match(await (await fetch(app.url + '/rl/overlay')).text(), /hasData && RL\.positionsLive\(\)/);
   assert.match(await (await fetch(app.url + '/rl/lib.js')).text(), /RL\.positionsLive = \(d\) => \{ d = d \|\| RL\.update; return !!d && d\.source !== 'official'; \}/);
+});
+
+test('results by hand: each game typed in; the match result is the series score (best of 3+) or the goals (single game)', async (t) => {
+  // the rule
+  const fx = { team1: 'sqL', team2: 'sqE' };
+  const G = (no, blueIsT1, a, b, o = {}) => Object.assign({ gameNo: no, squadA: blueIsT1 ? 'sqL' : 'sqE', squadB: blueIsT1 ? 'sqE' : 'sqL', teamA: blueIsT1 ? 'Lions' : 'Eagles', teamB: blueIsT1 ? 'Eagles' : 'Lions', scoreA: a, scoreB: b, winner: a > b ? 'A' : b > a ? 'B' : '' }, o);
+  let r = RlStats.matchResult({ ...fx, bestOf: 1 }, [G(1, false, 4, 2)]);          // Eagles blue won 4–2: Lions (team 1) 2, Eagles 4
+  assert.deepEqual([r.kind, r.a, r.b, r.finished, r.winner, r.status], ['esports', 2, 4, true, 1, 'EAGLES WIN 4–2']);
+  r = RlStats.matchResult({ ...fx, bestOf: 1 }, [G(1, true, 1, 0, { inProgress: true, winner: '' })]);
+  assert.deepEqual([r.a, r.b, r.finished, r.status], [1, 0, false, '1–0']);
+  r = RlStats.matchResult({ ...fx, bestOf: 3 }, [G(1, true, 3, 1), G(2, false, 2, 1), G(3, true, 0, 5, { inProgress: true, winner: '' })]);
+  assert.deepEqual([r.kind, r.a, r.b, r.finished, r.period], ['series', 1, 1, false, 'Game 3']);
+  r = RlStats.matchResult({ ...fx, bestOf: 3 }, [G(1, true, 3, 1), G(2, false, 1, 2)]);
+  assert.deepEqual([r.a, r.b, r.finished, r.status, r.teams], [2, 0, true, 'LIONS WIN 2–0', ['Lions', 'Eagles']]);
+  assert.equal(RlStats.matchResult(fx, []), null);
+
+  // on the server: typed in through the Studio (the same records the game feed keeps)
+  const app = await boot({});
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  const team = (await c.post('/api/orgs', { name: 'Test Org' })).data.id;
+  const put = async (type, id, data) => { const res = await c.put(`/api/docs/${type}/${id}?team=${team}`, { data }); assert.equal(res.status, 200, JSON.stringify(res.data)); };
+  await put('club', 'club_l', { name: 'Lions Esports', graphicName: 'Lions' }); await put('club', 'club_e', { name: 'Eagles Esports', graphicName: 'Eagles' });
+  await put('squad', 'squad_l', { club: 'club_l', sport: 'Rocket League' }); await put('squad', 'squad_e', { club: 'club_e', sport: 'Rocket League' });
+  await put('fixture', 'fixture_hand', { sport: 'Rocket League', team1: 'squad_l', team2: 'squad_e', startDate: '2026-12-06', bestOf: 1 });
+  const fxd = () => app.cache.get('fixture_hand').data;
+  const game = (id, no, blueIsT1, a, b, o = {}) => put('rlgame', id, Object.assign({ series: 'fixture_hand', gameNo: no, squadA: blueIsT1 ? 'squad_l' : 'squad_e', squadB: blueIsT1 ? 'squad_e' : 'squad_l', teamA: blueIsT1 ? 'Lions' : 'Eagles', teamB: blueIsT1 ? 'Eagles' : 'Lions',
+    scoreA: a, scoreB: b, winner: a > b ? 'A' : b > a ? 'B' : '', source: 'manual', players: [{ name: 'AceOne', team: 'A', score: 400, goals: a, assists: 0, saves: 1, shots: a + 1, demos: 0 }] }, o));
+  // single game: the goals
+  await game('rlgame_hand1', 1, true, 3, 2);
+  await until(() => fxd().result && fxd().result.finished, 3000, 'single game result');
+  assert.deepEqual([fxd().result.kind, fxd().result.a, fxd().result.b, fxd().status], ['esports', 3, 2, 'Completed']);
+  // made a best of 3: the series score (1–0 so far, live)
+  await put('fixture', 'fixture_hand', Object.assign({}, fxd(), { bestOf: 3 }));
+  await until(() => fxd().result && fxd().result.kind === 'series', 3000, 'series result');
+  assert.deepEqual([fxd().result.a, fxd().result.b, fxd().result.finished, fxd().status], [1, 0, false, 'Live']);
+  await game('rlgame_hand2', 2, false, 1, 4);                                          // Eagles blue, Lions win 4–1
+  await until(() => fxd().result.a === 2, 3000, 'game 2');
+  assert.deepEqual([fxd().result.finished, fxd().status, fxd().result.status], [true, 'Completed', 'LIONS WIN 2–0']);
+  // the player lines count in the stats
+  const agg = RlStats.aggregate([...app.cache.values()].filter((d) => d.type === 'rlgame' && !d.deleted));
+  assert.equal(agg.players.find((p) => p.name === 'AceOne').goals, 4);
+  // a game deleted: the result follows; every game deleted: no result
+  await c.del(`/api/docs/rlgame/rlgame_hand2?team=${team}`);
+  await until(() => fxd().result && fxd().result.a === 1, 3000, 'after a delete');
+  await c.del(`/api/docs/rlgame/rlgame_hand1?team=${team}`);
+  await until(() => !fxd().result, 3000, 'no games');
+  assert.equal(fxd().status, 'Upcoming');
+  // the Studio page and the scorer buttons: never the hand scorer
+  assert.match(await (await fetch(app.url + '/js/rlresults-page.js')).text(), /App\.pages\.rlmatch/);
+  assert.match(await (await fetch(app.url + '/js/app.js')).text(), /'#\/rlmatch\/'/);
+  assert.match(await (await fetch(app.url + '/live/js/sportscorer.js')).text(), /su\.sport !== 'rocketleague'/);
+});
+
+test('how often the game being played is kept (goals only … every 2 min), a new game by its id, Remove last game', async (t) => {
+  const game = await fakeGame(t);
+  const app = await boot({});
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  assert.ok((await c.post('/api/orgs', { name: 'Test Org' })).data.id);
+  // a value not offered falls back to 30 s; 0 = goals only
+  await c.post('/api/rl/control', { statsEvery: 7 });
+  assert.equal(app.rocket.control.statsEvery, 30);
+  await c.post('/api/rl/control', { sosUrl: game.url, source: 'sos', bestOf: 3, autoSeries: true, statsEvery: 0, series: [0, 0] });
+  assert.equal(app.rocket.control.statsEvery, 0);
+  await until(() => app.rocket.status === 'connected' && game.count === 1, 4000, 'game feed');
+  const games = () => [...app.cache.values()].filter((d) => d.type === 'rlgame' && !d.deleted);
+  const pl = (g) => [P('AceOne', 0, [100 + g * 100, g, 0, 1, g + 1, 0]), P('BeeOne', 1, [150, 0, 0, 2, 1, 0])];
+  game.send(state(pl(0), 0, 0, { time_seconds: 250, guid: 'G1' }));
+  await new Promise((r) => setTimeout(r, 1200));
+  assert.equal(games().length, 0, 'goals only: nothing kept on a timer');
+  // a goal without a goal event: the score change keeps it
+  game.send(state(pl(1), 1, 0, { time_seconds: 200, guid: 'G1' }));
+  await until(() => games().length === 1 && games()[0].data.scoreA === 1, 4000, 'kept on the goal');
+  game.send(state(pl(1), 1, 0, { time_seconds: 0, hasWinner: true, guid: 'G1' }));
+  game.send({ event: 'game:match_ended', data: { winner_team_num: 0 } });
+  await until(() => games()[0].data.inProgress === false && app.rocket.control.series[0] === 1, 3000, 'game 1 ended');
+  // the next game with no "match created": its id is new, so it is kept
+  game.send(state(pl(0), 0, 0, { time_seconds: 290, guid: 'G2' }));
+  game.send(state(pl(0), 0, 1, { time_seconds: 250, guid: 'G2' }));
+  await until(() => games().length === 2, 4000, 'game 2 kept');
+  // Remove last game: game 2 (being played) goes and is not kept again; then game 1 and its series win
+  let r = await c.post('/api/rl/action', { name: 'removeLastGame' });
+  assert.equal(r.status, 200);
+  assert.equal(games().length, 1);
+  game.send(state(pl(0), 0, 2, { time_seconds: 200, guid: 'G2' }));
+  await new Promise((r2) => setTimeout(r2, 2000));
+  assert.equal(games().length, 1, 'a removed game being played is not kept again');
+  r = await c.post('/api/rl/action', { name: 'removeLastGame' });
+  assert.equal(r.status, 200);
+  assert.deepEqual([games().length, app.rocket.control.series[0]], [0, 0]);
+  assert.equal((await c.post('/api/rl/action', { name: 'removeLastGame' })).status, 404);
+});
+
+test('one game is one record: "match created" again mid-game, a restart or the timer never start another one', async (t) => {
+  const game = await fakeGame(t);
+  const app = await boot({ rocket: { snapMs: 300 } });
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  assert.ok((await c.post('/api/orgs', { name: 'Test Org' })).data.id);
+  await c.post('/api/rl/control', { sosUrl: game.url, source: 'sos', bestOf: 5 });
+  await until(() => app.rocket.status === 'connected' && game.count === 1, 4000, 'game feed');
+  const games = () => [...app.cache.values()].filter((d) => d.type === 'rlgame' && !d.deleted);
+  const pl = (g) => [P('AceOne', 0, [100 + g * 100, g, 0, 1, g + 1, 0]), P('BeeOne', 1, [150, 0, 0, 2, 1, 0])];
+  game.send({ event: 'game:match_created', data: {} });
+  let sec = 290;
+  const tick = (a) => game.send(state(pl(a), a, 0, { time_seconds: (sec -= 1) }));
+  for (let i = 0; i < 12; i++) {                                     // 12 timer snapshots, "match created" / "initialized" in between
+    tick(i < 6 ? 0 : 1);
+    if (i % 3 === 1) game.send({ event: i % 2 ? 'game:match_created' : 'game:initialized', data: {} });
+    await new Promise((r) => setTimeout(r, 350));
+  }
+  await until(() => games().length && games()[0].data.scoreA === 1, 3000, 'kept');
+  assert.equal(games().length, 1, 'still one game');
+  // a new game (the clock starts again, 0–0): a new record
+  game.send({ event: 'game:match_created', data: {} });
+  sec = 299; tick(0); await new Promise((r) => setTimeout(r, 400)); tick(0); await new Promise((r) => setTimeout(r, 400));
+  await until(() => games().length === 2, 3000, 'game 2');
 });
