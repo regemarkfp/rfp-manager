@@ -9,6 +9,10 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  // field placements and where the ball went (1.11.7): shared/cricketfield.js
+  const CF = () => (typeof module === 'object' && module.exports ? require('./cricketfield') : (typeof self !== 'undefined' && self.CricketField) || null);
+  const cleanShot = (sh) => { if (!sh || sh.x === undefined || sh.x === null || sh.x === '') return null; const c = (v) => Math.max(-1.05, Math.min(1.05, Number(v) || 0)); return { x: +c(sh.x).toFixed(3), y: +c(sh.y).toFixed(3) }; };
+
   class ScoringError extends Error {}
   const fail = (m) => { throw new ScoringError(m); };
   const rid = (n) => { let s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n); };
@@ -44,7 +48,9 @@
     m.rules = Object.assign({}, d.rules, m.rules || {});
     m.dls = Object.assign({}, d.dls, m.dls || {});
     for (const t of [m.teamA, m.teamB]) { t.players = t.players || []; }
-    for (const i of m.innings) { i.balls = i.balls || []; i.battingOrder = i.battingOrder || []; i.interruptions = i.interruptions || []; i.nextSeq = i.nextSeq || i.balls.length + 1; }
+    for (const i of m.innings) { i.balls = i.balls || []; i.battingOrder = i.battingOrder || []; i.interruptions = i.interruptions || []; i.nextSeq = i.nextSeq || i.balls.length + 1; i.fields = i.fields || []; }
+    m.bowlerFields = m.bowlerFields || {};
+    if (m.fieldPerBowler === undefined) m.fieldPerBowler = true;
     return m;
   }
 
@@ -218,6 +224,36 @@
     return max === full ? base : Math.ceil(max / 5);
   };
 
+  // the field set now, every shot with its region, and the last ball in words (1.11.7)
+  function fieldAndShots(m, inn, s, legalAfter, bpo) {
+    const F = CF();
+    s.field = null; s.shots = []; s.lastBall = null; s.fieldChanges = (inn.fields || []).length;
+    if (!F) return;
+    const leftOf = (id) => F.isLeft(findPlayer(m, id));
+    const left = leftOf(inn.strikerId);
+    const fl = inn.fields || [], f = fl[fl.length - 1];
+    if (f) {
+      const since = f.afterSeq ? legalAfter.get(f.afterSeq) || 0 : 0;
+      s.field = { name: f.name || '', left, since: oversString(since, bpo), setAt: f.time || '', bowlerId: f.bowlerId || '',
+        positions: F.mirror(f.positions, left).map((p, i) => { const q = F.POSITIONS[p.k] || F.nearest(f.positions[i].x, f.positions[i].y, false); return { k: p.k || (q ? q.key : ''), x: p.x, y: p.y, label: q ? q.name : '', deep: Math.hypot(p.x, p.y) > F.CIRCLE + 0.03 }; }) };
+      s.field.outside = s.field.positions.filter((p) => p.deep).length;
+    }
+    for (const b of inn.balls) {
+      if (!b.shot || !isDelivery(b)) continue;
+      const reg = F.region(b.shot.x, b.shot.y, leftOf(b.strikerId));
+      s.shots.push({ seq: b.seq, x: b.shot.x, y: b.shot.y, runs: b.batRuns, boundary: !!b.boundary && (b.batRuns === 4 || b.batRuns === 6), batterId: b.strikerId, bowlerId: b.bowlerId,
+        over: oversString(legalAfter.get(b.seq) || 0, bpo), region: reg, text: F.shotText(b.batRuns, !!b.boundary, reg), wicket: !!(b.wicket && countsAsWicket(b.wicket)) });
+    }
+    const lb = [...inn.balls].reverse().find(isDelivery);
+    if (lb) {
+      const shot = s.shots.find((x) => x.seq === lb.seq) || null, bowler = display(findPlayer(m, lb.bowlerId)), batter = display(findPlayer(m, lb.strikerId));
+      const what = lb.wicket && countsAsWicket(lb.wicket) ? 'WICKET' : lb.extra === 'wd' ? (lb.extraRuns > 1 ? `${lb.extraRuns} WIDES` : 'WIDE') : lb.extra === 'b' || lb.extra === 'lb' ? `${lb.extraRuns} ${lb.extra === 'b' ? 'BYE' : 'LEG BYE'}${lb.extraRuns === 1 ? '' : 'S'}`
+        : shot && shot.text ? (lb.extra === 'nb' ? 'NO BALL, ' : '') + shot.text : (lb.extra === 'nb' ? 'NO BALL, ' : '') + (lb.boundary && lb.batRuns === 6 ? 'SIX' : lb.boundary && lb.batRuns === 4 ? 'FOUR' : lb.batRuns ? `${lb.batRuns} RUN${lb.batRuns === 1 ? '' : 'S'}` : 'NO RUN');
+      s.lastBall = { seq: lb.seq, label: ballLabel(lb), runs: total(lb), batRuns: lb.batRuns, bowler, batter, region: shot ? shot.region : '', shot: !!shot, what,
+        text: `${bowler} TO ${batter}, ${what}`, over: oversString(legalAfter.get(lb.seq) || 0, bpo) };
+    }
+  }
+
   function computeInnings(m, index, dls) {
     const inn = m.innings[index], bpo = Math.max(1, m.ballsPerOver);
     const batTeam = team(m, inn.battingTeam), bowlTeam = team(m, inn.bowlingTeam);
@@ -240,7 +276,7 @@
       return bowl.get(id);
     };
     let runs = 0, wkts = 0, legal = 0, over = null, overBowlerRuns = 0, overLegal = 0, freeHitNext = false, part = null;
-    const ex = s.extras;
+    const ex = s.extras, legalAfter = new Map();
     for (const b of inn.balls) {
       const overIdx = Math.floor(legal / bpo);
       if (isDelivery(b) && (!over || over.over !== overIdx + 1)) { over = { over: overIdx + 1, bowlerId: b.bowlerId, bowlerName: nm(b.bowlerId), runs: 0, wickets: 0, cumulative: 0, cumulativeWickets: 0, balls: [] }; s.overList.push(over); overBowlerRuns = 0; overLegal = 0; }
@@ -283,6 +319,7 @@
       if (part) { part.runs += total(b); if (isLegal(b)) part.balls++; }
       if (over) { over.runs += total(b); over.balls.push(ballLabel(b)); }
       if (isLegal(b)) { legal++; overLegal++; }
+      legalAfter.set(b.seq, legal);
       if (b.wicket && b.wicket.playerOutId) {
         const w = b.wicket, outB = Bat(w.playerOutId), bowlerName = nm(b.bowlerId), fielderName = nm(w.fielderId);
         outB.bowlerName = bowlerName; outB.fielderName = fielderName; outB.howOut = howOut(w.kind, bowlerName, fielderName);
@@ -308,6 +345,7 @@
     const lastBall = inn.balls[inn.balls.length - 1];
     s.overComplete = legal > 0 && legal % bpo === 0 && !!lastBall && isLegal(lastBall);
     if (lastBall) s.lastBallLabel = ballLabel(lastBall);
+    fieldAndShots(m, inn, s, legalAfter, bpo);
     let cum = 0, cumW = 0;
     for (const o of s.overList) { cum += o.runs; cumW += o.wickets; o.cumulative = cum; o.cumulativeWickets = cumW; }
     if (s.overList.length) { const last = s.overList[s.overList.length - 1]; s.thisOver = last.balls.slice(); s.thisOverRuns = last.runs; }
@@ -326,6 +364,7 @@
       b.onStrike = id === inn.strikerId && !inn.closed;
       if (b.status === 'batting' || b.status === 'notout') b.howOut = 'not out';
       b.strikeRate = b.balls === 0 ? '0.00' : fx(b.runs * 100 / b.balls, 2);
+      b.left = !!(CF() && CF().isLeft(findPlayer(m, id)));
       s.batting.push(b);
     }
     for (const p of batTeam.players) if (!s.batting.some((x) => x.playerId === p.id)) s.yetToBat.push({ playerId: p.id, name: p.name, tvName: display(p), status: 'dnb', captain: !!p.captain, keeper: !!p.keeper, runs: 0, balls: 0, fours: 0, sixes: 0, dots: 0, strikeRate: '0.00', out: false, howOut: '', order: 0 });
@@ -635,6 +674,34 @@
       }
       this.push();
       inn.bowlerId = id || null;
+      // the field this bowler had last time comes back with him (1.11.7)
+      const saved = id && m.fieldPerBowler !== false && m.bowlerFields && m.bowlerFields[id];
+      if (saved && saved.positions && saved.positions.length) this.placeField(inn, saved, id);
+    }
+    // ---- the field (1.11.7): kept per innings with the ball it was set after, and per bowler
+    placeField(inn, f, bowlerId) {
+      inn.fields = inn.fields || [];
+      const lastSeq = inn.balls.length ? inn.balls[inn.balls.length - 1].seq : 0, prev = inn.fields[inn.fields.length - 1];
+      if (prev && JSON.stringify(prev.positions) === JSON.stringify(f.positions) && prev.name === f.name) return;
+      const entry = { afterSeq: lastSeq, bowlerId: bowlerId || '', name: f.name || '', positions: f.positions, time: new Date().toISOString() };
+      if (prev && prev.afterSeq === lastSeq) inn.fields[inn.fields.length - 1] = entry; else inn.fields.push(entry);
+    }
+    setField(d) {
+      const m = this.match, inn = this.requireInnings(), F = CF() || fail('Fields are not available');
+      const f = F.cleanField(d);
+      this.push();
+      this.placeField(inn, f, inn.bowlerId);
+      if (inn.bowlerId) { m.bowlerFields = m.bowlerFields || {}; m.bowlerFields[inn.bowlerId] = { name: f.name, positions: f.positions }; }
+    }
+    setFieldOptions(d) { this.push(); if (d.perBowler !== undefined) this.match.fieldPerBowler = !!d.perBowler; }
+    // where the ball went: on a ball (seq), else the last delivery; x empty = remove it
+    setShot(d) {
+      const inn = this.inningsFor(d.innings === undefined || d.innings === null ? -1 : d.innings);
+      const b = d.seq !== undefined && d.seq !== null ? inn.balls.find((x) => x.seq === d.seq) : [...inn.balls].reverse().find(isDelivery);
+      if (!b) fail('No ball to put the shot on');
+      this.push();
+      const sh = cleanShot(d);
+      if (sh) b.shot = sh; else delete b.shot;
     }
     swapStrike() { const inn = this.requireInnings(); this.push(); [inn.strikerId, inn.nonStrikerId] = [inn.nonStrikerId, inn.strikerId]; }
 
@@ -647,6 +714,7 @@
       if (runsIn < 0 || runsIn > 12) fail('Invalid runs');
       const extra = String(d.extra || '').toLowerCase();
       const b = { seq: inn.nextSeq++, bowlerId: inn.bowlerId, strikerId: inn.strikerId, nonStrikerId: inn.nonStrikerId, batRuns: 0, extra, extraRuns: 0, boundary: !!d.boundary, wicket: null, time: new Date().toISOString() };
+      const shot = cleanShot(d.shot); if (shot) b.shot = shot;
       let ran;
       const nbByes = Math.max(0, Number(d.nbByes) || 0);
       switch (extra) {

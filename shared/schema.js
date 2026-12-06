@@ -74,7 +74,8 @@
 
     competition: { label: 'Competition', plural: 'Competitions', group: 'Assets', title: (d) => [d.name, d.season].filter(Boolean).join(' '), cols: ['logo', 'name', 'sport', 'season', 'theme'], fields: [
       { k: 'name', group: 'Competition', l: 'Name', t: 'text', req: true }, { k: 'graphicName', group: 'Competition', l: 'Graphic name', t: 'text', ph: 'The name', help: 'How the name reads on graphics.' }, { k: 'shortName', group: 'Competition', l: 'Short name', t: 'text', ph: 'CCC' },
-      { k: 'sport', group: 'Competition', l: 'Sport', t: 'combo', opts: 'sports' }, { k: 'format', group: 'Competition', l: 'Format / rules', t: 'combo', opts: 'formats', ph: 'Sport default', help: 'Used by every match in this competition unless the match sets its own.' }, { k: 'season', group: 'Competition', l: 'Season', t: 'text' },
+      { k: 'sport', group: 'Competition', l: 'Sport', t: 'combo', opts: 'sports' },
+      { k: 'website', group: 'Competition', l: 'On the public website', t: 'select', opts: ['', 'Show', 'Hide'], help: 'Show / Hide its matches on the website (Fixtures & results, match centre). Empty: as the team setting (Settings → Show our matches on the public website). A match can still say otherwise.' }, { k: 'format', group: 'Competition', l: 'Format / rules', t: 'combo', opts: 'formats', ph: 'Sport default', help: 'Used by every match in this competition unless the match sets its own.' }, { k: 'season', group: 'Competition', l: 'Season', t: 'text' },
       { k: 'ageGroup', group: 'Competition', l: 'Age group', t: 'combo', opts: AGE_GROUPS }, { k: 'gender', group: 'Competition', l: 'Gender', t: 'select', opts: ['', ...GENDERS] }, { k: 'division', group: 'Competition', l: 'Division', t: 'combo', opts: DIVISIONS },
       { k: 'primaryColor', group: 'Branding', l: 'Primary colour', t: 'color' }, { k: 'secondaryColor', group: 'Branding', l: 'Secondary colour', t: 'color' },
       { k: 'logo', group: 'Branding', l: 'Logo', t: 'image' }, { k: 'watermark', group: 'Branding', l: 'Primary watermark', t: 'image' }, { k: 'watermark2', group: 'Branding', l: 'Secondary watermark', t: 'image' }, { k: 'theme', group: 'Branding', l: 'Theme', t: 'ref', ref: 'theme' },
@@ -134,6 +135,7 @@
     fixture: { label: 'Match', plural: 'Fixtures & Results', group: 'Matches', title: (d) => d.name || d.autoName || 'Match', cols: ['startDate', 'startTime', 'name', 'sport', 'status'], fields: [
       { k: 'name', l: 'Match name', t: 'text', ph: 'Generated from the teams unless you type one', group: 'Match' }, { k: 'sport', l: 'Sport', t: 'combo', opts: 'sports', req: true, group: 'Match', help: 'Decides the scorer and rules: Cricket, Rugby, Rugby Sevens, Football, Hockey, Netball, Tennis, Padel, Basketball, Volleyball, Badminton, Baseball, Athletics.' },
       { k: 'competition', l: 'Competition', t: 'ref', ref: 'competition', group: 'Match' },
+      { k: 'website', l: 'On the public website', t: 'select', opts: ['', 'Show', 'Hide'], group: 'Match', help: 'Show / Hide this match on the website. Empty: as its competition, else the team setting (Settings → Show our matches on the public website).' },
       { k: 'bestOf', l: 'Best of (games in the series)', t: 'number', group: 'Match', ph: '5', sports: ['rocketleague'], help: 'Rocket League: the series length the Rocket League controller uses when this match is chosen.' },
       { k: 'format', l: 'Format / rules', t: 'combo', opts: 'formats', group: 'Match', ph: 'From the competition, else the sport default', help: 'The scorer opens with these rules, so nothing has to be set up at the match. Type the sport to filter the list.' },
       { k: 'team1', l: 'Team 1', t: 'ref', ref: 'squad', sameSport: true, group: 'Match' }, { k: 'team2', l: 'Team 2', t: 'ref', ref: 'squad', sameSport: true, group: 'Match' },
@@ -555,6 +557,14 @@
     read: (role) => ROLES.includes(role),
   };
 
-  return { ENTITIES: E, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
+  // Is a match on the public website (1.11.6)? The match's own Show / Hide, else its competition's, else the team's
+  // "Show our matches on the public website".
+  function onWebsite(org, comp, fx) {
+    const v = (x) => (x && (x.website === 'Show' || x.website === 'Hide') ? x.website === 'Show' : null);
+    const a = v(fx); if (a !== null) return a;
+    const b = v(comp); if (b !== null) return b;
+    return !!(org && org.publicMatches);
+  }
+  return { onWebsite, ENTITIES: E, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
     parseDuration, fmtDuration, rundownTimes, costing, CAN };
 });
