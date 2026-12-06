@@ -195,6 +195,27 @@
           : h('p', { class: 'dim', style: { margin: 0 } }, 'Google Sheets cannot reach this PC on your network: open RFP Manager on the website (admin.…) → Settings → Connections with this PC chosen, and this card gives the =IMPORTDATA(…) formulas that go through the website.'));
     }
 
+    // ---------------- every tournament's own address (1.11.6): every match a row with all its values
+    let tourOpen = false;
+    function tourList() {
+      const wrap = h('div', { style: { marginTop: '16px', borderTop: '1px solid var(--line, #333)', paddingTop: '12px' } });
+      const draw = () => {
+        const list = (vmixTours || []).slice();
+        wrap.replaceChildren(h('div', { class: 'spread' }, h('h3', { style: { margin: 0 } }, 'Every tournament\'s own address'),
+          h('button', { class: 'sm', onclick: () => { tourOpen = !tourOpen; draw(); } }, tourOpen ? 'Hide' : `Show (${list.length})`)),
+          h('p', { class: 'dim', style: { margin: '6px 0 0' } }, 'One JSON source per tournament: every match is a row with every value of that match, so in vMix you pick the match (the row) and the title updates to it. Also on each tournament\'s page (Sport → Competitions).'),
+          tourOpen ? (list.length ? h('div', { class: 'tablewrap', style: { marginTop: '8px' } }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'Tournament'), h('th', {}, 'Matches'), h('th', {}, 'Address'), h('th', {}))),
+            h('tbody', {}, list.map((t) => { const a = App.dataAddr(C, '/tournament/' + encodeURIComponent(t.id) + '/all');
+              return h('tr', {}, h('td', {}, h('a', { href: '#/edit/competition/' + t.id }, [t.name, t.season].filter(Boolean).join(' '))), h('td', { class: 'r' }, t.matches),
+                h('td', {}, h('code', { style: { wordBreak: 'break-all', fontSize: '12px', userSelect: 'all' } }, a.pc), a.web ? h('div', {}, h('code', { class: 'dim', style: { wordBreak: 'break-all', fontSize: '12px', userSelect: 'all' } }, a.web)) : null),
+                h('td', {}, h('button', { class: 'sm', onclick: (e) => { navigator.clipboard && navigator.clipboard.writeText(a.pc); e.currentTarget.textContent = 'Copied'; } }, 'Copy'), a.web ? h('button', { class: 'sm', onclick: (e) => { navigator.clipboard && navigator.clipboard.writeText(a.web); e.currentTarget.textContent = 'Copied'; } }, 'Copy website') : null)); }))))
+            : h('p', { class: 'dim' }, vmixTours ? 'No tournaments yet (Sport → Competitions).' : 'Loading …')) : null);
+      };
+      draw();
+      if (!vmixTours) setTimeout(function again() { if (!document.body.contains(wrap)) return; if (vmixTours) draw(); else setTimeout(again, 500); }, 500);
+      return wrap;
+    }
+
     // ---------------- vMix Data Sources ← RFP Manager (1.9.8)
     let vmixGraphics = null, vmixPick = '', vmixMatches = null, vmixTours = null, vmixMatch = '', vmixTour = '';
     function vmixCard() {
@@ -224,7 +245,7 @@
             m ? h('div', { style: { marginTop: '6px' } }, h('div', {}, h('span', { class: 'dim' }, 'Values: '), code(M)), h('div', {}, h('span', { class: 'dim' }, 'Teams: '), code(M + '/teams')), h('div', { class: 'dim' }, 'Its graphics: ', code(M + '/graphic/<graphic id>'), ' and ', code(M + '/rows/<graphic id>'))) : null),
           h('label', { class: 'f', style: { flex: '1 1 240px' } }, h('span', {}, 'Addresses for one tournament'),
             h('select', { onchange: (e) => { vmixTour = e.target.value; fill2(); } }, [h('option', { value: '' }, vmixTours ? 'Choose a tournament …' : 'Loading …')].concat((vmixTours || []).map((x) => h('option', { value: x.id, selected: x.id === vmixTour }, [x.name, x.season].filter(Boolean).join(' '))))),
-            tr ? h('div', { style: { marginTop: '6px' } }, h('div', {}, h('span', { class: 'dim' }, 'Matches: '), code(T)), h('div', {}, h('span', { class: 'dim' }, 'Log table: '), code(T + '/standings')), h('div', {}, h('span', { class: 'dim' }, 'Its match being played: '), code(T + '/live'))) : null));
+            tr ? h('div', { style: { marginTop: '6px' } }, h('div', {}, h('span', { class: 'dim' }, 'Every match, every value (pick the row in vMix): '), code(T + '/all')), h('div', {}, h('span', { class: 'dim' }, 'Matches (summary): '), code(T)), h('div', {}, h('span', { class: 'dim' }, 'Log table: '), code(T + '/standings')), h('div', {}, h('span', { class: 'dim' }, 'Its match being played: '), code(T + '/live'))) : null));
       };
       if (!vmixMatches) Promise.all([api('GET', '/live/api/vmix/matches?limit=1000').catch(() => []), api('GET', '/live/api/vmix/tournaments').catch(() => [])]).then(([ms, ts]) => { vmixMatches = ms.slice().reverse(); vmixTours = ts; fill2(); });
       fill2();
@@ -246,9 +267,10 @@
           line('/matches', 'every match, a row each: teams, logos, score, status, competition (?status=Live ?date=today ?competition=<id> ?sport=rugby)'),
           line('/match/<match id>', 'every value of any match (not only the one on air), one row; add /teams, /graphic/<id>, /rows/<id> – or ?match=<id> on any address'),
           line('/tournaments', 'every tournament with its addresses'),
+          line('/tournament/<id>/all', 'every match of a tournament, a row each with every value of that match: in vMix pick the row (the match) and the title shows it'),
           line('/tournament/<id>/standings', 'its log table, a row per team (/tournament/<id> its matches, /live its match being played)'),
           line('', 'all of these addresses')))),
-        box, box2, sheetsBox());
+        box, box2, tourList(), sheetsBox());
     }
 
     function paint() {
@@ -271,4 +293,33 @@
     return el;
   }
   App.connectionsTab = connectionsTab;
+
+  // ---------------- data addresses for one thing (1.11.6: a tournament's page) – on this PC and through the website
+  let connP = null;
+  App.connInfo = () => (connP = connP || api('GET', '/api/connections').catch((e) => { connP = null; throw e; }));
+  // { pc, web }: the vMix / spreadsheet address of a path (/tournament/<id>/all …) on the production PC and on the website
+  App.dataAddr = (C, path, ext = '') => {
+    const key = encodeURIComponent(C.outputKey || ''), p = '/live/api/vmix' + path + ext;
+    const site = C.site && C.site.url && C.site.pc ? C.site : (App.pc && App.cfg.mode !== 'local' ? { url: location.origin, pc: App.pc } : null);
+    return { pc: `http://${(C.hostname || 'pc-name').toLowerCase()}:${C.port}${p}?key=${key}`, web: site ? `${site.url}${p}?pc=${encodeURIComponent(site.pc)}&key=${key}` : '' };
+  };
+  const copyBtn = (t) => h('button', { class: 'sm', onclick: (e) => { const b = e.currentTarget; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1500); }).catch(() => { b.textContent = 'Select it'; }); } }, 'Copy');
+  const addrLine = (label, t) => h('div', { class: 'row', style: { alignItems: 'center', gap: '8px', margin: '3px 0', flexWrap: 'nowrap' } },
+    h('span', { class: 'dim small', style: { flex: '0 0 92px' } }, label), h('code', { style: { wordBreak: 'break-all', userSelect: 'all', flex: '1 1 auto', fontSize: '12px' } }, t), copyBtn(t));
+  // rows: [[path, title, what]]
+  App.dataLinksBox = (rows) => {
+    const box = h('div', {}, h('div', { class: 'dim small' }, 'Loading the addresses …'));
+    App.connInfo().then((C) => {
+      box.replaceChildren(...rows.map(([path, title, what]) => {
+        const a = App.dataAddr(C, path), csv = App.dataAddr(C, path, '.csv');
+        return h('div', { style: { margin: '0 0 14px' } }, h('div', {}, h('b', {}, title), what ? h('span', { class: 'dim small' }, ' – ' + what) : null),
+          addrLine('vMix on the PC', a.pc), a.web ? addrLine('Via website', a.web) : null, csv.web ? addrLine('Google Sheets', `=IMPORTDATA("${csv.web}")`) : addrLine('Excel (CSV)', csv.pc));
+      }), h('div', { class: 'help' }, 'vMix: Data Source Manager → add → JSON, paste the address, then pick the row (the match) in the title\'s data source. ',
+        'On the production PC itself the key is not needed. The website addresses work from anywhere while the PC is linked to the website',
+        C.site && C.site.url && !C.site.online ? ' (it is not linked right now)' : '', '. The key is this PC\'s screen key – do not share it publicly.'));
+    }).catch(() => box.replaceChildren(h('div', { class: 'dim small' }, App.cfg.mode === 'local'
+      ? 'The data addresses come from this production PC\'s Settings → Connections (PC admins only).'
+      : 'Choose the production PC (at the top of the menu) to see its data addresses – the data comes from that PC.')));
+    return box;
+  };
 })();
