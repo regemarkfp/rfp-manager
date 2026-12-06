@@ -263,8 +263,17 @@ test('crew to pay: fees for finished productions and the expenses crew paid them
   ov = (await admin.get(q('/api/invoices'))).data;
   assert.equal(ov.crew.find((c) => c.id === 'expense_bulb').person, 'crewMember_sam');
   await put('expense', 'expense_bulb', { ...(await app.store.get('expense_bulb')).data, status: 'Paid back' });
+  // a crew member whose crew record has no email, adding an expense from their own login: still one person
+  await put('crewMember', 'crewMember_tia', { name: 'Tiaan', surname: 'Engelbrecht' });
+  await put('production', 'production_old', { ...(await app.store.get('production_old')).data, crew: [{ role: 'crewRole_cam', crewMember: 'crewMember_sam' }, { role: 'crewRole_cam', crewMember: 'crewMember_tia' }] });
+  await client(app.url).post('/api/auth/signup', { name: 'Tiaan Engelbrecht', email: 'tiaan@example.com', password: 'correct horse' });
+  await put('expense', 'expense_acc', { production: 'production_old', description: 'Accommodation', amount: 4222, status: 'Approved' });
+  { const d = await app.store.get('expense_acc'); await app.store.put({ ...d, data: { ...d.data, submittedBy: 'tiaan@example.com', paidBy: '' } }); }
+  ov = (await admin.get(q('/api/invoices'))).data;
+  assert.deepEqual(ov.crew.filter((c) => c.person === 'crewMember_tia').map((c) => c.kind).sort(), ['expense', 'fee']);
+  await put('expense', 'expense_acc', { ...(await app.store.get('expense_acc')).data, status: 'Paid back' });
   // paid back: gone from what is owed
   await put('expense', 'expense_fuel', { ...(await app.store.get('expense_fuel')).data, status: 'Paid back' });
   ov = (await admin.get(q('/api/invoices'))).data;
-  assert.deepEqual([ov.crewOwed, ov.expensesOwed], [1500, 0]);
+  assert.deepEqual([ov.crewOwed, ov.expensesOwed], [3000, 0]);
 });
