@@ -141,9 +141,33 @@
         h('button', { class: 'sm ghost danger', onclick: async () => { if (await confirmBox(`Delete ${sel.length}? This cannot be undone. Invoices with payments are skipped (cancel those instead).`)) runBulk('delete', {}, 'Deleted'); } }, 'Delete'),
         h('button', { class: 'sm ghost', onclick: () => { picked.clear(); paint(); } }, 'Clear'));
     }
+    // Crew to pay (1.11.8): fees for finished productions and the expenses crew paid themselves, per person
+    function crewTab(r) {
+      if (!r.crew.length) return h('div', { class: 'card empty' }, 'Every crew member has been paid, and every expense paid back.');
+      const groups = new Map();
+      for (const c of r.crew) { const k = c.person || c.name; if (!groups.has(k)) groups.set(k, { name: c.name, rows: [] }); groups.get(k).rows.push(c); }
+      const setExpense = async (c, status) => {
+        const d = App.docs.get(c.id);
+        if (!d) { toast('Open the production to change this expense'); return; }
+        try { await App.save('expense', c.id, Object.assign({}, d.data, { status })); toast(status === 'Paid back' ? 'Marked as paid back' : 'Approved'); paint(); } catch (e) { oops(e); }
+      };
+      const counted = (c) => c.kind !== 'expense' || c.counted;
+      return h('div', {},
+        r.expensesWaiting ? h('div', { class: 'help', style: { marginBottom: '10px' } }, `${r.expensesWaiting} expense${r.expensesWaiting === 1 ? ' is' : 's are'} waiting for approval – not counted until approved.`) : null,
+        h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {}, [...groups.values()].sort((a, b) => a.name.localeCompare(b.name)).flatMap((g) => [
+          h('tr', { class: 'grouprow' }, h('td', { colspan: 3 }, h('b', {}, g.name || 'Unknown'), h('span', { class: 'dim small' }, `  ·  ${g.rows.filter((c) => c.kind !== 'expense').length} gig${g.rows.filter((c) => c.kind !== 'expense').length === 1 ? '' : 's'}, ${g.rows.filter((c) => c.kind === 'expense').length} expense${g.rows.filter((c) => c.kind === 'expense').length === 1 ? '' : 's'}`)),
+            h('td', { class: 'r num' }, h('b', {}, money(g.rows.filter(counted).reduce((n, c) => n + c.amount, 0)))), h('td', {})),
+          ...g.rows.map((c) => h('tr', { class: counted(c) ? '' : 'dim' }, h('td', { class: 'nowrap small' }, c.date),
+            h('td', {}, c.kind === 'expense' ? c.role : (c.role || 'Crew fee'), c.kind === 'expense' && !c.counted ? h('span', { class: 'pill', style: { marginLeft: '6px' } }, 'Waiting for approval') : null,
+              c.receipt ? h('a', { href: '/media/' + c.receipt, target: '_blank', class: 'small', style: { marginLeft: '6px' } }, 'receipt') : null),
+            h('td', {}, c.production ? h('a', { href: '#/edit/production/' + c.production }, c.productionName || 'Production') : ''),
+            h('td', { class: 'r num' }, money(c.amount)),
+            h('td', { class: 'r nowrap' }, c.kind === 'expense' ? (c.counted ? h('button', { class: 'sm', title: 'You paid this expense back', onclick: () => setExpense(c, 'Paid back') }, 'Paid back')
+              : h('button', { class: 'sm', onclick: () => setExpense(c, 'Approved') }, 'Approve')) : null)))])))));
+    }
     async function paint() {
       let r; try { r = await api('GET', `/api/invoices?${T()}`); } catch (e) { body.replaceChildren(h('div', { class: 'card' }, e.message)); return; }
-      const tile = (l, v) => h('div', { class: 'tile' }, h('b', {}, v), h('span', {}, l));
+      const tile = (l, v, sub) => h('div', { class: 'tile' }, h('b', {}, v), h('span', {}, l), sub ? h('div', { class: 'dim small', style: { marginTop: '2px' } }, sub) : null);
       const q = find.toLowerCase();
       let list = tab === 'owed' ? r.docs.filter((x) => x.kind === 'invoice' && ['Sent', 'Partial', 'Overdue'].includes(x.state)) : tab === 'quotes' ? r.docs.filter((x) => x.kind === 'quote') : tab === 'invoices' ? r.docs.filter((x) => x.kind === 'invoice') : r.docs;
       if (q) list = list.filter((x) => [x.number, x.clientName, x.title, x.productionName, x.state].some((v) => String(v || '').toLowerCase().includes(q)));
@@ -151,10 +175,9 @@
       const all = list.length && list.every((x) => picked.has(x.id));
       const tick = (x) => h('td', { class: 'tick', onclick: (e) => e.stopPropagation() }, h('input', { type: 'checkbox', 'aria-label': 'Choose ' + x.number, checked: picked.has(x.id), onchange: (e) => { if (e.target.checked) picked.add(x.id); else picked.delete(x.id); paint(); } }));
       body.replaceChildren(
-        h('div', { class: 'cards', style: { marginBottom: '14px' } }, tile('Owed to you', money(r.owed)), tile('Overdue', money(r.overdue)), tile('Quotes waiting', money(r.quotesOpen)), tile('Crew still to pay', money(r.crewOwed))),
+        h('div', { class: 'cards', style: { marginBottom: '14px' } }, tile('Owed to you', money(r.owed)), tile('Overdue', money(r.overdue)), tile('Quotes waiting', money(r.quotesOpen)), tile('Crew still to pay', money(r.crewOwed), r.expensesOwed ? 'incl. ' + money(r.expensesOwed) + ' expenses' : '')),
         h('div', { class: 'tabs' }, [['owed', 'Owed'], ['quotes', 'Quotes'], ['invoices', 'Invoices'], ['all', 'Everything'], ['crew', 'Crew to pay']].map(([k, l]) => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = App.moneyTab = k; paint(); } }, l))),
-        tab === 'crew' ? (r.crew.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {}, r.crew.map((c) => h('tr', {}, h('td', {}, c.date), h('td', {}, c.name, h('div', { class: 'dim small' }, c.role)), h('td', {}, h('a', { href: '#/edit/production/' + c.production }, c.productionName)), h('td', { class: 'r' }, money(c.amount)))))))
-          : h('div', { class: 'card empty' }, 'Every crew member has been paid.'))
+        tab === 'crew' ? crewTab(r)
           : [bulkBar(r.docs), h('input', { type: 'search', placeholder: 'Find a number, client, production…', value: find, style: { maxWidth: '360px', marginBottom: '10px' }, oninput: UI.debounce((e) => { find = e.target.value; paint(); }, 250) }),
             list.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', { class: 'tick' }, h('input', { type: 'checkbox', title: 'Choose all shown', 'aria-label': 'Choose all shown', checked: all, onchange: (e) => { list.forEach((x) => (e.target.checked ? picked.add(x.id) : picked.delete(x.id))); paint(); } })), ['Number', 'Client', 'For', 'Date', 'Status', 'Total', 'Balance'].map((x, i) => h('th', { class: i >= 5 ? 'r' : '' }, x)))),
               h('tbody', {}, list.map((x) => h('tr', { class: 'click' + (picked.has(x.id) ? ' picked' : ''), onclick: () => go(x.id) }, tick(x), h('td', { class: 'nowrap' }, h('b', {}, x.number), x.source && x.source.system === 'invoiceninja' ? h('span', { class: 'pill', style: { marginLeft: '6px' }, title: 'Imported from Invoice Ninja' }, 'IN') : null),
@@ -165,7 +188,7 @@
     paint();
     return { el: h('div', {}, pageHead('Quotes & invoices', h('button', { onclick: () => newDoc('quote') }, '+ Quote'), h('button', { class: 'primary', onclick: () => newDoc('invoice') }, '+ Invoice'),
       h('button', { onclick: () => billingForm().catch(oops) }, 'Billing details'), App.can('admin') ? h('button', { class: 'ghost', onclick: () => ninjaImport(paint) }, 'Import from Invoice Ninja') : null), body),
-      onMessage: UI.debounce((m) => { if (m.type === 'doc' && m.doc.type === 'invoice') paint(); }, 600) };
+      onMessage: UI.debounce((m) => { if (m.type === 'doc' && ['invoice', 'expense', 'production'].includes(m.doc.type)) paint(); }, 600) };
   };
 
   // ---- one quote or invoice: everything editable
