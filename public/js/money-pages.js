@@ -145,7 +145,10 @@
     function crewTab(r) {
       if (!r.crew.length) return h('div', { class: 'card empty' }, 'Every crew member has been paid, and every expense paid back.');
       const groups = new Map();
-      for (const c of r.crew) { const k = c.person || c.name; if (!groups.has(k)) groups.set(k, { name: c.name, rows: [] }); groups.get(k).rows.push(c); }
+      // one heading per person: by their crew record, and by name for the rest (an expense from their own login, typed names)
+      const key = (c) => String(c.name || '').trim().toLowerCase().replace(/\s+/g, ' ') || c.person;
+      for (const c of r.crew) { const k = key(c); if (!groups.has(k)) groups.set(k, { name: c.name, rows: [] }); groups.get(k).rows.push(c); }
+      for (const g of groups.values()) g.rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
       const setExpense = async (c, status) => {
         const d = App.docs.get(c.id);
         if (!d) { toast('Open the production to change this expense'); return; }
