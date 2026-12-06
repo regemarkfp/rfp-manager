@@ -20,7 +20,7 @@
     ['stinger','Goal stinger','Main band (blank = team colour)'],['stinger2','Goal stinger','Second band'],['stingertext','Goal stinger','GOAL / scorer text'],['stingerline','Goal stinger','Glow lines'],
     ['wipe','Transitions','Wipe centre panel'],['wipeline','Transitions','Wipe lines'],['replay','Transitions','Replay tag background'],
   ];
-  RL.logoUrl = () => RL.control?.theme?.logo || 'rfp-logo.png';
+  RL.logoUrl = () => (RL.abs ? RL.abs(RL.control?.theme?.logo || '') : RL.control?.theme?.logo) || 'rfp-logo.png';
   RL.applyTheme = function (t) {
     t = t || RL.control?.theme || {}; const r = document.documentElement, st = r.style;
     if (window.RL_THEME_LIMITED) {   // control panel: keep its own dark UI, follow accent + logo only
@@ -102,7 +102,10 @@
     return c?.teams?.[i]?.name || (i ? 'Orange' : 'Blue');
   };
   RL.teamTag = (i) => RL.control?.teams?.[i]?.tag || RL.teamName(i).slice(0, 3).toUpperCase();
-  RL.teamLogo = (i) => RL.control?.teams?.[i]?.logo || '';
+  // a picture of RFP Manager (/media/img_… – the teams' logos from Fixtures & Results): a full address when this page is a
+  // file (CasparCG template) or comes from another machine than RFP Manager (1.11.6)
+  RL.abs = (u) => { u = String(u || ''); if (!/^\/(?!\/)/.test(u) || !RL.wsUrl) return u; try { const w = new URL(RL.wsUrl); return (w.protocol === 'wss:' ? 'https://' : 'http://') + w.host + u; } catch (e) { return u; } };
+  RL.teamLogo = (i) => RL.abs(RL.control?.teams?.[i]?.logo || '');
   RL.fmtClock = (g) => {
     const s = Math.max(0, Math.round(g?.time_seconds ?? 300));
     return (g?.isOT ? '+' : '') + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
