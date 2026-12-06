@@ -78,17 +78,18 @@ test('YouTube Live: connect the channel, schedule, change, key, cancel', async (
   assert.equal(JSON.stringify(st).includes('rt1'), false, 'the refresh token stays on the server');
 
   // schedule for a production: the broadcast and its key, bound; a restream destination on the production
-  await admin.put(`/api/docs/production/prod_1${q}`, { data: { name: 'Cup final', date: '2026-12-05' } });
-  assert.equal((await admin.post('/api/ytlive/broadcasts' + q, { title: '', start: '2026-12-05T12:00:00Z' })).status, 400);
+  const DAY = new Date(Date.now() + 30 * 86400e3).toISOString().slice(0, 10);   // always in the future (was a fixed date)
+  await admin.put(`/api/docs/production/prod_1${q}`, { data: { name: 'Cup final', date: DAY } });
+  assert.equal((await admin.post('/api/ytlive/broadcasts' + q, { title: '', start: DAY + 'T12:00:00Z' })).status, 400);
   assert.equal((await admin.post('/api/ytlive/broadcasts' + q, { title: 'Old', start: '2020-01-01T12:00:00Z' })).status, 400);
-  const sc = (await admin.post('/api/ytlive/broadcasts' + q, { title: 'Cup final LIVE', start: '2026-12-05T12:00:00Z', privacy: 'unlisted', description: 'The final', production: 'prod_1' })).data;
+  const sc = (await admin.post('/api/ytlive/broadcasts' + q, { title: 'Cup final LIVE', start: DAY + 'T12:00:00Z', privacy: 'unlisted', description: 'The final', production: 'prod_1' })).data;
   assert.deepEqual([sc.id, sc.key, sc.server, sc.url, sc.privacy, sc.production.id], ['bc1', 'abcd-1234-efgh', 'rtmp://a.rtmp.youtube.com/live2', 'https://www.youtube.com/watch?v=bc1', 'unlisted', 'prod_1']);
   const bc = broadcasts.get('bc1');
   assert.deepEqual([bc.contentDetails.enableAutoStart, bc.contentDetails.enableAutoStop, bc.contentDetails.boundStreamId, bc.status.selfDeclaredMadeForKids], [true, true, 'st1', false]);
   let p = (await app.store.get('prod_1')).data;
   assert.deepEqual(p.streamRestream.map((r) => [r.name, r.url, r.key, r.on, r.ytBroadcast]), [['YouTube: Cup final LIVE', 'rtmp://a.rtmp.youtube.com/live2', 'abcd-1234-efgh', true, 'bc1']]);
   assert.equal(p.ytLive.broadcastId, 'bc1');
-  assert.equal((await admin.post('/api/ytlive/broadcasts' + q, { title: 'Again', start: '2026-12-05T12:00:00Z', production: 'prod_1' })).status, 409);
+  assert.equal((await admin.post('/api/ytlive/broadcasts' + q, { title: 'Again', start: DAY + 'T12:00:00Z', production: 'prod_1' })).status, 409);
 
   // the list, a change, the key, cancelling
   const list = (await admin.get('/api/ytlive/broadcasts' + q)).data.list;
