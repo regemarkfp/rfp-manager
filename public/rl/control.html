@@ -159,6 +159,9 @@ kbd.hk{display:inline-block;margin-left:8px;padding:1px 6px;background:rgba(0,0,
         <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-k="useGameNames"> Use team names from the game</label>
       </div>
       <div class="row"><label></label>
+        <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer" title="When the game's team names show our teams on the other sides, the teams (name, logo, colour, series) swap to match"><input type="checkbox" data-k="autoSides"> Put the teams on the sides the game shows</label>
+      </div>
+      <div class="row"><label></label>
         <label style="min-width:0;display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-k="recordStats"> Keep every game's stats (Sport → Rocket League stats)</label>
       </div>
       <div class="row"><label>Update stats</label><select data-k="statsEvery" data-num="1" title="How often the game being played goes to the stats and the website (a goal always does)" style="flex:0 1 auto;width:auto"><option value="0">On goals only</option><option value="5">Goals + every 5 s</option><option value="10">Goals + every 10 s</option><option value="15">Goals + every 15 s</option><option value="30">Goals + every 30 s</option><option value="60">Goals + every minute</option><option value="120">Goals + every 2 min</option></select><span class="hint" style="margin:0">to the stats and the website while a game is played</span></div>
