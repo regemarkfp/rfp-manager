@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.9
+
+- **Crew to pay: one heading per person.** A crew member's gigs and expenses are always together under their name – also when an expense comes from their own login while their crew record has no (or another) email, or the *Paid by* name is typed a little differently. Lines under a person are in date order.
+
 ### 1.11.8
 
 - **Expenses now count in what you still owe crew:** Quotes & invoices → **Crew to pay** lists, per person, the fees for finished productions **and the expenses they paid themselves** – approved expenses are added to what you owe them (and to the *Crew still to pay* total, with the expenses shown underneath) until you press **Paid back**; expenses still waiting are listed greyed out with an **Approve** button and are not counted yet. An expense added by an Admin for someone else (*Paid by: Sam Camera*) goes to that crew member. A crew member's own *What I'm owed* now finds their expenses however the email was typed.
