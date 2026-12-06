@@ -33,6 +33,28 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.8
+
+- **Expenses now count in what you still owe crew:** Quotes & invoices → **Crew to pay** lists, per person, the fees for finished productions **and the expenses they paid themselves** – approved expenses are added to what you owe them (and to the *Crew still to pay* total, with the expenses shown underneath) until you press **Paid back**; expenses still waiting are listed greyed out with an **Approve** button and are not counted yet. An expense added by an Admin for someone else (*Paid by: Sam Camera*) goes to that crew member. A crew member's own *What I'm owed* now finds their expenses however the email was typed.
+
+### 1.11.7
+
+- **Cricket: field placings and where the ball went – graphics like the cricket games, without tracking kit.** The scorer (Live → Cricket scorer → Score) has a new **Field & where the ball went** panel with a drawing of the ground:
+  - **Where the ball went:** tap the ground, then press the runs – the shot goes with the ball (or *On the last ball* to add it afterwards; ✕ takes it off). The striker's earlier shots show faintly.
+  - **Set the field:** pick a standard field (T20 powerplay, middle and death overs, new ball, one-day, spin attacking / defensive), drag fielders, tap the grass to add one, double-tap one to take it off, ⇆ turns it round. Every change goes to the graphics at once and can be undone. **Each bowler's field comes back when he bowls again** (switch in the panel).
+  - A field is kept for a right-hander and is drawn the other way round while a left-hander is on strike (the player's batting style, e.g. "Left-hand bat"). Positions get their names (cover, deep midwicket …) and the fielders outside the 30-yard circle are counted.
+- **New cricket graphics (group Field):** **Field Map (corner)** – a small ground next to the score bug with every fielder, the striker and the last ball, updating by itself (new template `fieldmap.html`); **Field Placings (FS)** with every position named; **Field Change (LT)**; **Last Ball (LT)** – "RABADA TO DU PLESSIS, FOUR THROUGH COVER"; **Wagon Wheel (FS)** for any batter (fours, sixes, 1s 2s 3s, off / leg side %); **Batter Milestone + Wagon Wheel** – FIFTY / HUNDRED with the batter's wagon wheel, ready to put on a *fifty* / *hundred* game trigger.
+- The score bug data (and vMix / CSV) also carries `last_ball_text`, `last_ball_region`, `field_name` and `field_outside`, so any template or vMix title can show the last ball. Drawing code for your own templates: `templates/rfp/lib/cgx-field.js`; the ground and the positions: `shared/cricketfield.js`.
+
+### 1.11.6
+
+- **Every tournament has its own data address – every match a row:** `/live/api/vmix/tournament/<id>/all` gives one row per match of the tournament with every value of that match (the same keys as `/match/<id>`, plus `match_id`, `match_name`, `match_date`, `match_status`, `match_score` …; every row has the same columns). In vMix's Data Source Manager add it as JSON and pick the row – the match – and the title shows that match. `?keys=` / `?only=` for fewer columns; `.csv` / `.tsv` for spreadsheets.
+  - Each tournament's page (Sport → Competitions) has a **Data for vMix & spreadsheets** card with copy buttons: the address on the production PC, the same address **through the website** (works from anywhere while the PC is linked: `?pc=…&key=…`) and the Google Sheets `=IMPORTDATA(…)` formula – for every match, the summary, the log table and its match being played.
+  - Settings → Connections → vMix Data Sources lists **every tournament's own address** (PC and website), and the tournament picker shows the new address.
+- **Fixtures & results on the public website per tournament and per match:** new **On the public website** choice (Show / Hide) on competitions and on matches. A match's own choice wins, then its competition's, then the team setting *Show our matches on the public website*. So a tournament can be shown on regemarkfp.com without showing every match of the team, and one match can be hidden. Shown competitions can be followed. The bulk bar on the lists changes it for many at once.
+- **Rocket League – team names, logos and colours stay together:** when the game's team names show our teams on the other sides (e.g. Mammoths blue, Test orange), the controller swaps the teams – name, short name, colour, logo and series wins – so the scorebug never shows one team's name with the other team's logo. New switch *Put the teams on the sides the game shows* (on by default).
+- **Rocket League – team logos from Fixtures & Results everywhere:** the logos the controller takes from the match's teams (`/media/…`) now load in CasparCG templates (file pages) and pages opened from another machine too, from RFP Manager's own address.
+
 ### 1.11.5
 
 - **Rocket League results by hand, no hand scorer:** a Rocket League match never opens the hand scorer any more. On the production PC *Score* opens the Rocket League controller; through the website it opens the new **Results** page (`#/rlmatch/<match>`, also *Results & player stats* on the match, *Results* in Fixtures, *RESULTS ›* on the controller and the Series tab of Rocket League stats). There every game of the match is typed in or corrected: which team was blue, the goals of each side, overtime, finished or still being played, and optionally each player's score, goals, assists, saves, shots, demos and MVP (*Add the team sheets* fills the players). The match format (single game, best of 3 / 5 / 7 / 9) is chosen there too.
