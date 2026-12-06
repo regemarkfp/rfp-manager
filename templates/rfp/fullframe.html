@@ -70,6 +70,26 @@
   .text .b { font-size: 44px; line-height: 1.25; white-space: pre-wrap; }
 
   svg text { font-family: var(--font); }
+
+  /* field placings, wagon wheel, milestone (1.11.7) */
+  .fld { display: flex; gap: 40px; align-items: center; height: 100%; }
+  .fld .map { flex: none; }
+  .fld .side { flex: 1; min-width: 0; }
+  .fld .side h3 { margin: 0 0 8px; font-size: 22px; letter-spacing: .12em; color: var(--grey); font-weight: 700; }
+  .fld .grid2 { columns: 2; column-gap: 30px; font-size: 26px; font-weight: 700; text-transform: uppercase; }
+  .fld .grid2 div { height: 42px; display: flex; align-items: center; gap: 10px; break-inside: avoid; border-bottom: 1px solid rgba(255,255,255,.07); }
+  .fld .grid2 i { width: 14px; height: 14px; border-radius: 50%; background: #fff; flex: none; }
+  .fld .grid2 .deep i { background: var(--gold); }
+  .fld .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+  .fld .big div { background: rgba(255,255,255,.05); padding: 10px 14px; border-left: 6px solid var(--c, var(--gold)); }
+  .fld .big b { display: block; font-size: 46px; font-weight: 800; line-height: 1.05; }
+  .fld .big span { font-size: 18px; letter-spacing: .12em; color: var(--grey); font-weight: 700; }
+  .fld .lastb { margin-top: 18px; font-size: 28px; font-weight: 700; line-height: 1.3; }
+  .fld .mile { font-size: 120px; font-weight: 800; line-height: .95; color: var(--gold); letter-spacing: -.01em; }
+  .fld .mfig { font-size: 64px; font-weight: 800; margin-top: 6px; }
+  .fld .msub { font-size: 30px; font-weight: 700; color: var(--grey); margin-top: 4px; }
+  .fld .legend { display: flex; gap: 22px; font-size: 20px; font-weight: 700; letter-spacing: .08em; margin-top: 16px; color: #c9d3e0; }
+  .fld .legend i { display: inline-block; width: 26px; height: 6px; margin-right: 8px; vertical-align: middle; }
 </style>
 </head>
 <body>
@@ -83,6 +103,7 @@
   <footer class="upper" id="foot"></footer>
 </div>
 <script src="lib/cgx.js"></script>
+<script src="lib/cgx-field.js"></script>
 <script>
 (function () {
   var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/\r?\n/g, '<br>'); };
@@ -254,6 +275,39 @@
   }
   R.worm = function (d) { return chart(d, 'worm'); };
   R.manhattan = function (d) { return chart(d, 'manhattan'); };
+
+  // ---- the field and where the ball went (1.11.7); drawing in lib/cgx-field.js
+  // a team colour for the header, unless it is so light the white title would vanish
+  var hcol = function (c) { var m = /^#?([0-9a-f]{6})$/i.exec(String(c || '')); if (!m) return c || ''; var n = parseInt(m[1], 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.78 ? '' : c; };
+  var legend = function () { var c = CGXField.colours; return '<div class="legend"><span><i style="background:' + c[1] + '"></i>1</span><span><i style="background:' + c[2] + '"></i>2 – 3</span><span><i style="background:' + c[4] + '"></i>FOUR</span><span><i style="background:' + c[6] + '"></i>SIX</span></div>'; };
+  R.field = function (d) {
+    setHeader(d, d.title, d.subtitle, d.bat_name ? '<b>' + E(d.score) + '</b>' + E(d.overs) + ' OVERS' : '', d.bowl_logo, hcol(d.bowl_color1));
+    var list = '';
+    for (var i = 1; i <= 11; i++) if (d['f' + i + '_label']) list += '<div class="' + (d['f' + i + '_deep'] ? 'deep' : '') + '"><i></i>' + E(d['f' + i + '_label']) + '</div>';
+    return '<div class="fld"><div class="map">' + CGXField.svg(d, { size: 620, labels: true, last: true, labelSize: 17 }) + '</div><div class="side">'
+      + '<h3>' + E(d.bowler_name ? 'BOWLER  ' + d.bowler_name + (d.striker_name ? '   ·   ON STRIKE  ' + d.striker_name : '') : 'FIELD') + '</h3>'
+      + '<div class="grid2">' + (list || '<div>NO FIELD SET YET</div>') + '</div>'
+      + '<div class="legend"><span><i style="background:#fff;height:14px;width:14px;border-radius:50%"></i>INSIDE THE CIRCLE</span><span><i style="background:var(--gold);height:14px;width:14px;border-radius:50%"></i>OUTSIDE</span></div></div></div>';
+  };
+  function wagonSide(d) {
+    return '<div class="big">'
+      + '<div style="--c:#2f8cff"><b>' + E(d.wagon_fours || 0) + '</b><span>FOURS</span></div>'
+      + '<div style="--c:#ff3b5c"><b>' + E(d.wagon_sixes || 0) + '</b><span>SIXES</span></div>'
+      + '<div style="--c:#fff"><b>' + E((+d.wagon_ones || 0) + (+d.wagon_twos || 0) + (+d.wagon_threes || 0)) + '</b><span>1s 2s 3s</span></div>'
+      + '<div><b>' + E(d.wagon_off_pct || '–') + '</b><span>OFF SIDE</span></div>'
+      + '<div><b>' + E(d.wagon_leg_pct || '–') + '</b><span>LEG SIDE</span></div>'
+      + '<div><b>' + E(d.wagon_runs || 0) + '</b><span>RUNS SHOWN</span></div></div>' + legend();
+  }
+  R.wagon = function (d) {
+    setHeader(d, d.title, d.subtitle, '', d.bat_logo, hcol(d.bat_color1));
+    return '<div class="fld"><div class="map">' + CGXField.svg(d, { size: 620, wagon: true, fielders: false }) + '</div><div class="side">'
+      + '<h3>WAGON WHEEL' + (d.wagon_left ? ' · LEFT-HANDER' : '') + '</h3>' + wagonSide(d) + '</div></div>';
+  };
+  R.milestone = function (d) {
+    setHeader(d, d.title, d.bat_name || '', '', d.bat_logo, hcol(d.bat_color1));
+    return '<div class="fld"><div class="map">' + CGXField.svg(d, { size: 600, wagon: true, fielders: false }) + '</div><div class="side">'
+      + '<div class="mile upper">' + E(d.milestone || '') + '</div><div class="mfig num">' + E(d.line1) + '</div><div class="msub upper">' + E(d.line2) + '</div>' + wagonSide(d) + '</div></div>';
+  };
 
   R.error = function (d) { setHeader(d, d.line1, '', '', '', '#8e1f24'); return '<div class="text"><div class="b">' + E(d.line2) + '</div></div>'; };
 

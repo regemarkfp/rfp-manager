@@ -1,0 +1,49 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>RFP Field Map</title>
+<link rel="stylesheet" href="lib/cgx.css">
+<style>
+  /* the field in the corner, next to the score bug (1.11.7): fielders, striker and the last ball, like the cricket games */
+  #fm { position: absolute; right: 110px; bottom: 150px; width: 300px; transform: translateX(380px); opacity: 0;
+        transition: transform .55s cubic-bezier(.2,.9,.2,1), opacity .35s; filter: drop-shadow(0 10px 24px rgba(0,0,0,.5)); }
+  .cg-in #fm { transform: none; opacity: 1; }
+  .cg-out #fm { transform: translateX(380px); opacity: 0; transition-duration: .4s; }
+  #map { width: 300px; height: 300px; }
+  #map svg { display: block; }
+  .tag { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy); border-left: 6px solid var(--gold);
+         height: 40px; padding: 0 12px; font-size: 19px; font-weight: 800; letter-spacing: .06em; margin-top: 8px; }
+  .tag .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag .o { color: var(--gold); white-space: nowrap; }
+  .last { background: rgba(7,16,33,.92); font-size: 17px; font-weight: 700; padding: 6px 12px; line-height: 1.25; letter-spacing: .02em; }
+  .last:empty { display: none; }
+  .key { display: flex; gap: 12px; font-size: 13px; font-weight: 700; letter-spacing: .1em; padding: 4px 12px; background: rgba(7,16,33,.85); color: #c9d3e0; }
+  .key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<div id="fm">
+  <div id="map"></div>
+  <div class="tag upper"><span class="n" id="fname">FIELD</span><span class="o num" id="fout"></span></div>
+  <div class="last upper" id="last"></div>
+  <div class="key"><span><i style="background:#f4c20d"></i>KEEPER</span><span><i style="background:#fff"></i>FIELDER</span><span><i style="background:#ff3b5c"></i>STRIKER</span></div>
+</div>
+<script src="lib/cgx-field.js"></script>
+<script>
+  window.CGX_DEMO = { layout: 'fieldmap', field_name: 'T20 powerplay', field_count: '10', field_outside: '2', striker_y: '0.15', circle_r: '0.5',
+    f1_key: 'wk', f1_x: '0', f1_y: '0.2', f2_x: '0.04', f2_y: '0.265', f3_x: '0.42', f3_y: '0.115', f4_x: '0.407', f4_y: '-0.135', f5_x: '0.132', f5_y: '-0.362',
+    f6_x: '-0.132', f6_y: '-0.362', f7_x: '-0.385', f7_y: '-0.17', f8_x: '-0.42', f8_y: '0.115', f9_x: '0.45', f9_y: '0.879', f10_x: '-0.45', f10_y: '0.879',
+    last_shot_x: '0.7', last_shot_y: '-0.55', last_shot_runs: '4', last_ball_text: 'RABADA TO DU PLESSIS, FOUR THROUGH COVER' };
+</script>
+<script src="lib/cgx.js"></script>
+<script>
+  CGX.on('update', function (d) {
+    document.getElementById('map').innerHTML = CGXField.svg(d, { size: 300, last: true, labels: false });
+    document.getElementById('fname').textContent = d.field_name ? 'FIELD · ' + d.field_name : 'FIELD';
+    document.getElementById('fout').textContent = d.field_count && +d.field_count ? (d.field_outside || 0) + ' OUT' : '';
+    document.getElementById('last').textContent = d.last_ball_text || '';
+  });
+</script>
+</body>
+</html>
