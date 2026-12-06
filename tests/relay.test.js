@@ -103,6 +103,8 @@ test('remote access: the PC\'s live screens, settings and adverts through the we
   assert.match(sheet.headers.get('content-type'), /^text\/csv/);
   assert.match(await sheet.text(), /^id,name,sport,/);
   assert.equal((await fetch(`${cloud.url}/live/api/data/matches.csv?pc=${id}`)).status, 401);
+  // the PC knows its id on the website, so its pages can show the website addresses (1.11.6)
+  assert.equal(pc.relay.status().siteId, id);
 
   // someone outside the team cannot use the PC, even naming it
   const other = client(cloud.url);

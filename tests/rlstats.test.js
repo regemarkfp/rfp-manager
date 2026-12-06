@@ -351,3 +351,28 @@ test('one game is one record: "match created" again mid-game, a restart or the t
   sec = 299; tick(0); await new Promise((r) => setTimeout(r, 400)); tick(0); await new Promise((r) => setTimeout(r, 400));
   await until(() => games().length === 2, 3000, 'game 2');
 });
+
+test('the teams follow the sides the game shows (names, logos, colours and series stay together)', async (t) => {
+  const game = await fakeGame(t);
+  const app = await boot({});
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  await c.post('/api/rl/control', { sosUrl: game.url, source: 'sos', bestOf: 5, series: [2, 1], recordStats: false,
+    teams: [{ name: 'Test', tag: 'TST', color: '#2244ff', logo: '/media/img_testlogo' }, { name: 'Mammoths', tag: 'MAM', color: '#ff8800', logo: '/media/img_mamlogo' }] });
+  await until(() => app.rocket.status === 'connected' && game.count === 1, 4000, 'game feed');
+  const pl = [P('AceOne', 0, [100, 0, 0, 0, 0, 0]), P('BeeOne', 1, [100, 0, 0, 0, 0, 0])];
+  const send = (a, b) => game.send({ event: 'game:update_state', data: { event: 'gamestate', hasGame: true, players: Object.fromEntries(pl.map((p) => [p.id, p])),
+    game: { arena: 'x', isOT: false, isReplay: false, hasWinner: false, time_seconds: 250, teams: [{ name: a, team_num: 0, score: 0 }, { name: b, team_num: 1, score: 0 }] } } });
+  send('MAMMOTHS', 'TEST');                                         // the game has them the other way round
+  await until(() => app.rocket.control.teams[0].name === 'Mammoths', 3000, 'swapped');
+  assert.deepEqual(app.rocket.control.teams.map((x) => [x.name, x.logo, x.color]), [['Mammoths', '/media/img_mamlogo', '#ff8800'], ['Test', '/media/img_testlogo', '#2244ff']]);
+  assert.deepEqual(app.rocket.control.series, [1, 2]);
+  send('MAMMOTHS', 'TEST'); send('Blue', 'Orange');                 // the same again, or names that say nothing: no change
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(app.rocket.control.teams[0].name, 'Mammoths');
+  await c.post('/api/rl/control', { autoSides: false });
+  send('TEST', 'MAMMOTHS');
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(app.rocket.control.teams[0].name, 'Mammoths', 'switched off: left alone');
+});

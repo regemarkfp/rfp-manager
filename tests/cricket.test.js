@@ -169,3 +169,58 @@ test('two-innings cricket: lead, declaration, fourth-innings target, innings vic
   overs(t, 15, 6, x.f); for (let i = 0; i < 1; i++) { t.setBowler(x.f[3], true); t.addBall({ runs: 1 }); }
   assert.equal(stats(t).resultText, 'TITANS WON BY 10 WICKETS');
 });
+
+test('field placements and where the ball went (1.11.7): per bowler, mirrored for a left-hander, regions, last ball, undo', () => {
+  const F = require('../shared/cricketfield');
+  const e = match();
+  const { b, f } = open(e, 'A');
+  assert.equal(stats(e).innings[0].field, null, 'no field yet');
+  const pp = F.PRESETS.find((x) => x.key === 't20pp');
+  assert.equal(pp.positions.length, 10, 'keeper + nine fielders');
+  e.setField({ name: pp.name, positions: pp.positions });
+  let s = stats(e).innings[0];
+  assert.equal(s.field.name, 'T20 powerplay');
+  assert.equal(s.field.positions.length, 10);
+  assert.equal(s.field.outside, 2, 'third man and fine leg are outside the circle');
+  const cover = s.field.positions.find((p) => p.k === 'cover');
+  assert.ok(cover.x > 0 && cover.label === 'Cover', 'cover is on the off side (right) for a right-hander');
+  // a shot with the ball: "four through cover" (right-hander), and the last ball in words
+  const cov = F.POSITIONS.deepcover;
+  e.addBall({ runs: 4, boundary: true, shot: { x: cov.x, y: cov.y } });
+  s = stats(e).innings[0];
+  assert.deepEqual([s.shots.length, s.shots[0].region, s.shots[0].text, s.shots[0].batterId], [1, 'deep cover', 'FOUR THROUGH DEEP COVER', b[0]]);
+  assert.match(s.lastBall.text, / TO .*, FOUR THROUGH DEEP COVER$/);
+  // the shot can be added or changed afterwards; a dot ball without one says NO RUN
+  e.addBall({ runs: 0 });
+  assert.equal(stats(e).innings[0].lastBall.what, 'NO RUN');
+  const mw = F.POSITIONS.midwicket;
+  e.setShot({ x: mw.x, y: mw.y });
+  assert.equal(stats(e).innings[0].lastBall.region, 'midwicket');
+  e.setShot({ x: '' });
+  assert.equal(stats(e).innings[0].shots.length, 1, 'removed again');
+  // a left-hander on strike: the field is drawn the other way round, the same shot is on his leg side
+  const left = C.team(e.match, 'A').players.find((p) => p.id === b[1]); left.battingStyle = 'Left-hand bat';
+  e.swapStrike();
+  s = stats(e).innings[0];
+  assert.equal(s.field.left, true);
+  assert.ok(s.field.positions.find((p) => p.k === 'cover').x < 0, 'mirrored');
+  assert.equal(F.region(cov.x, cov.y, true), 'deep midwicket');
+  // each bowler's field comes back when he bowls again
+  for (let i = 0; i < 4; i++) e.addBall({ runs: 0 });
+  e.setBowler(f[9]);
+  const death = F.PRESETS.find((x) => x.key === 't20death');
+  e.setField({ name: death.name, positions: death.positions });
+  for (let i = 0; i < 6; i++) e.addBall({ runs: 0 });
+  e.setBowler(f[10]);
+  assert.equal(stats(e).innings[0].field.name, 'T20 powerplay', 'his own field again');
+  assert.equal(e.match.innings[0].fields.length, 3);
+  e.undo();
+  assert.equal(stats(e).innings[0].field.name, 'T20 death overs', 'undo takes the bowler and his field back');
+  e.setFieldOptions({ perBowler: false });
+  e.setBowler(f[10]);
+  assert.equal(stats(e).innings[0].field.name, 'T20 death overs', 'switched off: the field stays');
+  // a dragged fielder keeps the nearest name; positions are kept inside the ground
+  const g = F.cleanField({ positions: [{ x: 3, y: 0 }, { k: 'nonsense', x: 0.3, y: -0.2 }] });
+  assert.deepEqual(g.positions.map((p) => [p.k, Math.round(Math.hypot(p.x, p.y) * 100) / 100]), [['', 1], ['', 0.36]]);
+  assert.equal(F.nearest(F.POSITIONS.gully.x + 0.01, F.POSITIONS.gully.y, false).key, 'gully');
+});

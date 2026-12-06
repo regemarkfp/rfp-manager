@@ -24,6 +24,25 @@ test('match centre: live rugby stats for the public, hidden matches stay hidden;
 
   // not public yet: neither the team shows matches nor a production streams it
   assert.equal((await client(app.url).get('/api/public/match/fixture_1')).status, 404);
+  // on the website by its competition or by itself (1.11.6): Show / Hide on the competition and on the match
+  const ids = async () => (await app.publicMatches()).map((x) => x.id);
+  assert.deepEqual(await ids(), []);
+  await put('competition', 'competition_1', { name: 'Test Cup', sport: 'Rugby', website: 'Show' });
+  assert.equal((await client(app.url).get('/api/public/match/fixture_1')).status, 200, 'its competition is on the website');
+  assert.deepEqual(await ids(), ['fixture_1']);
+  const fxNow = (await app.store.get('fixture_1')).data;
+  await app.save(team, 'fixture', 'fixture_1', { ...fxNow, website: 'Hide' });
+  assert.equal((await client(app.url).get('/api/public/match/fixture_1')).status, 404, 'the match itself is hidden');
+  assert.deepEqual(await ids(), []);
+  assert.ok((await client(app.url).get('/api/public/teams')).data.competitions.some((x) => x.id === 'competition_1'), 'the competition can be followed');
+  await app.save(team, 'fixture', 'fixture_1', { ...fxNow, website: '' });
+  await put('competition', 'competition_1', { name: 'Test Cup', sport: 'Rugby', website: 'Hide' });
+  const orgH = await app.store.get(team);
+  await app.save(team, 'org', team, { ...orgH.data, publicMatches: true });
+  assert.deepEqual(await ids(), [], 'a hidden competition stays hidden when the team shows its matches');
+  await put('competition', 'competition_1', { name: 'Test Cup', sport: 'Rugby' });
+  await app.save(team, 'org', team, { ...orgH.data, publicMatches: false });
+  assert.equal((await client(app.url).get('/api/public/match/fixture_1')).status, 404);
   const org = await app.store.get(team);
   await app.save(team, 'org', team, { ...org.data, publicMatches: true });
   const anon = client(app.url);

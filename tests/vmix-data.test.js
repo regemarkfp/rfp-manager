@@ -168,6 +168,17 @@ test('vMix data sources: any match, every match, tournaments and their log table
   assert.deepEqual([r.data[0].match_id, r.data[0].onair, r.data[0].teamA_name], ['fixture_cric', '1', 'Cheetahs']);
   assert.equal((await get(app, '/live/api/vmix/tournament/nope')).status, 404);
   assert.ok((await get(app, '/live/api/vmix')).data.some((x) => x.name === 'tournaments'));
+  // every match of the tournament, a row each with every value of that match (1.11.6): pick the row in vMix
+  r = await get(app, '/live/api/vmix/tournament/comp_cc/all');
+  assert.deepEqual(r.data.map((x) => [x.row, x.match_id, x.match_onair]), [['1', 'fixture_two', '0'], ['2', 'fixture_one', '0'], ['3', 'fixture_cric', '1']]);
+  assert.ok(r.data.every((x) => JSON.stringify(Object.keys(x)) === JSON.stringify(Object.keys(r.data[0]))), 'the same columns on every row');
+  assert.deepEqual(r.data.map((x) => x.teamA_name), ['BULLS', 'CHEETAHS', 'Cheetahs']);
+  assert.equal(r.data[0].match_score, '24 – 17');
+  assert.deepEqual(r.data[1].teamA_name, (await get(app, '/live/api/vmix/match/fixture_one')).data[0].teamA_name, 'the same values as /match/<id>');
+  r = await get(app, '/live/api/vmix/tournament/comp_cc/all?keys=teamA_short,teamB_short');
+  assert.deepEqual(r.data.map((x) => [x.match_id, x.teamA_short, x.teamB_short]), [['fixture_two', 'BUL', 'CHE'], ['fixture_one', 'CHE', 'BUL'], ['fixture_cric', r.data[2].teamA_short, r.data[2].teamB_short]]);
+  assert.ok(cc.all_url.endsWith('/live/api/vmix/tournament/comp_cc/all'));
+  assert.match((await (await fetch(app.url + '/live/api/data/tournament/comp_cc/all.csv')).text()).split('\r\n')[0], /^row,match_id,match_name,/);
 });
 
 test('the data addresses as CSV and TSV for spreadsheets (Google Sheets IMPORTDATA)', async (t) => {
