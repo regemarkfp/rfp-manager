@@ -92,6 +92,20 @@
             </div>
             <p class="small muted" style="margin:10px 0 0">Keys: <span class="kbd">0-6</span> runs · <span class="kbd">D N B L</span> extras · <span class="kbd">W</span> wicket · <span class="kbd">S</span> swap · <span class="kbd">Ctrl+Z</span> undo</p>
           </div>
+          <div class="panel" id="field-panel">
+            <h4>Field &amp; where the ball went <span class="sp"></span><span id="field-info" class="muted"></span></h4>
+            <div class="mods" id="fmodes">
+              <button class="btn on" data-fmode="shot" title="Tap the ground where the ball went, then press the runs">Where the ball went</button>
+              <button class="btn" data-fmode="field" title="Drag fielders; tap the grass to add one, double-tap one to take it off">Set the field</button>
+            </div>
+            <div id="field-box" class="field-box"></div>
+            <div class="row small" id="shot-row" style="margin-top:6px"></div>
+            <div class="row" id="field-row" style="margin-top:6px;display:none">
+              <select id="field-preset" class="grow"></select>
+              <button class="btn sm" id="field-mirror" title="Turn the field round (left- / right-hander)">⇆</button>
+            </div>
+            <label class="chk small" id="field-opt" style="margin-top:6px;display:none"><input type="checkbox" id="chk-bowlerfield"> Bring each bowler's field back when he bowls again</label>
+          </div>
           <div class="panel">
             <h4>Partnership</h4>
             <div id="pship" class="small"></div>
@@ -278,7 +292,9 @@
   </main>
 </div>
 <script src="js/common.js"></script>
+<script src="/shared/cricketfield.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/fieldpad.js"></script>
 <script src="js/actions.js"></script>
 <script src="js/padkit.js"></script>
 <script src="/shared/tidy.js"></script>
