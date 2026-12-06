@@ -226,7 +226,10 @@
     if (boundary && $('#chk-allrun').checked) boundary = false;
     const data = { runs, extra, boundary: !!boundary };
     if (wicket) data.wicket = wicket;
+    const shot = window.FieldPad ? FieldPad.peekShot() : null;   // where the ball went (1.11.7), tapped on the field first
+    if (shot) data.shot = shot;
     await CG.score('ball', data).then(() => {
+      if (window.FieldPad) FieldPad.clearShot();
       setExtra('');
       $('#chk-allrun').checked = false;
     }).catch(() => { });
