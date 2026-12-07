@@ -475,7 +475,7 @@ RL.on('status', s => {
 RL.on('update', d => {
   const tp = RL.targetPlayer(d), teams = RL.playersByTeam(d);
   $('pl').innerHTML = `<tr><th>Player</th><th>Boost</th><th>Score</th><th>G</th><th>A</th><th>SV</th><th>SH</th><th>D</th></tr>` +
-    teams.flat().map(p => `<tr class="${tp && tp._id===p._id?'t':''}" style="--c:${RL.teamColor(p.team===1?1:0)}"><td>${RL.esc(p.name)}</td><td class="num">${Math.round(p.boost??0)}</td><td class="num">${p.score??0}</td><td>${p.goals??0}</td><td>${p.assists??0}</td><td>${p.saves??0}</td><td>${p.shots??0}</td><td>${p.demos??0}</td></tr>`).join('');
+    teams.flat().map(p => `<tr class="${tp && tp._id===p._id?'t':''}" style="--c:${RL.teamColor(p.team===1?1:0)}"><td>${RL.esc(p.name)}${p.left?' <span style="opacity:.6;font-size:11px">(LEFT)</span>':''}</td><td class="num">${p.left?'–':Math.round(p.boost??0)}</td><td class="num">${p.score??0}</td><td>${p.goals??0}</td><td>${p.assists??0}</td><td>${p.saves??0}</td><td>${p.shots??0}</td><td>${p.demos??0}</td></tr>`).join('');
 });
 // ---- tabs: Control · Customise · Outputs · Remote & shortcuts (the address keeps the tab: /rl/control#custom)
 function showTab(name){
