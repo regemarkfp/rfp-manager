@@ -376,3 +376,41 @@ test('the teams follow the sides the game shows (names, logos, colours and serie
   await new Promise((r) => setTimeout(r, 300));
   assert.equal(app.rocket.control.teams[0].name, 'Mammoths', 'switched off: left alone');
 });
+
+test('a player who leaves keeps their stats until the next game starts (1.11.10)', async (t) => {
+  const game = await fakeGame(t);
+  const app = await boot({ rocket: { snapMs: 300 } });
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Test Admin', email: 'admin@example.com', password: 'correct horse' });
+  assert.ok((await c.post('/api/orgs', { name: 'Test Org' })).data.id);
+  await c.post('/api/rl/control', { sosUrl: game.url, source: 'sos', bestOf: 3 });
+  await until(() => app.rocket.status === 'connected' && game.count === 1, 4000, 'game feed');
+  const games = () => [...app.cache.values()].filter((d) => d.type === 'rlgame' && !d.deleted);
+  const ace = P('AceOne', 0, [300, 2, 0, 1, 3, 0]), bee = P('BeeOne', 1, [250, 1, 0, 2, 2, 1]), cee = P('CeeOne', 1, [90, 0, 0, 0, 1, 0]);
+  game.send({ event: 'game:match_created', data: {} });
+  game.send(state([ace, bee, cee], 2, 1, { time_seconds: 200 }));
+  await until(() => games().length === 1, 3000, 'kept');
+  // BeeOne leaves: still in the game's stats, marked as left
+  game.send(state([ace, cee], 2, 1, { time_seconds: 150 }));
+  await new Promise((r) => setTimeout(r, 900));
+  const names = () => games()[0].data.players.map((p) => p.name).sort();
+  assert.deepEqual(names(), ['AceOne', 'BeeOne', 'CeeOne']);
+  assert.equal(games()[0].data.players.find((p) => p.name === 'BeeOne').goals, 1);
+  // he comes back under a new id: one line, not two
+  game.send(state([ace, Object.assign({}, bee, { id: 'BeeOne_9' }), cee].map((p) => p), 2, 1, { time_seconds: 120 }));
+  await new Promise((r) => setTimeout(r, 900));
+  assert.equal(games()[0].data.players.filter((p) => p.name === 'BeeOne').length, 1);
+  game.send(state([ace, cee], 2, 1, { time_seconds: 100 }));                      // and leaves again
+  game.send(state([ace, cee], 3, 1, { time_seconds: 0, hasWinner: true }));
+  game.send({ event: 'game:match_ended', data: { winner_team_num: 0 } });
+  await until(() => games()[0].data.inProgress === false, 3000, 'finished');
+  assert.deepEqual(names(), ['AceOne', 'BeeOne', 'CeeOne'], 'in the finished game too');
+  // the next game: only who is playing now
+  game.send({ event: 'game:match_created', data: {} });
+  game.send(state([ace, cee], 0, 0, { time_seconds: 300 }));
+  game.send(state([ace, cee], 1, 0, { time_seconds: 250 }));
+  await until(() => games().length === 2, 3000, 'game 2');
+  const g2 = games().find((d) => d.data.gameNo === 2) || games().find((d) => d.data.inProgress);
+  assert.deepEqual(g2.data.players.map((p) => p.name).sort(), ['AceOne', 'CeeOne']);
+});
