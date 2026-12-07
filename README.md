@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.11.10
+
+- **Rocket League: a player who leaves keeps their stats until the next game starts.** Before, their score, goals, saves … vanished from the stats board, the post-game scoreboard and the game kept in Rocket League stats as soon as they left. Now they stay (marked *LEFT*, greyed in the boost bars, no boost, not in the team's boost average) and only go when the next game starts (a new game id, the score or the clock going back to the start). A player who comes back under a new id keeps one line.
+
 ### 1.11.9
 
 - **Crew to pay: one heading per person.** A crew member's gigs and expenses are always together under their name – also when an expense comes from their own login while their crew record has no (or another) email, or the *Paid by* name is typed a little differently. Lines under a person are in date order.
