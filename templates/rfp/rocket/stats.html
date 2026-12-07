@@ -168,7 +168,7 @@ RL.on('update', d => {
   if (lastT && !g.isReplay && (g.ball?.team === 0 || g.ball?.team === 1)) poss[g.ball.team] += Math.min(200, now - lastT);
   lastT = now;
   const sum = k => teams.map(t => t.reduce((s, p) => s + (p[k] ?? 0), 0));
-  const avgBoost = teams.map(t => t.length ? Math.round(t.reduce((s,p)=>s+(p.boost??0),0)/t.length) : 0);
+  const avgBoost = teams.map(t => { const on = t.filter(p => !p.left); return on.length ? Math.round(on.reduce((s,p)=>s+(p.boost??0),0)/on.length) : 0; });   // players who left: not in the average
   const [sh0, sh1] = sum('shots'), [sv0, sv1] = sum('saves'), [dm0, dm1] = sum('demos'), [tc0, tc1] = sum('touches');
   const pt = (poss[0] + poss[1]) || 1;
   $('cmp').innerHTML = cmpRow('POSSESSION', poss[0], poss[1], v => Math.round(v/pt*100) + '%') + cmpRow('SHOTS', sh0, sh1) + cmpRow('SAVES', sv0, sv1) + cmpRow('DEMOS', dm0, dm1) + cmpRow('AVG BOOST', avgBoost[0], avgBoost[1]);
