@@ -496,7 +496,8 @@ function syncBoards(d, tp){
       r.el.style.setProperty('--c', RL.teamColor(t));
       r.nm.textContent = p.name;
       r.fill.style.width = (p.isDead ? 0 : b) + '%';
-      r.bv.textContent = p.isDead ? 'DEMOLISHED' : b;
+      r.bv.textContent = p.left ? 'LEFT' : p.isDead ? 'DEMOLISHED' : b;
+      r.el.style.opacity = p.left ? .45 : '';   // left the game: their stats stay until the next game (1.11.10)
       r.el.classList.toggle('t', !!tp && tp._id === p._id);
       r.el.classList.toggle('ss', !!p.isSonic);
       r.el.classList.toggle('low', !p.isDead && b <= 10);
