@@ -400,7 +400,7 @@
           sp && sp.id === 'rocketleague' ? h('a', { class: 'btn', href: '#/rlmatch/' + doc.id, title: 'Each game\'s score and, if wanted, each player\'s stats' }, 'Results & player stats') : null,
           App.gfx && App.can('score') ? (App.machine.onAirFixture === doc.id ? h('a', { class: 'btn', href: '/live/control.html' }, 'Graphics control ↗')
             : h('button', { title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: doc.id }).then(() => { App.machine.onAirFixture = doc.id; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air')) : null,
-          h('a', { class: 'btn', href: App.commsUrl(doc.id, f), target: '_blank', rel: 'noopener' }, 'Commentary screen ↗'), h('a', { class: 'btn', href: '#/rundown/fixture/' + doc.id }, `Rundown (${(f.rundown || []).length})`))),
+          h('a', { class: 'btn', href: App.commsUrl(doc.id, f), target: '_blank', rel: 'noopener' }, 'Commentary screen ↗'), h('a', { class: 'btn', href: '#/rundown/fixture/' + doc.id }, `Rundown (${(f.rundown || []).length})`), App.addToStreamButton ? App.addToStreamButton(doc.id) : null)),
         sp ? null : h('p', { class: 'pill warn', style: { marginTop: '10px' } }, f.sport ? `There are no built-in rules for "${f.sport}". The scorer opens on its Setup tab so you can pick the closest sport.` : 'Choose a sport so the right scorer and rules are used.'));
     },
     production(doc, form) {

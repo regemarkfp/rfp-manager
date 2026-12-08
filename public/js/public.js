@@ -112,7 +112,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       side(A, 'a'), side(B, 'b'),
       el('div', { class: 'fxc-mid' + (m.description ? ' has-desc' : '') },
         comp.logo ? el('img', { class: 'fxc-cwm', src: img(comp.logo), alt: '' }) : null,
-        el('div', { class: 'fxc-title' }, String(comp.title || comp.name || m.sport || 'Match').toUpperCase()),
+        el('div', { class: 'fxc-title' }, String(m.name || comp.title || comp.name || m.sport || 'Match').toUpperCase()),   // the match's name, its date below (1.18.1)
         el('div', { class: 'fxc-when' }, [live ? '● LIVE' + (m.period ? ' · ' + m.period.toUpperCase() : '') : when, m.venue ? m.venue.toUpperCase() : ''].filter(Boolean).join('  ·  ')),
         el('div', { class: 'fxc-names' }, team(A, 'a'), el('i', { class: m.score ? 'sc' : '' }, m.score || 'v'), team(B, 'b')),
         m.description ? el('div', { class: 'fxc-desc' }, m.description) : null,
