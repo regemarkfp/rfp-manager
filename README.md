@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.6
+
+- Search and filters on the website's list pages: Matches (live / fixtures / results, sport, competition, age group), a team's, club's or competition's matches, Teams & clubs (kind, sport, age group), Channels (category) and Videos (channel). Filters only show when there is something to choose; the page stops refreshing itself while you type.
+
 ### 1.17.5
 
 - Studio: match banners on Fixtures & Results and a production's page fill the panel's width (a day with one match uses the whole width; several share it).
