@@ -169,7 +169,7 @@ test('vMix data sources: any match, every match, tournaments and their log table
   assert.ok(cc.standings_url.endsWith('/live/api/vmix/tournament/comp_cc/standings'));
   assert.deepEqual((await get(app, '/live/api/vmix/tournament/comp_cc')).data.map((m) => m.id), ['fixture_two', 'fixture_one', 'fixture_cric']);
   r = await get(app, '/live/api/vmix/tournament/comp_cc/standings');
-  assert.deepEqual(r.data.map((x) => [x.pos, x.name, x.short, x.P, x.W, x.L, x.PD, x.Pts]), [['1', 'Bulls', 'BUL', '1', '1', '0', '+7', '4'], ['2', 'Cheetahs', 'CHE', '1', '0', '1', '-7', '0']]);
+  assert.deepEqual(r.data.map((x) => [x.pos, x.name, x.short, x.P, x.W, x.L, x.PD, x.Pts]), [['1', 'Bulls', 'BUL', '1', '1', '0', '+7', '4'], ['2', 'Cheetahs', 'CHE', '0', '0', '0', '0', '0'], ['3', 'Bulls', 'BUL', '0', '0', '0', '0', '0'], ['4', 'Cheetahs', 'CHE', '1', '0', '1', '-7', '0']]);   // teams with matches still to come are in the log on nothing (1.17.8)
   r = await get(app, '/live/api/vmix/tournament/comp_cc/live');
   assert.deepEqual([r.data[0].match_id, r.data[0].onair, r.data[0].teamA_name], ['fixture_cric', '1', 'Cheetahs']);
   assert.equal((await get(app, '/live/api/vmix/tournament/nope')).status, 404);
