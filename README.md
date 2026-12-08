@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.4
+
+- Teams & clubs: at most three cards across (two on a tablet, one on a phone), and the cards are bigger (84px, names on up to two lines).
+
 ### 1.17.3
 
 - Browse → Matches shows what is next: live matches first, then the coming ones soonest first, then the latest results ("Next first").
