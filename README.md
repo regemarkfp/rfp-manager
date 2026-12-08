@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.18.1
+
+- Live streams: add matches to a stream by hand (Production → "Matches in this stream" → + Add matches, or "Add to live stream" on a match), including matches at another venue; take one out with ✕.
+- Cutting a stream into one video per match: "Next match" ends the match that is running and starts the next one at the same moment; Starts now also ends the one still running.
+- Website match cards (open): the match's name on top with its date below.
+
 ### 1.18.0
 
 - Match lists: choose to show 20, 50 or 100 matches (remembered per browser); competitions are no longer cut off at 20.
