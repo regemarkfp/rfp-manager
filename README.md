@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.3
+
+- Browse → Matches shows what is next: live matches first, then the coming ones soonest first, then the latest results ("Next first").
+- Descriptions for matches and competitions (public). A match without its own uses its competition's; it shows on the open match card and in the match centre, and the competition's under its banner. A match with neither still shows its streaming production's description.
+
+### 1.17.2
+
+- After an update, an open Studio or website page that still runs the old code (Cloudflare tells browsers to keep files for 4 hours) loads itself again once, at a fresh address, so new looks show straight away. Pages are no longer kept by the browser at all.
+
 ### 1.17.1
 
 - vMix / data API: pictures (logos, photos) now point to the website server (the address the production PC is linked to) instead of the PC, so they load wherever the data is read. `?images=local` gives the PC's address as before; `?images=file` still gives the file on the PC.
