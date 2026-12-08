@@ -70,6 +70,30 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   }
   // A match as a 16:9 card (1.13.0): closed, each team's half on its colour with its logo and the competition's logo on the
   // split; on hover (or the first tap on a phone) the competition's panel slides open with the names, date, time and sport.
+  // a small icon per sport on the match cards (1.17.7): the team's own (Settings → Sport icons) or a simple built-in one
+  const SPORT_SVG = {
+    rugby: '<ellipse cx="12" cy="12" rx="9.5" ry="5.6" transform="rotate(-35 12 12)"/><path d="M8.2 15.8 15.8 8.2M10 12.2l1.8 1.8M12.2 10l1.8 1.8"/>',
+    cricket: '<path d="M14.5 3.5l3 3-9 9-3-3z"/><path d="M5.5 15.5l-2 2 1 1 2-2"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+    soccer: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5l3.2 2.3-1.2 3.8h-4l-1.2-3.8zM12 7.5V3.3M15.2 9.8l4-1.4M14 13.6l2.4 3.5M10 13.6l-2.4 3.5M8.8 9.8l-4-1.4"/>',
+    basketball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.6 5.6c3 2.6 3 10.2 0 12.8M18.4 5.6c-3 2.6-3 10.2 0 12.8"/>',
+    racket: '<ellipse cx="10" cy="9" rx="5.5" ry="6.5" transform="rotate(-35 10 9)"/><path d="M13.6 13.4l6.4 6.6M7 6.5l6 5M6.5 10l5-4"/>',
+    hockey: '<path d="M9 3l2 13c.2 1.6 1.4 2.5 3 2.5h5"/><circle cx="7" cy="19" r="2"/>',
+    esports: '<path d="M7 8h10a4 4 0 0 1 4 4v1.5a3 3 0 0 1-5.2 2L14 13.6h-4l-1.8 1.9A3 3 0 0 1 3 13.5V12a4 4 0 0 1 4-4z"/><path d="M7.5 10.2v3M6 11.7h3"/><circle cx="16" cy="11" r=".6"/><circle cx="17.6" cy="12.6" r=".6"/>',
+    trophy: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5a3 3 0 0 0 3.6 3.2M16 6h3.5a3 3 0 0 1-3.6 3.2M12 13v4M8.5 20h7l-.8-3h-5.4z"/>',
+  };
+  function sportKind(sport) {
+    const s = String(sport || '').toLowerCase();
+    if (/rugby|league|sevens/.test(s) && !/rocket/.test(s)) return 'rugby';
+    if (/cricket/.test(s)) return 'cricket';
+    if (/soccer|football|futsal/.test(s)) return 'soccer';
+    if (/basket|netball/.test(s)) return 'basketball';
+    if (/tennis|padel|badminton|squash|pickle/.test(s)) return 'racket';
+    if (/hockey/.test(s)) return 'hockey';
+    if (/rocket|fifa|ea fc|e-?sport|game|lol|league of legends|valorant|cs2|call of duty|dota/.test(s)) return 'esports';
+    return 'trophy';
+  }
+  const sportIcon = (m) => (m.sportIcon ? el('img', { class: 'sp-ico', src: img(m.sportIcon), alt: m.sport || '' })
+    : (() => { const i = el('span', { class: 'sp-ico', title: m.sport || '' }); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SPORT_SVG[sportKind(m.sport)]}</svg>`; return i; })());
   const safeCol = (v, dflt) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : dflt);
   function matchCard(m) {
     const live = m.status === 'Live', done = m.status === 'Completed';
@@ -93,7 +117,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         el('div', { class: 'fxc-sport', style: `--n:${Math.max(6, String(m.sport || '').length)}` }, String(m.sport || '').toUpperCase())),
       logo(A, 'a'), logo(B, 'b'),
       comp.logo ? el('img', { class: 'fxc-comp', src: img(comp.logo), alt: comp.name || '' }) : el('span', { class: 'fxc-comp vs' }, 'VS'),
-      tag);
+      tag,
+      comp.title || comp.name || m.sport ? el('span', { class: 'fxc-ctag' }, sportIcon(m), el('span', {}, String(comp.title || comp.name || m.sport).toUpperCase())) : null);
     const card = el('div', { class: 'fxc' + (live ? ' is-live' : ''), role: 'link', tabindex: '0', title: `${name(A)} v ${name(B)} – ${m.watch ? 'watch' : 'match centre'}`, 'aria-label': `${A.name} v ${B.name}, ${when}` });
     // with a stream (live, coming, or the match's part of the recording): the watch page – the picture, the chat and the
     // match's stats under it; without one: the match centre
@@ -983,7 +1008,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         { key: 'age', label: 'Any age group', of: (m) => m.ageGroup }],
       paint: (l) => {
         const g = (w) => l.filter((m) => whenOf(m) === w);
-        const L = g('Live'), U = g('Fixtures'), R = g('Results');
+        const at = (m) => String(m.date || '') + ' ' + String(m.time || '');      // by date: fixtures soonest first, results latest first (1.17.7)
+        const L = g('Live').sort((a, b) => at(a).localeCompare(at(b))), U = g('Fixtures').sort((a, b) => at(a).localeCompare(at(b))), R = g('Results').sort((a, b) => at(b).localeCompare(at(a)));
         return l.length ? [section('Live', L.length ? el('div', { class: 'matches' }, L.map(matchCard)) : null), section('Fixtures', U.length ? el('div', { class: 'matches' }, U.map(matchCard)) : null), section('Results', R.length ? el('div', { class: 'matches' }, R.map(matchCard)) : null)]
           : el('div', { class: 'empty' }, 'No match fits the search.');
       } });
