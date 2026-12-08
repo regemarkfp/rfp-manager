@@ -485,7 +485,7 @@
       players.push({ id: row.player, number: String(row.number || ''), name: [p.name, p.surname].filter(Boolean).join(' '), gfxName: p.graphicFirstName || p.graphicLastName ? gfx : '',
         position: row.position || p.position || '', positionType: row.positionType || p.positionType || '', captain: !!row.captain, starter: row.bench ? false : row.starter === undefined ? undefined : !!row.starter, image: p.image || '' });
     }
-    return { id: squadId, name: r.graphicName || r.name, full: [r.name, r.ageGroup].filter(Boolean).join(' '), long: r.fullGraphicName || r.name, short: r.abbreviation, color1: r.primaryColor, color2: r.secondaryColor,
+    return { id: squadId, name: r.graphicName || r.name, full: [r.name, r.ageGroup].filter(Boolean).join(' '), long: r.fullGraphicName || r.name, short: r.abbreviation, ageGroup: r.ageGroup || '', color1: r.primaryColor, color2: r.secondaryColor,
       text1: r.primaryTextColor, text2: r.secondaryTextColor, kits: r.kits, logo: r.image, coach: r.coach, players };
   }
 
