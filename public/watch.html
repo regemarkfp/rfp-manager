@@ -120,6 +120,8 @@
     .cm .rm { background: none; border: 0; color: var(--dim); padding: 0 4px; font-size: 12px; cursor: pointer; }
     .cform { display: flex; gap: 8px; } .cform input { margin: 0; flex: 1; }
     @media (max-width: 600px) { main { padding: 0 0 16px; } .stage { border-radius: 0; } .info { padding: 0 16px; } }
+    html.embed, html.embed body { background: #000; } html.embed .bar, html.embed .info, html.embed .wside { display: none !important; }
+    html.embed main { padding: 0 !important; max-width: none !important; margin: 0 !important; } html.embed .wgrid { display: block !important; } html.embed .stage { border-radius: 0 !important; }
   </style>
 </head>
 <body>
