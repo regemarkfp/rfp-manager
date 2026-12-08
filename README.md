@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.14.0
+
+- Match cards: clicking a match that has a stream opens its watch page – the live picture and chat with the match's stats under it, or, once it is over, the match's own part of the recording (it starts where the match was marked as starting, also when one stream carries several matches). A match without a stream opens the match centre as before.
+- The open card shows the production's description when the match's stream is on the website.
+- Long sport names (Rocket League) shrink to fit; the names and text on the open card are centred.
+- A team with its own name (several teams in one club, as in e-sports) is no longer called by its club's long name on the website and in full-frame graphics.
+
 ### 1.13.0
 
 - Matches on the website (Matches, the home page, channels, teams and search) are 16:9 cards. Closed, each team's half is on its colour with its logo, the competition's logo sits on the split, and a tag shows the date and time (the score and LIVE while a match is on, FULL TIME after).
