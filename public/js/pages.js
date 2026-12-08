@@ -358,11 +358,11 @@
     competition(doc) {
       const c = doc.data, fx = App.list('fixture').filter((d) => d.data.competition === doc.id);
       const n = (v, def) => (v === undefined || v === '' ? def : Number(v));
-      const rows = Scoring.standings(fx.map((d) => d.data), { win: n(c.pointsWin, 3), draw: n(c.pointsDraw, 1), loss: n(c.pointsLoss, 0) });
+      const rows = Scoring.standings(fx.map((d) => d.data), { win: n(c.pointsWin, 3), draw: n(c.pointsDraw, 1), loss: n(c.pointsLoss, 0), teams: (c.teams || []).map((t) => t && t.team), name: (id) => Schema.snapshotTeam((x) => App.get(x), id, '').name });
       return h('div', {}, h('div', { class: 'card' }, h('h2', {}, 'Log'), rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' },
         h('thead', {}, h('tr', {}, ['#', 'Team', 'P', 'W', 'D', 'L', 'For', 'Agst', '+/-', 'Pts'].map((x, i) => h('th', { class: i > 1 ? 'r' : '' }, x)))),
         h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i + 1), h('td', {}, h('b', {}, r.name)), [r.P, r.W, r.D, r.L, r.PF, r.PA, r.PD, r.Pts].map((x) => h('td', { class: 'r num' }, x)))))))
-        : h('div', { class: 'dim' }, 'The log fills in as matches in this competition are completed.'),
+        : h('div', { class: 'dim' }, 'The log fills in as teams get matches in this competition; points count when a match is completed.'),
       h('p', { class: 'dim small', style: { marginBottom: 0 } }, `${fx.length} match${fx.length === 1 ? '' : 'es'} in this competition.`)),
       // its own data addresses (1.11.6): every match a row with every value, for vMix titles and spreadsheets
       App.dataLinksBox && (App.cfg.mode === 'local' || App.pc) ? h('div', { class: 'card' },
