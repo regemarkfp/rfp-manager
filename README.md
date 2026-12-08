@@ -33,6 +33,16 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.15.1
+
+- Slimmer team, club and competition cards (Follow on the right) and a shorter banner at the top of their pages. Matches stay 16:9.
+
+### 1.15.0
+
+- Team, club and competition pages on the website in the match cards' look: the top of the page is a banner on the team's colour with a big faded logo and the logo itself, slanted against a dark panel with the name, an age group tag, followers and Follow, and a stripe of the secondary colour; it opens like a match card the first time the page shows.
+- Teams & clubs (and a club's teams) are shown as cards the same way; on hover the colour side widens.
+- The log shows each team's logo and a stripe of its colour; the headings and points are in the accent colour.
+
 ### 1.14.2
 
 - Match cards: each team has its own age group tag above its name (a team without one uses the competition's), so a U19 side against a senior side shows both.
