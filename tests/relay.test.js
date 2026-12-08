@@ -103,6 +103,11 @@ test('remote access: the PC\'s live screens, settings and adverts through the we
   assert.match(sheet.headers.get('content-type'), /^text\/csv/);
   assert.match(await sheet.text(), /^id,name,sport,/);
   assert.equal((await fetch(`${cloud.url}/live/api/data/matches.csv?pc=${id}`)).status, 401);
+  // read through the website, the index hands out the website's addresses with this PC's id (1.17.7)
+  const idx = await (await fetch(`${cloud.url}/live/api/vmix?pc=${id}&key=${pc.config.outputKey}`)).json();
+  const first = idx.find((x) => x.name === 'values').url;
+  assert.ok(first.startsWith(cloud.url + '/live/api/vmix/values?key='), first);
+  assert.ok(first.includes('&pc=' + encodeURIComponent(id)), first);
   // the PC knows its id on the website, so its pages can show the website addresses (1.11.6)
   assert.equal(pc.relay.status().siteId, id);
 
