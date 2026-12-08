@@ -107,3 +107,39 @@ test('one stream key per production, one video per match: marked when each match
   assert.equal((await viewer.get(`/api/watch/${slug}`)).data.matches.length, 1);
   assert.equal((await viewer.get(`/api/watch/${slug}`)).data.videos.length, 1);
 });
+
+test('matches added to a stream by hand (another venue too) and cut one after another', async (t) => {
+  const { cloud, web, team } = await site(t);
+  const put = (type, id, data) => web.put(`/api/docs/${type}/${id}?team=${team}`, { data });
+  await put('venue', 'venue_one', { name: 'Field One' });
+  await put('venue', 'venue_two', { name: 'Field Two' });
+  await put('channel', 'channel_tv', { name: 'Schools TV' });
+  await put('fixture', 'fixture_m1', { name: 'Alpha v Beta', sport: 'Rugby', startDate: '2026-10-17', startTime: '09:00', venue: 'venue_one' });
+  await put('fixture', 'fixture_m2', { name: 'Gamma v Delta', sport: 'Rugby', startDate: '2026-10-17', startTime: '11:00', venue: 'venue_two' });
+  const prod = (await cloud.store.list(team, 'production')).find((p) => (p.data.fixtures || []).some((r) => r.fixture === 'fixture_m1'));
+  assert.equal((await put('production', prod.id, { ...prod.data, streamChannel: 'channel_tv' })).status, 200);
+  const url = `/api/productions/${prod.id}/matches?team=${team}`;
+  assert.equal((await web.post(url, { add: ['fixture_nope'] })).status, 404);
+  const r = await web.post(url, { add: ['fixture_m2'] });
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.fixtures.map((x) => x.fixture), ['fixture_m1', 'fixture_m2']);
+  // editing the match at the other venue does not take it out again
+  const m2 = await cloud.store.get('fixture_m2');
+  await put('fixture', 'fixture_m2', { ...m2.data, startTime: '11:30' });
+  await new Promise((r2) => setTimeout(r2, 200));
+  assert.ok((await cloud.store.get(prod.id)).data.fixtures.some((x) => x.fixture === 'fixture_m2'), 'kept');
+  // start match 1, then "next match" ends it where match 2 starts
+  const clipUrl = `/api/productions/${prod.id}/clips?team=${team}`;
+  const s1 = new Date(Date.now() - 3600e3).toISOString();
+  assert.equal((await web.post(clipUrl, { fixture: 'fixture_m1', start: s1 })).status, 200);
+  assert.equal((await web.post(clipUrl, { fixture: 'fixture_m2', start: 'now', endOthers: true })).status, 200);
+  let clips = (await web.get(clipUrl)).data.clips;
+  const c1 = clips.find((c) => c.fixture === 'fixture_m1'), c2 = clips.find((c) => c.fixture === 'fixture_m2');
+  assert.equal(c1.end, c2.start, 'match 1 ends where match 2 starts');
+  assert.ok(!c2.end);
+  // taking a match out removes its marks
+  assert.equal((await web.post(url, { remove: ['fixture_m2'] })).status, 200);
+  clips = (await web.get(clipUrl)).data.clips;
+  assert.deepEqual(clips.map((c) => c.fixture), ['fixture_m1']);
+  assert.ok(!(await cloud.store.get(prod.id)).data.fixtures.some((x) => x.fixture === 'fixture_m2'));
+});
