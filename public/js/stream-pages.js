@@ -104,35 +104,102 @@
             restreamList(m), open);
         }));
   }
-  // ---- the matches in a production's stream: each one becomes its own video
+  // ---- the matches in a production's stream: each one becomes its own video (a segment of the recording)
+  const fxWhen = (f) => `${f.data.startDate || ''} ${f.data.startTime || ''}`.trim();
+  async function changeMatches(prodId, body) {
+    await api('POST', `/api/productions/${encodeURIComponent(prodId)}/matches?team=${App.team}`, body);
+  }
+  // pick matches to add to a stream: same day first, search, tick several
+  function addMatchesBox(doc, onDone) {
+    const cur = App.docs.get(doc.id) || doc, day = cur.data.date || '';
+    const have = new Set((cur.data.fixtures || []).map((r) => r.fixture));
+    const picked = new Set();
+    let q = '', sameDay = !!day;
+    const list = h('div', { style: { maxHeight: '52vh', overflow: 'auto', marginTop: '8px' } });
+    const paint = () => {
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const rows = App.list('fixture').filter((f) => !have.has(f.id) && f.data.status !== 'Cancelled')
+        .filter((f) => !sameDay || f.data.startDate === day)
+        .filter((f) => { const t = `${App.fixtureName(f.data)} ${App.title('venue', f.data.venue) || ''} ${App.title('competition', f.data.competition) || ''}`.toLowerCase(); return words.every((w) => t.includes(w)); })
+        .sort((x, y) => (fxWhen(x) < fxWhen(y) ? -1 : fxWhen(x) > fxWhen(y) ? 1 : 0)).slice(0, 200);
+      list.replaceChildren(...(rows.length ? rows.map((f) => h('label', { class: 'row', style: { gap: '10px', padding: '8px 4px', borderTop: '1px solid var(--line)', cursor: 'pointer', alignItems: 'center' } },
+        h('input', { type: 'checkbox', checked: picked.has(f.id), onchange: (e) => { if (e.target.checked) picked.add(f.id); else picked.delete(f.id); } }),
+        h('span', { class: 'dim small nowrap', style: { width: '120px' } }, fxWhen(f) || 'no date'),
+        h('span', { style: { flex: 1 } }, h('b', {}, App.fixtureName(f.data)), h('div', { class: 'dim small' }, [App.title('competition', f.data.competition), App.title('venue', f.data.venue)].filter(Boolean).join(' · ')))))
+        : [h('p', { class: 'dim' }, sameDay ? `No other matches on ${day}. Untick "Only ${day}" to see every match.` : 'No matches found.')]));
+    };
+    const body = h('div', {},
+      h('p', { class: 'dim', style: { marginTop: 0 } }, 'Tick the matches that are played on this stream. Each one becomes its own video, cut from the recording when it starts and ends.'),
+      h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', flexWrap: 'wrap' } },
+        h('input', { type: 'search', placeholder: 'Search matches, teams, venues', style: { flex: 1, minWidth: '200px' }, oninput: (e) => { q = e.target.value; paint(); } }),
+        day ? h('label', { class: 'row', style: { gap: '6px', alignItems: 'center' } }, h('input', { type: 'checkbox', checked: sameDay, onchange: (e) => { sameDay = e.target.checked; paint(); } }), `Only ${day}`) : null),
+      list);
+    paint();
+    UI.modal({ title: 'Add matches to this stream', wide: true, body, actions: [{ label: 'Cancel' }, { label: 'Add matches', primary: true, onClick: async () => {
+      if (!picked.size) { toast('Tick at least one match', 'error'); return false; }
+      try { await changeMatches(doc.id, { add: [...picked] }); toast(picked.size === 1 ? 'Match added' : picked.size + ' matches added'); if (onDone) onDone(); } catch (e) { oops(e); return false; }
+    } }] });
+  }
+  // from a match: put it on one of the productions that stream
+  App.addToStreamButton = (fixtureId) => {
+    if (!App.canEdit('production') || App.cfg.bridge) return null;
+    const streams = () => App.list('production').filter((p) => p.data.streamSlug && p.data.streamChannel && !(p.data.fixtures || []).some((r) => r.fixture === fixtureId));
+    if (!streams().length) return null;
+    return h('button', { title: 'Add this match to a live stream: it gets its own video cut from that stream', onclick: () => {
+      const f = App.get(fixtureId) || {}, day = f.startDate || '';
+      const list = streams().sort((a, b) => ((b.data.date === day) - (a.data.date === day)) || String(b.data.date || '').localeCompare(String(a.data.date || '')));
+      let target = list[0].id;
+      UI.modal({ title: 'Add to a live stream', body: h('div', {},
+        h('label', { class: 'f' }, h('span', {}, 'Live stream'), h('select', { onchange: (e) => { target = e.target.value; } }, list.map((p) => h('option', { value: p.id }, `${p.data.date || ''} ${p.data.streamTitle || p.data.name}${p.data.date === day ? '  (same day)' : ''}`)))),
+        h('p', { class: 'dim small' }, 'The match gets its own video, cut from the stream when it starts and ends (from the scorer, or set by hand on the production).')),
+        actions: [{ label: 'Cancel' }, { label: 'Add', primary: true, onClick: async () => { try { await changeMatches(target, { add: [fixtureId] }); toast('Added to the stream'); } catch (e) { oops(e); return false; } } }] });
+    } }, 'Add to live stream');
+  };
   function matchesCard(doc) {
     const box = h('div', { class: 'card' });
     const tm = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—');
     const local = (iso) => { if (!iso) return ''; const d = new Date(iso); const p = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`; };
     const paint = async () => {
       const cur = App.docs.get(doc.id) || doc;
-      const fx = (cur.data.fixtures || []).map((r) => App.docs.get(r.fixture)).filter(Boolean);
-      if (!cur.data.streamSlug || !fx.length) { box.replaceChildren(); box.style.display = 'none'; return; }
+      if (!cur.data.streamSlug) { box.replaceChildren(); box.style.display = 'none'; return; }
       box.style.display = '';
       let r = { clips: [] };
-      try { r = await api('GET', `/api/productions/${encodeURIComponent(doc.id)}/clips?team=${App.team}`); } catch (e) { /* show the matches anyway */ }
+      const cloud = App.cfg.mode === 'cloud';
+      if (cloud) { try { r = await api('GET', `/api/productions/${encodeURIComponent(doc.id)}/clips?team=${App.team}`); } catch (e) { /* show the matches anyway */ } }
       const byFx = new Map(r.clips.map((c) => [c.fixture, c]));
+      const fx = (cur.data.fixtures || []).map((x) => App.docs.get(x.fixture)).filter(Boolean)
+        .map((f) => [f, byFx.get(f.id) ? '0' + byFx.get(f.id).start : '1' + fxWhen(f)]).sort((a, b) => (a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)).map((x) => x[0]);   // marked first (by start), then by kick-off
       const send = async (fixture, body) => { try { await api('POST', `/api/productions/${encodeURIComponent(doc.id)}/clips?team=${App.team}`, { fixture, ...body }); paint(); } catch (e) { oops(e); } };
-      const edit = App.canEdit('production') && App.cfg.mode === 'cloud';
+      const can = App.canEdit('production');
+      const edit = can && cloud;
       const watchBase = location.origin + '/watch/' + cur.data.streamSlug;
-      box.replaceChildren(h('h2', {}, 'Matches in this stream'),
-        h('p', { class: 'dim', style: { marginTop: 0 } }, 'Stream the whole production on its one stream key. Each match becomes its own video: it is marked when its scorer starts the match (it turns Live) and when it ends (Completed), with 30 seconds either side. Set or correct the times here if a match was not scored.'),
-        h('table', { class: 't' }, h('tr', {}, h('th', {}, 'Match'), h('th', {}, 'Starts'), h('th', {}, 'Ends'), h('th', {}, 'Video'), edit ? h('th', {}, '') : null),
+      const running = fx.find((f) => { const c = byFx.get(f.id); return c && c.start && !c.end; });
+      const next = fx.find((f) => !byFx.get(f.id));
+      box.replaceChildren(
+        h('div', { class: 'spread' }, h('h2', {}, `Matches in this stream (${fx.length})`),
+          can ? h('button', { class: 'sm primary', onclick: () => addMatchesBox(doc, paint) }, '+ Add matches') : null),
+        h('p', { class: 'dim', style: { marginTop: 0 } }, 'Several matches on one stream? Each becomes its own video, cut from the recording. A match is marked when its scorer starts it (Live) and ends it (Completed), with 30 seconds either side, or press Starts now / Ends now here. Starting a match ends the one still running.'),
+        edit && (running || next) ? h('div', { class: 'row', style: { gap: '10px', alignItems: 'center', flexWrap: 'wrap', margin: '0 0 10px' } },
+          running ? h('span', {}, h('span', { class: 'pill live' }, 'NOW'), ' ', h('b', {}, App.fixtureName(running.data))) : h('span', { class: 'dim' }, 'No match running'),
+          next ? h('button', { class: 'sm primary', onclick: () => send(next.id, { start: 'now', end: '', endOthers: true }) }, (running ? 'Next match: ' : 'Start: ') + App.fixtureName(next.data) + ' ▸')
+            : running ? h('button', { class: 'sm', onclick: () => send(running.id, { end: 'now' }) }, 'End ' + App.fixtureName(running.data)) : null) : null,
+        !fx.length ? h('p', { class: 'dim' }, 'No matches in this stream yet. ', can ? 'Press "+ Add matches" to choose them.' : '') :
+        h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tr', {}, h('th', {}, 'Match'), cloud ? [h('th', {}, 'Starts'), h('th', {}, 'Ends'), h('th', {}, 'Video')] : null, can ? h('th', {}, '') : null),
           fx.map((f) => {
             const c = byFx.get(f.id), v = c && c.video;
             const timeBox = (k) => h('input', { type: 'datetime-local', step: 1, value: local(c && c[k]), style: { width: '190px' }, onchange: (e) => send(f.id, { [k]: e.target.value ? new Date(e.target.value).toISOString() : '' }) });
-            return h('tr', {}, h('td', {}, App.title('fixture', f.id), c && c.auto === false ? h('span', { class: 'pill', style: { marginLeft: '6px' } }, 'set by hand') : null),
-              h('td', {}, edit && c ? timeBox('start') : tm(c && c.start)), h('td', {}, edit && c && c.end ? timeBox('end') : c && c.start && !c.end ? h('span', { class: 'dim' }, 'running') : tm(c && c.end)),
-              h('td', {}, v && v.duration ? h('a', { href: watchBase + '?m=' + encodeURIComponent(f.id), target: '_blank', rel: 'noopener' }, (v.live ? 'so far ' : '') + Math.round(v.duration / 60) + ' min ↗') : h('span', { class: 'dim' }, c ? 'not in a recording yet' : '—')),
-              edit ? h('td', { class: 'nowrap' },
-                !c || c.end ? h('button', { class: 'sm', onclick: () => send(f.id, { start: 'now', end: '' }) }, c ? 'Restart now' : 'Starts now') : h('button', { class: 'sm primary', onclick: () => send(f.id, { end: 'now' }) }, 'Ends now'),
-                c ? h('button', { class: 'sm ghost', onclick: async () => { if (await confirmBox('Remove the marks of this match? Its video goes (the recording stays).')) send(f.id, { clear: true }); } }, 'Clear') : null) : null);
-          })));
+            const remove = async () => {
+              if (!(await confirmBox(`Take "${App.fixtureName(f.data)}" out of this stream?${c ? ' Its video goes (the recording stays).' : ''}`))) return;
+              try { await changeMatches(doc.id, { remove: [f.id] }); toast('Match taken out'); paint(); } catch (e) { oops(e); }
+            };
+            return h('tr', {}, h('td', {}, App.title('fixture', f.id), h('div', { class: 'dim small' }, fxWhen(f)), c && c.auto === false ? h('span', { class: 'pill', style: { marginTop: '4px' } }, 'set by hand') : null),
+              cloud ? [h('td', {}, edit && c ? timeBox('start') : tm(c && c.start)), h('td', {}, edit && c && c.end ? timeBox('end') : c && c.start && !c.end ? h('span', { class: 'dim' }, 'running') : tm(c && c.end)),
+                h('td', {}, v && v.duration ? h('a', { href: watchBase + '?m=' + encodeURIComponent(f.id), target: '_blank', rel: 'noopener' }, (v.live ? 'so far ' : '') + Math.round(v.duration / 60) + ' min ↗') : h('span', { class: 'dim' }, c ? 'not in a recording yet' : '—'))] : null,
+              can ? h('td', { class: 'nowrap' },
+                edit ? (!c || c.end ? h('button', { class: 'sm', onclick: () => send(f.id, { start: 'now', end: '', endOthers: true }) }, c ? 'Restart now' : 'Starts now') : h('button', { class: 'sm primary', onclick: () => send(f.id, { end: 'now' }) }, 'Ends now')) : null,
+                edit && c ? h('button', { class: 'sm ghost', onclick: async () => { if (await confirmBox('Remove the marks of this match? Its video goes (the recording stays).')) send(f.id, { clear: true }); } }, 'Clear') : null,
+                h('button', { class: 'sm ghost danger', title: 'Take this match out of the stream', onclick: remove }, '✕')) : null);
+          }))));
     };
     paint();
     box.repaint = paint;
