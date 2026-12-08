@@ -52,17 +52,41 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       el('div', { class: 'meta' }, opts.noChannel ? null : el('a', { href: '/c/' + s.channel.slug, 'data-nav': '' }, avatar(s.channel.logo, s.channel.name, 'chlogo')),
         el('div', {}, el('b', {}, s.title), el('div', { class: 'sub' }, opts.noChannel ? '' : s.channel.name, opts.noChannel ? null : el('br'), sub))));
   }
+  // A match as a 16:9 card (1.13.0): closed, each team's half on its colour with its logo and the competition's logo on the
+  // split; on hover (or the first tap on a phone) the competition's panel slides open with the names, date, time and sport.
+  const safeCol = (v, dflt) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : dflt);
   function matchCard(m) {
-    const live = m.status === 'Live';
-    const team = (t) => el('div', { class: 'row' }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : el('span', { class: 'ph', style: { background: t.color || '#555' } }), el('span', {}, t.name));
-    const open = (e) => { if (e.target.closest('a')) return; history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
-    return el('div', { class: 'match clickable', role: 'link', tabindex: '0', title: 'Match centre: score, stats and line-ups', onclick: open, onkeydown: (e) => { if (e.key === 'Enter') open(e); } },
-      el('div', { class: 'top-line' }, el('span', {}, m.competition ? m.competition.name : m.sport), live ? el('span', { class: 'status-live' }, '● LIVE' + (m.period ? ' · ' + m.period : '')) : el('span', {}, m.status === 'Completed' ? 'Full time' : day(m.date, m.time))),
-      team(m.teams[0] || { name: 'Home' }), team(m.teams[1] || { name: 'Away' }),
-      m.score ? el('div', { class: 'score' }, m.score) : null,
-      el('div', { class: 'foot' }, [m.venue, m.company].filter(Boolean).join(' · ')),
-      m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href }, m.watch.live ? '● Watch live' : '▶ Watch the match') : null,
-      live || m.score ? el('div', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null);
+    const live = m.status === 'Live', done = m.status === 'Completed';
+    const A = m.teams[0] || { name: 'Home' }, B = m.teams[1] || { name: 'Away' }, comp = m.competition || {};
+    const name = (t) => String(t.long || t.name || '').toUpperCase();
+    const longName = (t) => name(t).length > 16 || name(t).split(/\s+/).some((w) => w.length > 10);
+    const when = done ? 'FULL TIME' : day(m.date, m.time).toUpperCase();
+    const side = (t, k) => el('div', { class: 'fxc-side ' + k }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null);
+    const logo = (t, k) => (t.logo ? el('img', { class: 'fxc-logo ' + k, src: img(t.logo), alt: t.name || '' }) : el('span', { class: 'fxc-logo ph ' + k }, String(t.short || t.name || '?').slice(0, 3).toUpperCase()));
+    const tag = live ? el('span', { class: 'fxc-tag live' }, '● LIVE' + (m.score ? ' · ' + m.score : '') + (m.period ? ' · ' + m.period : '')) : el('span', { class: 'fxc-tag' }, m.score ? m.score + ' · ' + when : when);
+    const art = el('div', { class: 'fxc-art', style: `--a:${safeCol(A.color, '#3a3a3a')};--b:${safeCol(B.color, '#2a2a2a')};--m:${safeCol(comp.color, '#232323')};--mt:${safeCol(comp.text, '#ffffff')}` },
+      side(A, 'a'), side(B, 'b'),
+      el('div', { class: 'fxc-mid' },
+        el('div', { class: 'fxc-title' }, String(comp.title || comp.name || m.sport || 'Match').toUpperCase()),
+        el('div', { class: 'fxc-when' }, [live ? '● LIVE' + (m.period ? ' · ' + m.period.toUpperCase() : '') : when, m.venue ? m.venue.toUpperCase() : ''].filter(Boolean).join('  ·  ')),
+        el('div', { class: 'fxc-names' }, el('b', { class: 'a' + (longName(A) ? ' long' : '') }, name(A)), el('i', { class: m.score ? 'sc' : '' }, m.score || 'v'), el('b', { class: 'b' + (longName(B) ? ' long' : '') }, name(B))),
+        el('div', { class: 'fxc-sport' }, String(m.sport || '').toUpperCase())),
+      logo(A, 'a'), logo(B, 'b'),
+      comp.logo ? el('img', { class: 'fxc-comp', src: img(comp.logo), alt: comp.name || '' }) : el('span', { class: 'fxc-comp vs' }, 'VS'),
+      tag);
+    const card = el('div', { class: 'fxc' + (live ? ' is-live' : ''), role: 'link', tabindex: '0', title: `${name(A)} v ${name(B)} – match centre`, 'aria-label': `${A.name} v ${B.name}, ${when}` });
+    const go = () => { history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
+    const open = (e) => {
+      if (e.target.closest('a')) return;
+      // no hover on a phone: the first tap opens the card, the second goes to the match centre
+      if (window.matchMedia && matchMedia('(hover: none)').matches && !card.classList.contains('open')) { document.querySelectorAll('.fxc.open').forEach((c) => c.classList.remove('open')); card.classList.add('open'); return; }
+      go();
+    };
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    card.append(art, el('div', { class: 'fxc-foot' }, el('span', {}, [m.venue, m.company].filter(Boolean).join(' · ')),
+      m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href }, m.watch.live ? '● Watch live' : '▶ Watch') : live || m.score ? el('span', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null));
+    return card;
   }
   // ---- following teams and clubs: match updates in the app, the browser and the inbox
   const following = (id) => !!(D && D.me && (D.me.follows || []).includes(id));

@@ -7,22 +7,61 @@
   const scoreText = (f) => (res(f) && res(f).started ? res(f).text : '');
   const statusPill = (f) => h('span', { class: 'pill' + (f.status === 'Live' ? ' live' : f.status === 'Completed' ? ' ok' : '') }, f.status || 'Upcoming');
 
+  // what can be done with a match: score, results, put on air, graphics, rundown
+  function fxActions(d) {
+    const f = d.data, air = App.machine.onAirFixture === d.id;
+    return [air ? h('span', { class: 'pill live', title: 'Graphics, outputs and monitors follow this match' }, 'ON AIR') : null,
+      App.canScore() ? h('a', { class: 'btn sm' + (f.status === 'Live' ? ' primary' : ''), href: App.scorerUrl(d.id, f) }, 'Score') : null,
+      /rocket/i.test(f.sport || '') && App.can('score') ? h('a', { class: 'btn sm', href: '#/rlmatch/' + d.id, title: 'Each game\'s score and, if wanted, each player\'s stats' }, 'Results') : null,
+      App.gfx && App.can('score') && !air ? h('button', { class: 'sm', title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: d.id }).then(() => { App.machine.onAirFixture = d.id; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air') : null,
+      App.gfx && App.can('score') && air ? h('a', { class: 'btn sm primary', href: '/live/control.html', title: 'Graphics control for the match on air' }, 'Graphics ↗') : null,
+      App.limited() ? null : h('a', { class: 'btn sm', href: '#/rundown/fixture/' + d.id }, 'Rundown')];
+  }
   function fixtureRow(d, { showDate } = {}) {
-    const f = d.data, r = res(f), air = App.machine.onAirFixture === d.id;
+    const f = d.data, r = res(f);
     return h('div', { class: 'fx' },
       h('div', { class: 'when' }, showDate ? UI.fmtDate(f.startDate, { day: 'numeric', month: 'short' }) : (f.startTime || '--:--')),
       h('div', { class: 'grow' }, h('a', { href: '#/edit/fixture/' + d.id }, h('b', {}, App.fixtureName(f))),
         h('div', { class: 'dim small' }, [f.sport, App.title('competition', f.competition), App.title('venue', f.venue), showDate ? f.startTime : ''].filter(Boolean).join(' · '))),
       r && r.started ? h('span', { class: 'sc' }, r.text) : f.officialReport && f.officialReport.scoreA !== '' ? h('span', { class: 'sc', title: 'Confirmed by ' + f.officialReport.by }, `${f.officialReport.scoreA} – ${f.officialReport.scoreB}`) : null,
       r && f.status === 'Live' ? h('span', { class: 'dim small' }, r.period) : null,
-      air ? h('span', { class: 'pill live', title: 'Graphics, outputs and monitors follow this match' }, 'ON AIR') : null,
-      statusPill(f),
-      App.canScore() ? h('a', { class: 'btn sm' + (f.status === 'Live' ? ' primary' : ''), href: App.scorerUrl(d.id, f) }, 'Score') : null,
-      /rocket/i.test(f.sport || '') && App.can('score') ? h('a', { class: 'btn sm', href: '#/rlmatch/' + d.id, title: 'Each game\'s score and, if wanted, each player\'s stats' }, 'Results') : null,
-      App.gfx && App.can('score') && !air ? h('button', { class: 'sm', title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: d.id }).then(() => { App.machine.onAirFixture = d.id; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air') : null,
-      App.gfx && App.can('score') && air ? h('a', { class: 'btn sm primary', href: '/live/control.html', title: 'Graphics control for the match on air' }, 'Graphics ↗') : null,
-      App.limited() ? null : h('a', { class: 'btn sm', href: '#/rundown/fixture/' + d.id }, 'Rundown'));
+      statusPill(f), ...fxActions(d));
   }
+
+  // A match as a banner (dashboard, 1.12.0): each team on its colours with its logo, the competition's logo (or the score)
+  // between them, and the date, competition, venue and sport underneath.
+  function teamLook(id) {
+    const s = App.get(id) || {}, c = (s.club && App.get(s.club)) || {};
+    const pick = (k) => s[k] || c[k] || '';
+    const col = pick('primaryColor') || '#3a3a3a';
+    const hex = /^#([0-9a-f]{6})$/i.exec(col), lum = hex ? ((n) => (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255)(parseInt(hex[1], 16)) : 0.2;
+    return { name: String(s.name || c.fullGraphicName || c.name || App.title('squad', id) || 'TBC').toUpperCase(), color: col,
+      short: String(pick('abbreviation') || c.graphicName || String(s.name || c.name || 'TBC').trim().split(/\s+/).pop()).toUpperCase(),
+      text: pick('primaryTextColor') || (lum > 0.62 ? '#111111' : '#ffffff'), logo: App.img(pick('image')) || '' };
+  }
+  function matchBanner(d, { actions } = {}) {
+    const f = d.data, r = res(f), comp = App.get(f.competition) || {};
+    const side = (id, cls) => {
+      const t = teamLook(id);
+      const ok = (v, dflt) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(String(v).trim()) ? String(v).trim() : dflt);
+      return h('div', { class: 'mb-team ' + cls, style: `--c:${ok(t.color, '#3a3a3a')};--t:${ok(t.text, '#ffffff')}` },
+        t.logo ? h('img', { class: 'wm', src: t.logo, alt: '' }) : null, t.logo ? h('img', { class: 'lg', src: t.logo, alt: '' }) : null,
+        h('b', { class: 'full' }, t.name), h('b', { class: 'short' }, t.short));
+    };
+    const score = r && r.started ? r.text : f.officialReport && f.officialReport.scoreA !== '' ? `${f.officialReport.scoreA} – ${f.officialReport.scoreB}` : '';
+    const compLogo = App.img(comp.logo);
+    const when = [UI.fmtDate(f.startDate, { day: 'numeric', month: 'short' }), f.startTime].filter(Boolean).join('  ');
+    return h('div', { class: 'mb' },
+      h('a', { class: 'mb-row', href: '#/edit/fixture/' + d.id, title: App.fixtureName(f) },
+        side(f.team1, 'a'),
+        h('div', { class: 'mb-mid' }, score ? h('b', { class: 'mb-score' }, score) : compLogo ? h('img', { src: compLogo, alt: comp.name || '' }) : h('b', { class: 'mb-vs' }, 'VS'), statusPill(f)),
+        side(f.team2, 'b')),
+      h('div', { class: 'mb-foot' }, h('b', { class: 'mb-when' }, when),
+        h('span', { class: 'mb-where' }, [App.title('competition', f.competition), App.title('venue', f.venue)].filter(Boolean).join(' · ')),
+        h('b', { class: 'mb-sport' }, String(f.sport || '').toUpperCase())),
+      actions ? h('div', { class: 'mb-act' }, fxActions(d)) : null);
+  }
+  App.matchBanner = matchBanner;
   App.fixtureRow = fixtureRow;
 
   // ---- dashboard ------------------------------------------------------------------------------
@@ -33,8 +72,9 @@
       const fx = App.list('fixture').sort((a, b) => String(a.data.startDate + a.data.startTime).localeCompare(String(b.data.startDate + b.data.startTime)));
       const live = fx.filter((d) => d.data.status === 'Live');
       const todays = fx.filter((d) => d.data.startDate === today && d.data.status !== 'Live');
-      const next = fx.filter((d) => d.data.startDate > today && d.data.status === 'Upcoming').slice(0, 6);
-      const prods = App.list('production').filter((d) => d.data.date >= today).sort((a, b) => String(a.data.date).localeCompare(String(b.data.date))).slice(0, 6);
+      const later = fx.filter((d) => d.data.startDate > today && d.data.status === 'Upcoming'), next = later.slice(0, 3);
+      const allProds = App.list('production').filter((d) => d.data.date >= today).sort((a, b) => String(a.data.date).localeCompare(String(b.data.date))), prods = allProds.slice(0, 3);
+      const more = (href) => h('a', { class: 'more-link', href }, 'MORE ', h('span', { class: 'tri' }, '▶'));
       const first = !App.list('club').length && !App.list('production').length && !fx.length;
       el.replaceChildren(
         h('div', { class: 'hero' }, org.image && App.img(org.image) ? h('img', { src: App.img(org.image), alt: '' }) : null,
@@ -55,13 +95,14 @@
           h('li', {}, 'Score a match, then take graphics from ', h('a', { href: '/live/control.html' }, 'Graphics control'), '.'))) : '',
         h('div', { class: 'two' },
           h('div', { class: 'card' }, h('h2', {}, 'Live & today'),
-            live.length + todays.length ? [...live, ...todays].map((d) => fixtureRow(d)) : h('div', { class: 'empty' }, 'No matches today.')),
+            live.length + todays.length ? [...live, ...todays].map((d) => matchBanner(d, { actions: true })) : h('div', { class: 'empty' }, 'No matches today.')),
           h('div', { class: 'card' }, h('h2', {}, 'Coming up'),
-            next.length ? next.map((d) => fixtureRow(d, { showDate: true })) : h('div', { class: 'empty' }, 'Nothing scheduled. ', App.canEdit('fixture') ? h('a', { href: '#/edit/fixture/new' }, 'Add a fixture') : null))),
+            next.length ? [...next.map((d) => matchBanner(d)), h('div', { class: 'more-row' }, more('#/fixtures', later.length > next.length ? later.length - next.length : 0))] : h('div', { class: 'empty' }, 'Nothing scheduled. ', App.canEdit('fixture') ? h('a', { href: '#/edit/fixture/new' }, 'Add a fixture') : null))),
         h('div', { class: 'card', style: { marginTop: '16px' } }, h('div', { class: 'spread' }, h('h2', {}, 'Upcoming productions'), App.canEdit('production') ? h('a', { class: 'btn sm', href: '#/edit/production/new' }, '+ New production') : null),
           prods.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {}, prods.map((d) => h('tr', { class: 'click', onclick: () => { location.hash = '#/edit/production/' + d.id; } },
             h('td', { class: 'nowrap' }, UI.fmtDate(d.data.date)), h('td', {}, h('b', {}, d.data.name)), h('td', {}, d.data.type || ''), h('td', {}, App.title('venue', d.data.venue)), h('td', { class: 'r dim' }, `${(d.data.crew || []).length} crew`))))))
-            : h('div', { class: 'empty' }, 'No productions planned.')));
+            : h('div', { class: 'empty' }, 'No productions planned.'),
+          prods.length ? h('div', { class: 'more-row' }, more('#/list/production', allProds.length - prods.length)) : null));
     };
     paint();
     return { el, keepScroll: true, onMessage: UI.debounce((m) => { if (m.type === 'doc') paint(); }, 150) };
