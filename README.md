@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.1
+
+- vMix / data API: pictures (logos, photos) now point to the website server (the address the production PC is linked to) instead of the PC, so they load wherever the data is read. `?images=local` gives the PC's address as before; `?images=file` still gives the file on the PC.
+
+### 1.17.0
+
+- Studio: Fixtures & Results, a production's matches and the crew's match lists show each match as a banner, like the dashboard (side by side where there is room; Score, Results, Put on air and Rundown under each).
+- A tidier website: a shorter menu (Home, Browse, Matches, Teams, Channels, Following, Book services; Videos are under Browse, Software in the footer, Subscriptions in the account menu and the list of your channels), a short search box, Browse's drop-downs behind a Filters button, only Watch or Match stats under a match card, team cards without the company name, and fewer help sentences.
+
 ### 1.16.1
 
 - Team, club and competition cards are lower again (56px).
@@ -192,7 +201,7 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
   - `/live/api/vmix/rows/<graphic id>` – its numbered lines as rows (batting and bowling cards, line-ups, partnerships, fall of wickets, standings, fixtures, start lists, results …), the graphic's own list first, `?rows=<prefix>` for another (e.g. `stat`)
   - `/live/api/vmix/onair/lt` (`/fs`, `/bug`, `/wipe`) – the graphic of that kind on air now with its data (one title in vMix for every lower third); `/live/api/vmix/onair` lists everything on air
   - `/live/api/vmix/list` (a row per value: key, value, group), `/live/api/vmix/graphics` (every graphic with its addresses) and `/live/api/vmix` (these addresses)
-  - Pictures (logos, photos) come as full web addresses; `?images=file` gives the file on this PC when vMix runs on it. Settings → Connections → **vMix Data Sources** lists the addresses for this PC and for each graphic.
+  - Pictures (logos, photos) come as full web addresses on the website server (the PC's linked website); `?images=local` gives this PC's address, `?images=file` the file on this PC when vMix runs on it. Settings → Connections → **vMix Data Sources** lists the addresses for this PC and for each graphic.
 
 ### 1.9.7
 
