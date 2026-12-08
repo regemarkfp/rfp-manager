@@ -103,6 +103,11 @@
       if (w === -1) { A.D++; B.D++; A.Pts += r.draw; B.Pts += r.draw; }
       else { const [W, Lo] = w === 0 ? [A, B] : [B, A]; W.W++; Lo.L++; W.Pts += r.win; Lo.Pts += r.loss; }
     }
+    // every team with a match in the competition (and its own team list) is in the log from the start, on nothing;
+    // only completed matches count (1.17.8)
+    for (const f of fixtures) { if (f.status === 'Cancelled') continue; for (const id of [f.team1, f.team2]) if (id) row(id); }
+    for (const id of r.teams || []) if (id) row(id);
+    if (typeof r.name === 'function') for (const x of Object.values(rows)) if (!x.name) { try { x.name = r.name(x.id) || ''; } catch (e) { x.name = ''; } }
     return Object.values(rows).map((x) => Object.assign(x, { PD: x.PF - x.PA })).sort((x, y) => (y.Pts - x.Pts) || (y.PD - x.PD) || (y.PF - x.PF) || String(x.name).localeCompare(String(y.name)));
   }
 
