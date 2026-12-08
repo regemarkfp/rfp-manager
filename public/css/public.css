@@ -503,11 +503,11 @@ h2 { color: var(--accent); }
 .fxc-names i.sc { font-size: max(13px, 4cqw); white-space: nowrap; }
 .fxc-sport { bottom: 2.5%; left: 21%; right: 21%; text-align: center; color: var(--accent); font-weight: 700; font-size: max(14px, min(8.6cqw, calc(56cqw / (var(--n, 6) * .64)))); line-height: 1; letter-spacing: .01em; white-space: nowrap; overflow: hidden; }
 /* the logos and the competition's logo move between the closed and the open places */
-.fxc-logo, .fxc-comp { position: absolute; object-fit: contain; transition: left var(--t) var(--ease), top var(--t) var(--ease), width var(--t) var(--ease), height var(--t) var(--ease), object-position var(--t) var(--ease); filter: drop-shadow(0 2px 6px rgba(0,0,0,.25)); }
+.fxc-logo, .fxc-comp { position: absolute; object-fit: contain; transition: left var(--t) var(--ease), top var(--t) var(--ease), width var(--t) var(--ease), height var(--t) var(--ease), object-position var(--t) var(--ease), opacity var(--t) var(--ease); filter: drop-shadow(0 2px 6px rgba(0,0,0,.25)); }
 .fxc-logo.a { left: 6%; top: 20%; width: 30%; height: 52%; object-position: center; }
 .fxc-logo.b { left: 63%; top: 22%; width: 32%; height: 52%; object-position: center; }
 .fxc-logo.ph { display: grid; place-items: center; font-weight: 700; font-size: max(14px, 7cqw); color: rgba(255,255,255,.85); filter: none; }
-.fxc-comp { left: 43%; top: 30%; width: 14%; height: 38%; object-position: center; }
+.fxc-comp { left: 43%; top: 30%; width: 14%; height: 38%; object-position: center; opacity: 1; }
 .fxc-comp.vs { display: grid; place-items: center; font-weight: 700; font-size: max(13px, 4cqw); color: #fff; text-shadow: 0 2px 8px rgba(0,0,0,.5); filter: none; }
 .fxc-tag { position: absolute; left: 50%; bottom: 5%; transform: translateX(-50%) skewX(-12deg); background: rgba(10,10,10,.82); color: #fff; font-weight: 700; font-size: max(10px, 1.8cqw); letter-spacing: .08em; padding: .5% 2.2%; white-space: nowrap; transition: opacity .2s; }
 .fxc-tag.live { background: var(--live, #e53935); }
@@ -519,7 +519,7 @@ h2 { color: var(--accent); }
 .fxc:is(:hover, :focus-visible, .open) .fxc-mid .fxc-when { opacity: .8; }
 .fxc:is(:hover, :focus-visible, .open) .fxc-logo.a { left: 1%; top: 1.5%; width: 17%; height: 17%; object-position: left top; }
 .fxc:is(:hover, :focus-visible, .open) .fxc-logo.b { left: 82%; top: 80%; width: 17%; height: 18%; object-position: right bottom; }
-.fxc:is(:hover, :focus-visible, .open) .fxc-comp { left: 6%; top: 71%; width: 13%; height: 26%; object-position: center bottom; }
+.fxc:is(:hover, :focus-visible, .open) .fxc-comp { left: 15%; top: -5%; width: 70%; height: 110%; opacity: 0; }
 .fxc:is(:hover, :focus-visible, .open) .fxc-tag, .fxc:is(:hover, :focus-visible, .open) .fxc-comp.vs { opacity: 0; }
 .fxc-comp.vs { transition: opacity .2s; }
 .fxc:focus-visible .fxc-art { box-shadow: inset 0 0 0 3px var(--accent); }
@@ -531,4 +531,11 @@ h2 { color: var(--accent); }
 .fxc-mid.has-desc .fxc-names { top: 29%; }
 .fxc-desc { top: 57%; left: 20%; right: 20%; text-align: center; color: var(--mt); font-size: max(10px, 1.75cqw); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .fxc:is(:hover, :focus-visible, .open) .fxc-mid .fxc-desc { opacity: .85; }
+/* 1.14.1: the competition's logo grows into a faded watermark across the open panel (not to one team's side), and the
+   age group as a tag */
+.fxc-mid > .fxc-cwm { left: 14%; top: -4%; width: 72%; height: 108%; object-fit: contain; transform: scale(.4); pointer-events: none; filter: grayscale(.25); transition: opacity var(--t) var(--ease), transform var(--t) var(--ease); }
+.fxc:is(:hover, :focus-visible, .open) .fxc-mid > .fxc-cwm { opacity: .13; transform: none; transition-delay: 0s; }
+.fxc-age { top: 20%; left: 50%; transform: translate(-50%, 6px) skewX(-12deg) !important; background: var(--accent); color: #0b0b0b; font-weight: 700; font-size: max(9.5px, 1.6cqw); letter-spacing: .1em; padding: .35% 1.8%; white-space: nowrap; }
+.fxc:is(:hover, :focus-visible, .open) .fxc-mid > .fxc-age { transform: translate(-50%, 0) skewX(-12deg) !important; }
+.fxc-mid.has-desc .fxc-age { top: 18.5%; }
 @media (prefers-reduced-motion: reduce) { .fxc-art { --t: 0s; } .fxc-mid > * { transition: none; } }
