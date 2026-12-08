@@ -255,7 +255,7 @@
           h('li', {}, 'In vMix open the Data Source Manager, add a JSON source and paste an address from below; interval 1 second.'),
           h('li', {}, 'In the GT Title Designer (or Title → Data Source), bind each text or image field to a column.'),
           h('li', {}, 'On this PC no key is needed. From another machine add ', h('code', {}, k), ' (or &key=… after other options).'),
-          h('li', {}, 'Pictures come as web addresses; add ?images=file when vMix runs on this PC and should read the files.')),
+          h('li', {}, 'Pictures come as web addresses on the website server (they work from anywhere); add ?images=local for this PC\'s address, or ?images=file when vMix runs on this PC and should read the files.')),
         h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {},
           line('/values', 'every live value in one row (scores, teams, clocks, devices, timeline, custom variables …); ?keys=score,overs for just those columns'),
           line('/teams', 'team A and team B, one row each: name, short, logo, colours'),

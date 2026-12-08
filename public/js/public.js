@@ -90,8 +90,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     };
     card.addEventListener('click', open);
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    card.append(art, el('div', { class: 'fxc-foot' }, el('span', {}, [m.venue, m.company].filter(Boolean).join(' · ')),
-      m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href }, m.watch.live ? '● Watch live' : '▶ Watch') : live || m.score ? el('span', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null));
+    // under the card only what can be done: watch, or the stats (1.17.0)
+    const act = m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href }, m.watch.live ? '● Watch live' : '▶ Watch') : live || m.score ? el('span', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null;
+    card.append(art, act ? el('div', { class: 'fxc-foot' }, el('span', {}), act) : null);
     return card;
   }
   // ---- following teams and clubs: match updates in the app, the browser and the inbox
@@ -178,7 +179,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // Teams, clubs and competitions in the match cards' look (1.15.0): the side on its colours with a big faded logo and the
   // logo itself, slanted against a dark panel with the name in the accent colour and the age group as a tag.
   const baseName = (t) => { const n = String(t.long || t.name || ''), ag = String(t.ageGroup || ''); return ag && n.toLowerCase().endsWith(' ' + ag.toLowerCase()) ? n.slice(0, -ag.length - 1) : n; };
-  const kindLine = (t) => (t.kind === 'competition' ? ['Competition', t.company] : t.kind === 'club' ? ['Club', t.company] : [t.clubName && t.clubName !== baseName(t) ? t.clubName : '', t.company]).filter(Boolean).join(' · ');
+  const kindLine = (t) => (t.kind === 'competition' ? ['Competition'] : t.kind === 'club' ? ['Club'] : [t.clubName && t.clubName !== baseName(t) ? t.clubName : 'Team']).filter(Boolean).join(' · ');
   // the age group and the sport as tags (1.15.2)
   const tagsOf = (t) => [t.ageGroup ? el('span', { class: 'fxc-age' }, String(t.ageGroup).toUpperCase()) : null, t.sport ? el('span', { class: 'fxc-age sport' }, String(t.sport).toUpperCase()) : null].filter(Boolean);
   const looks = (t) => `--c:${safeCol(t.color, '#3a3a3a')};--c2:${safeCol(t.color2, '#262626')}`;
@@ -214,7 +215,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       el('div', { class: 'thero-body' },
         el('div', { class: 'thero-kind' }, t.kind === 'competition' ? 'COMPETITION' : t.kind === 'club' ? 'CLUB' : 'TEAM', tagsOf(t)),
         el('h1', {}, baseName(t).toUpperCase()),
-        el('div', { class: 'thero-sub' }, [kindLine(t).replace(/^(Competition|Club) · /, ''), `${t.followers} follower${t.followers === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
+        el('div', { class: 'thero-sub' }, [t.kind === 'team' && t.clubName && t.clubName !== baseName(t) ? t.clubName : '', t.company, t.followers ? `${t.followers} follower${t.followers === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · '),
           t.kind === 'team' && t.club ? [' · ', el('a', { href: '/team/' + encodeURIComponent(t.club), 'data-nav': '' }, 'Club page')] : null),
         el('div', { class: 'thero-act' }, followBtn(t.id))));
   }
@@ -223,8 +224,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     get('/api/public/teams').then((c) => {
       const q = query, f = (list) => list.filter((t) => match(q, t.name, t.clubName, t.sport, t.company));
       const clubs = f(c.clubs), teams = f(c.teams), comps = f(c.competitions || []);
-      box.replaceChildren(el('p', { class: 'sub', style: { margin: '0 0 8px' } }, 'Follow a club (all its teams) or one team to get its line-ups, kick-off, scores, half time and full time on your phone.'),
-        section('Competitions', comps.length ? el('div', { class: 'tgrid' }, comps.map(teamCard)) : null, comps.length),
+      box.replaceChildren(section('Competitions', comps.length ? el('div', { class: 'tgrid' }, comps.map(teamCard)) : null, comps.length),
         section('Clubs', clubs.length ? el('div', { class: 'tgrid' }, clubs.map(teamCard)) : null, clubs.length),
         section('Teams', teams.length ? el('div', { class: 'tgrid' }, teams.map(teamCard)) : null, teams.length),
         !clubs.length && !teams.length ? el('div', { class: 'empty' }, q ? 'No team matches your search.' : 'No teams to follow yet.') : null);
@@ -345,7 +345,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   function softwarePage() {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     get('/api/public/software').then((r) => box.replaceChildren(r.list.length ? el('div', { class: 'tgrid' }, r.list.map(appCard)) : el('div', { class: 'empty' }, 'No apps yet.'))).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
-    return [el('h2', { class: 'sec' }, 'Software'), el('p', { class: 'sub', style: { margin: '-4px 0 12px' } }, 'Our own broadcast and production tools.'), box];
+    return [el('h2', { class: 'sec' }, 'Software'), box];
   }
   function appPage(slug) {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
@@ -895,6 +895,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     }
     return out;
   }
+  let filtersOpen = false;
   function filterBar(f, go, r) {
     const counts = r ? r.counts : null, facets = r ? r.facets : { channels: (D.channels || []).map((c) => ({ value: c.id, name: c.name })), categories: [], sports: [] };
     const total = counts ? Object.values(counts).reduce((a, b) => a + b, 0) : null;
@@ -907,7 +908,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         const c = counts ? (k ? counts[k] || 0 : total) : null;
         return counts && k && !c && f.kind !== k ? null : el('button', { class: 'chip noslant' + (f.kind === k ? ' on' : ''), onclick: () => go({ kind: k }) }, label, c !== null ? el('span', { class: 'n' }, c) : null);
       })),
-      el('div', { class: 'filters' },
+      // the drop-downs only when asked for (1.17.0)
+      any || filtersOpen ? null : el('button', { class: 'chip noslant', style: { justifySelf: 'start' }, onclick: (e) => { filtersOpen = true; e.target.replaceWith(); go({}); } }, 'Filters ▾'),
+      el('div', { class: 'filters', style: any || filtersOpen || f.q ? null : { display: 'none' } },
         pick('channel', 'Any channel', facets.channels.map((c) => [c.value, c.name + n(c)])),
         pick('category', 'Any category', facets.categories.map((c) => [c.value, c.value + n(c)])),
         pick('sport', 'Any sport', facets.sports.map((c) => [c.value, c.value + n(c)])),
@@ -1417,7 +1420,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       el('input', { class: 'hp', name: 'website', tabindex: '-1', autocomplete: 'off', oninput: (e) => { f.website = e.target.value; } }),
       err, el('div', { class: 'wide' }, btn, el('p', { class: 'sub', style: { marginTop: '10px' } }, 'Nothing to pay now: we reply with a quote, usually within a day.')));
     paintExtra();
-    box.append(el('h1', {}, 'Book services'), F.intro ? el('p', { class: 'sub' }, F.intro) : null, el('p', { class: 'sub small' }, 'Fields with * are needed. Fill in what you know; we can sort out the rest together.'), form);
+    box.append(el('h1', {}, 'Book services'), F.intro ? el('p', { class: 'sub' }, F.intro) : null, form);
     return box;
   }
   // the section rules, as in shared/bookingform.js (the website sends the form already cleaned)
@@ -1510,7 +1513,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const ico = (g) => el('span', { class: 'nav-ico' }, window.RFPIcons ? window.RFPIcons.svg(I[g] || 'chevron', 22) : g);
     const link = (href, label, icon) => el('a', { href, 'data-nav': '', class: p === href ? 'on' : '' }, ico(icon), label);
     const subs = D && D.me ? D.channels.filter((c) => (D.me.subscriptions || []).includes(c.id)) : [];
-    $('side').replaceChildren(link('/', 'Home', '⌂'), link('/browse', 'Browse', '▦'), link('/book', 'Book services', '✉'), link('/matches', 'Matches', '◎'), link('/teams', 'Teams', '⚑'), link('/software', 'Software', '⬇'), D && D.me ? link('/following', 'Following' + ((D.me.follows || []).length ? ` (${D.me.follows.length})` : ''), '♥') : null, link('/videos', 'Videos', '▶'), link('/subscriptions', 'Subscriptions', '★'), link('/channels', 'Channels', '◉'),
+    $('side').replaceChildren(// a short menu (1.17.0): videos are under Browse, Software and Subscriptions in the footer and the account menu
+      link('/', 'Home', '⌂'), link('/browse', 'Browse', '▦'), link('/matches', 'Matches', '◎'), link('/teams', 'Teams', '⚑'), link('/channels', 'Channels', '◉'), D && D.me ? link('/following', 'Following', '♥') : null, link('/book', 'Book services', '✉'),
       subs.length ? [el('hr'), el('h4', {}, 'Subscriptions'), subs.map((c) => el('a', { href: '/c/' + c.slug, 'data-nav': '', class: p === '/c/' + c.slug ? 'on' : '' }, c.logo ? el('img', { class: 'chip-logo', src: img(c.logo), alt: '' }) : el('span', { class: 'chip-logo' }), c.name))] : null,
       D && D.me && D.me.teams ? [el('hr'), el('a', { href: '/app', class: 'studio-link' }, ico('⚙'), 'Studio (your production team)')] : null,
       D && !D.me ? [el('hr'), el('a', { href: '#', class: 'studio-link', onclick: (e) => { e.preventDefault(); signIn('Production team members: sign in to open your Studio.', { studio: true }); } }, ico('⚙'), 'Production teams: sign in')] : null);
@@ -1562,7 +1566,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const year = new Date().getFullYear();
     const line = el('span', {}, `© ${year} ${D.site || ''}. All rights reserved.`);
     legalInfo().then((L) => { line.textContent = `© ${L.year} ${L.company}. All rights reserved.`; }).catch(() => {});
-    return el('footer', { class: 'site-foot' }, line, el('nav', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
+    return el('footer', { class: 'site-foot' }, line, el('nav', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/software', 'data-nav': '' }, 'Software'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
   }
   async function render() {
     stopMedia();

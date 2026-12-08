@@ -54,7 +54,7 @@
     return h('div', { class: 'mb' },
       h('a', { class: 'mb-row', href: '#/edit/fixture/' + d.id, title: App.fixtureName(f) },
         side(f.team1, 'a'),
-        h('div', { class: 'mb-mid' }, score ? h('b', { class: 'mb-score' }, score) : compLogo ? h('img', { src: compLogo, alt: comp.name || '' }) : h('b', { class: 'mb-vs' }, 'VS'), statusPill(f)),
+        h('div', { class: 'mb-mid' }, score ? h('b', { class: 'mb-score' }, score) : compLogo ? h('img', { src: compLogo, alt: comp.name || '' }) : h('b', { class: 'mb-vs' }, 'VS'), f.status === 'Live' && r && r.period ? h('span', { class: 'mb-period' }, r.period) : null, statusPill(f)),
         side(f.team2, 'b')),
       h('div', { class: 'mb-foot' }, h('b', { class: 'mb-when' }, when),
         h('span', { class: 'mb-where' }, [App.title('competition', f.competition), App.title('venue', f.venue)].filter(Boolean).join(' · ')),
@@ -413,7 +413,7 @@
         const clash = (p.crew || []).filter((r) => r.crewMember).map((r) => r.crewMember).filter((id, i, a) => a.indexOf(id) !== i).map((id) => App.title('crewMember', id));
         const fx = (p.fixtures || []).map((r) => App.docs.get(r.fixture)).filter(Boolean);
         box.replaceChildren(...[
-          fx.length ? h('div', { class: 'card' }, h('h2', {}, 'Matches in this production'), fx.map((d) => App.fixtureRow(d))) : null,
+          fx.length ? h('div', { class: 'card' }, h('h2', {}, 'Matches in this production'), h('div', { class: 'mb-grid' }, fx.map((d) => matchBanner(d, { actions: true })))) : null,
           h('div', { class: 'card' }, h('div', { class: 'spread' }, h('h2', {}, 'Costing'), h('div', { class: 'row no-print' }, h('a', { class: 'btn sm', href: '#/rundown/production/' + doc.id }, `Rundown (${(p.rundown || []).length})`), h('a', { class: 'btn sm', href: '#/callsheet/' + doc.id }, 'Call sheet'), App.canEdit('production') ? h('button', { class: 'sm', title: 'A folder on the NAS for this production: invite crew and clients to upload and download footage', onclick: (e) => { e.preventDefault(); App.openShare(doc.id); } }, 'Shared folder') : null, h('a', { class: 'btn sm', href: '#/report/' + doc.id, title: 'Post-production report and music cue sheets' }, 'Report & cue sheet'), App.canEdit('production') ? h('a', { class: 'btn sm' + (p.status === 'Completed' ? '' : ' primary'), href: '#/complete/' + doc.id, title: 'Rate the production, list its issues and see its report' }, p.status === 'Completed' ? 'Edit report' : 'Complete production') : null, App.canEdit('production') ? h('button', { class: 'sm', onclick: (e) => { e.preventDefault(); App.sendCallsheet(doc.id); } }, 'Send call sheet') : null)),
             warn.concat(clash.length ? ['Booked twice: ' + [...new Set(clash)].join(', ')] : []).map((w) => h('div', { class: 'pill warn', style: { marginBottom: '8px', marginRight: '6px' } }, w)),
             c.lines.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' },
@@ -618,11 +618,11 @@
       const list = groups[fxTab].sort((a, b) => String(a.data.startDate + a.data.startTime).localeCompare(String(b.data.startDate + b.data.startTime)) * (desc ? -1 : 1));
       shown = list;
       const days = [...new Set(list.map((d) => d.data.startDate || ''))];
-      const row = (d) => (fxSelect ? h('div', { class: 'fx-pick' + (picked.has(d.id) ? ' picked' : '') }, h('input', { type: 'checkbox', checked: picked.has(d.id), 'aria-label': 'Select', onchange: (ev) => { if (ev.target.checked) picked.add(d.id); else picked.delete(d.id); ev.target.parentNode.classList.toggle('picked', ev.target.checked); bar.paint(); } }), fixtureRow(d)) : fixtureRow(d));
+      const row = (d) => (fxSelect ? h('div', { class: 'fx-pick' + (picked.has(d.id) ? ' picked' : '') }, h('input', { type: 'checkbox', checked: picked.has(d.id), 'aria-label': 'Select', onchange: (ev) => { if (ev.target.checked) picked.add(d.id); else picked.delete(d.id); ev.target.parentNode.classList.toggle('picked', ev.target.checked); bar.paint(); } }), matchBanner(d)) : matchBanner(d, { actions: true }));
       const dayHead = (day) => { const ids = list.filter((d) => (d.data.startDate || '') === day).map((d) => d.id);
         return h('div', { class: 'day' }, fxSelect ? h('input', { type: 'checkbox', title: 'Select the whole day', checked: ids.every((id) => picked.has(id)), onchange: (ev) => { for (const id of ids) { if (ev.target.checked) picked.add(id); else picked.delete(id); } paint(); }, style: { marginRight: '8px' } }) : null,
           day ? UI.fmtDate(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : 'No date'); };
-      body.replaceChildren(list.length ? h('div', { class: 'card' }, days.map((day) => [dayHead(day), list.filter((d) => (d.data.startDate || '') === day).map(row)]))
+      body.replaceChildren(list.length ? h('div', { class: 'card' }, days.map((day) => [dayHead(day), h('div', { class: 'mb-grid' }, list.filter((d) => (d.data.startDate || '') === day).map(row))]))
         : h('div', { class: 'card empty' }, all.length < every.length ? 'Nothing matches the search and filters.' : fxTab === 'Results' ? 'Completed matches show up here.' : fxTab === 'Live' ? 'Nothing is live right now.' : 'No fixtures yet.'));
       bar.paint();
     };
