@@ -618,3 +618,30 @@ table.log .pts { color: var(--accent); }
 .fxc-ctag .sp-ico { width: max(13px, 2.3cqw); height: max(13px, 2.3cqw); flex: none; display: inline-grid; place-items: center; color: var(--accent); object-fit: contain; }
 .fxc-ctag .sp-ico svg { width: 100%; height: 100%; }
 .fxc:is(:hover, :focus-visible, .open) .fxc-ctag { opacity: 0; }
+
+/* ---- 1.18.0: the match centre: the picture (or the match banner) kept in view, fans and comments beside it, stats below */
+.mc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); grid-template-areas: "top fans" "top side" "stats stats"; grid-template-rows: auto 1fr auto; column-gap: 22px; align-items: start; }
+.mc.no-top { grid-template-areas: "fans side" "stats stats"; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); grid-template-rows: auto auto; }
+.mc-top { grid-area: top; position: sticky; top: 66px; z-index: 2; align-self: start; }
+.mc-fans { grid-area: fans; min-width: 0; } .mc-fans .sec:first-child { margin-top: 0; }
+.mc-side { grid-area: side; min-width: 0; }
+.mc-stats { grid-area: stats; min-width: 0; }
+.mc-player { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+.mc-player iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.mc-banner .fxc.mhero { cursor: default; }
+.mc-comments { display: flex; flex-direction: column; }
+.mc-clist { max-height: 46vh; min-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+.mc-c { display: flex; gap: 10px; align-items: flex-start; } .mc-c .grow { flex: 1; min-width: 0; overflow-wrap: anywhere; } .mc-c .avatar.sm { width: 30px; height: 30px; font-size: 13px; flex: none; }
+.mc-c .icon.x { padding: 2px 6px; font-size: 12px; color: var(--dim); }
+.mc-cform { display: flex; gap: 8px; margin-top: 8px; } .mc-cform input { flex: 1; min-width: 0; }
+@media (max-width: 980px) {
+  .mc, .mc.no-top { grid-template-columns: minmax(0, 1fr); grid-template-areas: "top" "fans" "stats" "side"; grid-template-rows: none; }
+  .mc-top { top: 58px; }
+  .mc-clist { max-height: 60vh; }
+}
+/* teams without a logo (and TBC): the sport's icon */
+.fxc-logo.ph.sp, .tmc-logo.ph.sp, .thero-logo.ph.sp { display: grid; place-items: center; color: rgba(255,255,255,.88); }
+.fxc-logo.ph.sp svg { width: 46%; height: 46%; } .tmc-logo.ph.sp svg { width: 62%; height: 62%; } .thero-logo.ph.sp svg { width: 55%; height: 55%; }
+img.fxc-logo.ph.sp, img.tmc-logo.ph.sp, img.thero-logo.ph.sp { object-fit: contain; padding: 6%; }
+.mc-top, .mc-banner, .mc-banner .fxc.mhero { width: 100%; min-width: 0; }
+.mc:not(.no-top) .mc-stats .ms .board { display: none; }   /* the banner above shows the score */
