@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.14.2
+
+- Match cards: each team has its own age group tag above its name (a team without one uses the competition's), so a U19 side against a senior side shows both.
+
+### 1.14.1
+
+- Match cards: when a card opens, the competition's logo grows into a faded watermark across the middle (instead of moving to one team's corner), and the age group shows as a tag (per team since 1.14.2).
+
 ### 1.14.0
 
 - Match cards: clicking a match that has a stream opens its watch page – the live picture and chat with the match's stats under it, or, once it is over, the match's own part of the recording (it starts where the match was marked as starting, also when one stream carries several matches). A match without a stream opens the match centre as before.
