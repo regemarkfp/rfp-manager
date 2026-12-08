@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.8
+
+- Logs (competition page in the Studio and on the website, the Log graphic, the vMix / data standings): every team with a match in the competition, and every team on the competition's Teams list, is in the log from the start on nothing; points and results only count when a match is completed.
+
 ### 1.17.7
 
 - vMix / data API read through the website: the list of addresses (and a tournament's match / standings / live links) now point back through the website with the PC's id, instead of the PC's own 127.0.0.1 address.
