@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.7
+
+- vMix / data API read through the website: the list of addresses (and a tournament's match / standings / live links) now point back through the website with the PC's id, instead of the PC's own 127.0.0.1 address.
+- Website match lists are sorted by date: fixtures soonest first, results latest first.
+- Match cards show the competition at the top (like the date) with a sport icon: a simple built-in one, or your own per sport under Settings → Production team → Sport icons on the website.
+- Soft shadows behind logos on match cards, team / club / competition cards and banners, and the Studio's match banners.
+
 ### 1.17.6
 
 - Search and filters on the website's list pages: Matches (live / fixtures / results, sport, competition, age group), a team's, club's or competition's matches, Teams & clubs (kind, sport, age group), Channels (category) and Videos (channel). Filters only show when there is something to choose; the page stops refreshing itself while you type.
