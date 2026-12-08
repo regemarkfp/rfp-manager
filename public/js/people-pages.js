@@ -13,7 +13,7 @@
   const fixturesOf = (squadIds) => App.list('fixture').filter((d) => squadIds.has(d.data.team1) || squadIds.has(d.data.team2));
 
   function matchList(list, empty, extra) {
-    return list.length ? list.map((d) => h('div', {}, App.fixtureRow(d, { showDate: true }), extra ? extra(d) : null)) : h('div', { class: 'empty' }, empty);
+    return list.length ? list.map((d) => h('div', {}, App.matchBanner(d, { actions: true }), extra ? extra(d) : null)) : h('div', { class: 'empty' }, empty);
   }
 
   // ---- a coach's home ----------------------------------------------------------------------
