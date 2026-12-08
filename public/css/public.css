@@ -602,3 +602,8 @@ table.log td.tm img, table.log td.tm i { width: 22px; height: 22px; object-fit: 
 table.log th { color: var(--accent); font-family: Barlow, sans-serif; font-weight: 700; letter-spacing: .06em; font-size: 12.5px; }
 table.log .pts { color: var(--accent); }
 @media (prefers-reduced-motion: reduce) { .tmc { --t: 0s; } .fxc-art { --t: 0s; } .fxc-mid > * { transition: none; } .thero *, .thero-side, .thero-strip { animation: none !important; } .tmc * { transition: none !important; } }
+
+/* 1.17.6: search and filters on list pages */
+.pfilter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 18px; }
+.pfilter input[type=search] { flex: 1 1 260px; max-width: 420px; }
+.pfilter .fsel.on { color: var(--accent); }
