@@ -59,6 +59,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const live = m.status === 'Live', done = m.status === 'Completed';
     const A = m.teams[0] || { name: 'Home' }, B = m.teams[1] || { name: 'Away' }, comp = m.competition || {};
     const name = (t) => String(t.long || t.name || '').toUpperCase();
+    // each team's name with its own age group as a tag above it (1.14.2)
+    const team = (t, k) => el('div', { class: 'fxc-team ' + k }, t.ageGroup ? el('span', { class: 'fxc-age' }, String(t.ageGroup).toUpperCase()) : null, el('b', { class: longName(t) ? 'long' : '' }, name(t)));
     const longName = (t) => name(t).length > 16 || name(t).split(/\s+/).some((w) => w.length > 10);
     const when = done ? 'FULL TIME' : day(m.date, m.time).toUpperCase();
     const side = (t, k) => el('div', { class: 'fxc-side ' + k }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null);
@@ -68,10 +70,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       side(A, 'a'), side(B, 'b'),
       el('div', { class: 'fxc-mid' + (m.description ? ' has-desc' : '') },
         comp.logo ? el('img', { class: 'fxc-cwm', src: img(comp.logo), alt: '' }) : null,
-        m.ageGroup ? el('span', { class: 'fxc-age' }, String(m.ageGroup).toUpperCase()) : null,
         el('div', { class: 'fxc-title' }, String(comp.title || comp.name || m.sport || 'Match').toUpperCase()),
         el('div', { class: 'fxc-when' }, [live ? '● LIVE' + (m.period ? ' · ' + m.period.toUpperCase() : '') : when, m.venue ? m.venue.toUpperCase() : ''].filter(Boolean).join('  ·  ')),
-        el('div', { class: 'fxc-names' }, el('b', { class: 'a' + (longName(A) ? ' long' : '') }, name(A)), el('i', { class: m.score ? 'sc' : '' }, m.score || 'v'), el('b', { class: 'b' + (longName(B) ? ' long' : '') }, name(B))),
+        el('div', { class: 'fxc-names' }, team(A, 'a'), el('i', { class: m.score ? 'sc' : '' }, m.score || 'v'), team(B, 'b')),
         m.description ? el('div', { class: 'fxc-desc' }, m.description) : null,
         el('div', { class: 'fxc-sport', style: `--n:${Math.max(6, String(m.sport || '').length)}` }, String(m.sport || '').toUpperCase())),
       logo(A, 'a'), logo(B, 'b'),
