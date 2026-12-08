@@ -518,3 +518,42 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .modal h2, .modal-box h2 { font-size: 22px; }
 @media (max-width: 700px) { h1, .page-head h1 { font-size: 24px; } h2, .card h2 { font-size: 19px; } }
 @media print { h1, h2, h3, .page-head h1, .form h4.fgroup { color: #000 !important; } }
+
+/* ---- 1.12.0: the new dashboard design ---------------------------------------------------------------------------- */
+.brand-name.two { white-space: normal; font-family: Saira, Barlow, sans-serif; font-weight: 700; font-size: 15px; line-height: 1.05; letter-spacing: .01em; }
+.nav-group { color: var(--accent); font-size: 11.5px; letter-spacing: .12em; padding: 14px 10px 6px; font-weight: 500; }
+.nav-group:hover { filter: brightness(1.2); }
+/* a match as a banner: each team on its colours with its logo, the competition (or the score) between them */
+.mb { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+.mb:last-of-type { border-bottom: 0; }
+.mb-row { display: grid; grid-template-columns: 1fr 74px 1fr; align-items: stretch; height: 66px; color: inherit; }
+.mb-row:hover { text-decoration: none; filter: brightness(1.08); }
+.mb-team { position: relative; overflow: hidden; background: var(--c); color: var(--t); display: flex; align-items: flex-end; padding: 0 22px 5px;
+  clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); }
+.mb-team b { position: relative; font-family: Saira, Barlow, sans-serif; font-weight: 800; font-size: 15px; letter-spacing: .02em; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.mb-team .short { display: none; }
+.mb-team.a { justify-content: flex-end; text-align: right; }
+.mb-team.b { justify-content: flex-start; }
+.mb-team .wm { position: absolute; top: 50%; height: 170%; width: auto; max-width: 70%; object-fit: contain; opacity: .22; transform: translateY(-50%); pointer-events: none; }
+.mb-team.a .wm { left: 4%; } .mb-team.b .wm { right: 4%; }
+.mb-team .lg { position: absolute; top: 6px; height: 34px; width: 54px; object-fit: contain; }
+.mb-team.a .lg { left: 22px; } .mb-team.b .lg { right: 22px; }
+.mb-mid { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; }
+.mb-mid img { max-height: 36px; max-width: 60px; object-fit: contain; }
+.mb-mid .pill { font-size: 10px; padding: 1px 7px; }
+.mb-score { font-family: Saira, Barlow, sans-serif; font-size: 17px; white-space: nowrap; }
+.mb-vs { font-family: Saira, Barlow, sans-serif; color: var(--dim); font-size: 15px; }
+.mb-foot { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; padding: 4px 10px 0; }
+.mb-when, .mb-sport { font-family: Saira, Barlow, sans-serif; font-weight: 800; color: var(--accent); font-size: 16px; white-space: pre; letter-spacing: .02em; }
+.mb-where { color: var(--dim); font-size: 13.5px; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mb-act { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; padding: 8px 10px 0; }
+.more-row { display: flex; justify-content: flex-end; padding-top: 10px; }
+.more-link { font-family: Saira, Barlow, sans-serif; font-weight: 600; font-size: 13px; letter-spacing: .08em; color: var(--accent); }
+.more-link .tri { font-size: 11px; margin-left: 2px; }
+.more-link:hover { text-decoration: none; filter: brightness(1.2); }
+@media (max-width: 700px) {
+  .mb-row { grid-template-columns: 1fr 56px 1fr; height: 56px; }
+  .mb-team { padding: 0 16px 4px; } .mb-team b { font-size: 12.5px; } .mb-team .lg { height: 24px; width: 40px; }
+  .mb-team .full { display: none; } .mb-team .short { display: block; }
+  .mb-foot { grid-template-columns: 1fr auto; } .mb-where { display: none; } .mb-when, .mb-sport { font-size: 14px; }
+}
