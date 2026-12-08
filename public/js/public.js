@@ -66,16 +66,19 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const tag = live ? el('span', { class: 'fxc-tag live' }, '● LIVE' + (m.score ? ' · ' + m.score : '') + (m.period ? ' · ' + m.period : '')) : el('span', { class: 'fxc-tag' }, m.score ? m.score + ' · ' + when : when);
     const art = el('div', { class: 'fxc-art', style: `--a:${safeCol(A.color, '#3a3a3a')};--b:${safeCol(B.color, '#2a2a2a')};--m:${safeCol(comp.color, '#232323')};--mt:${safeCol(comp.text, '#ffffff')}` },
       side(A, 'a'), side(B, 'b'),
-      el('div', { class: 'fxc-mid' },
+      el('div', { class: 'fxc-mid' + (m.description ? ' has-desc' : '') },
         el('div', { class: 'fxc-title' }, String(comp.title || comp.name || m.sport || 'Match').toUpperCase()),
         el('div', { class: 'fxc-when' }, [live ? '● LIVE' + (m.period ? ' · ' + m.period.toUpperCase() : '') : when, m.venue ? m.venue.toUpperCase() : ''].filter(Boolean).join('  ·  ')),
         el('div', { class: 'fxc-names' }, el('b', { class: 'a' + (longName(A) ? ' long' : '') }, name(A)), el('i', { class: m.score ? 'sc' : '' }, m.score || 'v'), el('b', { class: 'b' + (longName(B) ? ' long' : '') }, name(B))),
-        el('div', { class: 'fxc-sport' }, String(m.sport || '').toUpperCase())),
+        m.description ? el('div', { class: 'fxc-desc' }, m.description) : null,
+        el('div', { class: 'fxc-sport', style: `--n:${Math.max(6, String(m.sport || '').length)}` }, String(m.sport || '').toUpperCase())),
       logo(A, 'a'), logo(B, 'b'),
       comp.logo ? el('img', { class: 'fxc-comp', src: img(comp.logo), alt: comp.name || '' }) : el('span', { class: 'fxc-comp vs' }, 'VS'),
       tag);
-    const card = el('div', { class: 'fxc' + (live ? ' is-live' : ''), role: 'link', tabindex: '0', title: `${name(A)} v ${name(B)} – match centre`, 'aria-label': `${A.name} v ${B.name}, ${when}` });
-    const go = () => { history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
+    const card = el('div', { class: 'fxc' + (live ? ' is-live' : ''), role: 'link', tabindex: '0', title: `${name(A)} v ${name(B)} – ${m.watch ? 'watch' : 'match centre'}`, 'aria-label': `${A.name} v ${B.name}, ${when}` });
+    // with a stream (live, coming, or the match's part of the recording): the watch page – the picture, the chat and the
+    // match's stats under it; without one: the match centre
+    const go = () => { if (m.watch && m.watch.href) { location.href = m.watch.href; return; } history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
     const open = (e) => {
       if (e.target.closest('a')) return;
       // no hover on a phone: the first tap opens the card, the second goes to the match centre
