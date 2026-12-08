@@ -33,6 +33,19 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.13.0
+
+- Matches on the website (Matches, the home page, channels, teams and search) are 16:9 cards. Closed, each team's half is on its colour with its logo, the competition's logo sits on the split, and a tag shows the date and time (the score and LIVE while a match is on, FULL TIME after).
+- Hover over a card (or tap it once on a phone) and it opens: the competition's panel slides in on its colour with the competition's name, the date, time and venue, both teams' names (or the score), the sport, and the logos in the corners. Click (or tap again) for the match centre.
+- The colours come from the teams' and the competition's primary colours (text colours too, when set).
+
+### 1.12.0
+
+- New dashboard design. Coming up and Live & today show each match as a banner: both teams on their colours with their logos, the competition's logo (or the score once it starts) and the status between them, and the date and time, competition, venue and sport underneath. Live & today keeps Score, Put on air, Graphics and Rundown under each match.
+- Coming up shows the next three matches and Upcoming productions the next three productions, each with MORE ▶ for the rest.
+- The menu says Production Portal next to the logo, and its section names are in the accent colour with more room between them.
+- On a phone the banners use each team's abbreviation.
+
 ### 1.11.10
 
 - **Rocket League: a player who leaves keeps their stats until the next game starts.** Before, their score, goals, saves … vanished from the stats board, the post-game scoreboard and the game kept in Rocket League stats as soon as they left. Now they stay (marked *LEFT*, greyed in the boost bars, no boost, not in the team's boost average) and only go when the next game starts (a new game id, the score or the clock going back to the start). A player who comes back under a new id keeps one line.
