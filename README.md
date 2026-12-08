@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.17.5
+
+- Studio: match banners on Fixtures & Results and a production's page fill the panel's width (a day with one match uses the whole width; several share it).
+
 ### 1.17.4
 
 - Teams & clubs: at most three cards across (two on a tablet, one on a phone), and the cards are bigger (84px, names on up to two lines).
