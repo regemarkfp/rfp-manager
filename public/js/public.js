@@ -67,6 +67,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const art = el('div', { class: 'fxc-art', style: `--a:${safeCol(A.color, '#3a3a3a')};--b:${safeCol(B.color, '#2a2a2a')};--m:${safeCol(comp.color, '#232323')};--mt:${safeCol(comp.text, '#ffffff')}` },
       side(A, 'a'), side(B, 'b'),
       el('div', { class: 'fxc-mid' + (m.description ? ' has-desc' : '') },
+        comp.logo ? el('img', { class: 'fxc-cwm', src: img(comp.logo), alt: '' }) : null,
+        m.ageGroup ? el('span', { class: 'fxc-age' }, String(m.ageGroup).toUpperCase()) : null,
         el('div', { class: 'fxc-title' }, String(comp.title || comp.name || m.sport || 'Match').toUpperCase()),
         el('div', { class: 'fxc-when' }, [live ? '● LIVE' + (m.period ? ' · ' + m.period.toUpperCase() : '') : when, m.venue ? m.venue.toUpperCase() : ''].filter(Boolean).join('  ·  ')),
         el('div', { class: 'fxc-names' }, el('b', { class: 'a' + (longName(A) ? ' long' : '') }, name(A)), el('i', { class: m.score ? 'sc' : '' }, m.score || 'v'), el('b', { class: 'b' + (longName(B) ? ' long' : '') }, name(B))),
