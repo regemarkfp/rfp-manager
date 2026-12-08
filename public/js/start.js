@@ -1,3 +1,19 @@
+// An open page that still runs last version's code (a browser or Cloudflare kept the old page) loads itself again, once,
+// at an address the caches have not seen (1.17.2)
+function rfpFresh(version) {
+  try {
+    const u = new URL(location.href);
+    if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    const s = [...document.scripts].map((x) => /[?&]v=([^&]+)/.exec(x.getAttribute('src') || '')).find(Boolean);
+    if (!s || !version || s[1] === version) return false;
+    const k = 'rfp-fresh-' + version;
+    if (sessionStorage.getItem(k)) return false;
+    sessionStorage.setItem(k, '1');
+    u.searchParams.set('v', version);
+    location.replace(u.toString());
+    return true;
+  } catch (e) { return false; }
+}
 /* Boot: sign-in screens, first-run setup, then the app. */
 'use strict';
 (() => {
@@ -177,6 +193,7 @@
   async function start() {
     try {
       App.cfg = await api('GET', '/api/config');
+      if (rfpFresh(App.cfg.version)) return;
       if (App.cfg.mode === 'cloud' && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
       document.title = App.cfg.name;
       try { await App.loadMe(); } catch (e) { if (e.status === 401) return login(); throw e; }
