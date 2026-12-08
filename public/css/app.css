@@ -557,3 +557,10 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
   .mb-team .full { display: none; } .mb-team .short { display: block; }
   .mb-foot { grid-template-columns: 1fr auto; } .mb-where { display: none; } .mb-when, .mb-sport { font-size: 14px; }
 }
+
+/* 1.17.0: matches as banners on Fixtures & Results and a production's page, side by side where there is room */
+.mb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr)); column-gap: 26px; }
+.mb-grid .mb { border-bottom: 1px solid var(--line); }
+.mb-period { font-size: 11px; color: var(--dim); white-space: nowrap; }
+.fx-pick { display: flex; align-items: center; gap: 10px; } .fx-pick > .mb { flex: 1; min-width: 0; }
+.fx-pick.picked > .mb { outline: 2px solid var(--accent); outline-offset: 2px; }
