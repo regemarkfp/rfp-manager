@@ -92,10 +92,11 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     if (/rocket|fifa|ea fc|e-?sport|game|lol|league of legends|valorant|cs2|call of duty|dota/.test(s)) return 'esports';
     return 'trophy';
   }
-  const sportIcon = (m) => (m.sportIcon ? el('img', { class: 'sp-ico', src: img(m.sportIcon), alt: m.sport || '' })
-    : (() => { const i = el('span', { class: 'sp-ico', title: m.sport || '' }); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SPORT_SVG[sportKind(m.sport)]}</svg>`; return i; })());
+  const sportGlyph = (sport, icon, cls) => (icon ? el('img', { class: cls, src: img(icon), alt: sport || '' })
+    : (() => { const i = el('span', { class: cls, title: sport || '' }); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SPORT_SVG[sportKind(sport)]}</svg>`; return i; })());
+  const sportIcon = (m) => sportGlyph(m.sport, m.sportIcon, 'sp-ico');
   const safeCol = (v, dflt) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : dflt);
-  function matchCard(m) {
+  function matchCard(m, { hero } = {}) {
     const live = m.status === 'Live', done = m.status === 'Completed';
     const A = m.teams[0] || { name: 'Home' }, B = m.teams[1] || { name: 'Away' }, comp = m.competition || {};
     const name = (t) => String(t.long || t.name || '').toUpperCase();
@@ -104,7 +105,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const longName = (t) => name(t).length > 16 || name(t).split(/\s+/).some((w) => w.length > 10);
     const when = done ? 'FULL TIME' : day(m.date, m.time).toUpperCase();
     const side = (t, k) => el('div', { class: 'fxc-side ' + k }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null);
-    const logo = (t, k) => (t.logo ? el('img', { class: 'fxc-logo ' + k, src: img(t.logo), alt: t.name || '' }) : el('span', { class: 'fxc-logo ph ' + k }, String(t.short || t.name || '?').slice(0, 3).toUpperCase()));
+    // no logo (or no team yet: TBC): the sport's icon (1.18.0)
+    const logo = (t, k) => (t.logo ? el('img', { class: 'fxc-logo ' + k, src: img(t.logo), alt: t.name || '' }) : sportGlyph(m.sport, m.sportIcon, 'fxc-logo ph sp ' + k));
     const tag = live ? el('span', { class: 'fxc-tag live' }, '● LIVE' + (m.score ? ' · ' + m.score : '') + (m.period ? ' · ' + m.period : '')) : el('span', { class: 'fxc-tag' }, m.score ? m.score + ' · ' + when : when);
     const art = el('div', { class: 'fxc-art', style: `--a:${safeCol(A.color, '#3a3a3a')};--b:${safeCol(B.color, '#2a2a2a')};--m:${safeCol(comp.color, '#232323')};--mt:${safeCol(comp.text, '#ffffff')}` },
       side(A, 'a'), side(B, 'b'),
@@ -122,7 +124,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const card = el('div', { class: 'fxc' + (live ? ' is-live' : ''), role: 'link', tabindex: '0', title: `${name(A)} v ${name(B)} – ${m.watch ? 'watch' : 'match centre'}`, 'aria-label': `${A.name} v ${B.name}, ${when}` });
     // with a stream (live, coming, or the match's part of the recording): the watch page – the picture, the chat and the
     // match's stats under it; without one: the match centre
-    const go = () => { if (m.watch && m.watch.href) { location.href = m.watch.href; return; } history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
+    // the match centre: the picture (when there is a stream), fans, stats and comments (1.18.0)
+    const go = () => { history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
+    if (hero) { card.className = 'fxc open mhero'; card.removeAttribute('role'); card.removeAttribute('tabindex'); card.append(art); return card; }
     const open = (e) => {
       if (e.target.closest('a')) return;
       // no hover on a phone: the first tap opens the card, the second goes to the match centre
@@ -237,7 +241,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     const tags = tagsOf(t);
     card.append(el('div', { class: 'tmc-side' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null),
-      t.logo ? el('img', { class: 'tmc-logo', src: img(t.logo), alt: '' }) : el('span', { class: 'tmc-logo ph' }, String(baseName(t) || '?').slice(0, 1).toUpperCase()),
+      t.logo ? el('img', { class: 'tmc-logo', src: img(t.logo), alt: '' }) : t.sport || t.sportIcon ? sportGlyph(t.sport, t.sportIcon, 'tmc-logo ph sp') : el('span', { class: 'tmc-logo ph' }, String(baseName(t) || '?').slice(0, 1).toUpperCase()),
       tags.length ? el('div', { class: 'tmc-tags' }, tags) : null,
       el('div', { class: 'tmc-body' + (tags.length ? ' has-tags' : '') },
         el('b', { class: 'tmc-name' }, baseName(t).toUpperCase()),
@@ -252,7 +256,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     return el('div', { class: 'thero sl-full' + (enter ? ' enter' : ''), style: looks(t) },
       el('div', { class: 'thero-side' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null),
       el('div', { class: 'thero-strip' }),
-      t.logo ? el('img', { class: 'thero-logo', src: img(t.logo), alt: '' }) : el('span', { class: 'thero-logo ph' }, String(baseName(t) || '?').slice(0, 1).toUpperCase()),
+      t.logo ? el('img', { class: 'thero-logo', src: img(t.logo), alt: '' }) : t.sport || t.sportIcon ? sportGlyph(t.sport, t.sportIcon, 'thero-logo ph sp') : el('span', { class: 'thero-logo ph' }, String(baseName(t) || '?').slice(0, 1).toUpperCase()),
       el('div', { class: 'thero-body' },
         el('div', { class: 'thero-kind' }, t.kind === 'competition' ? 'COMPETITION' : t.kind === 'club' ? 'CLUB' : 'TEAM', tagsOf(t)),
         el('h1', {}, baseName(t).toUpperCase()),
@@ -824,21 +828,52 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
 
   // ---- the match centre (/match/<id>): score, what happened, team stats, players or the cricket scorecard
   let centre = null;
+  // comments on a match (1.18.0)
+  function matchComments(id) {
+    const box = el('div', { class: 'mc-comments' }), list = el('div', { class: 'mc-clist' });
+    const del = async (cid) => { try { const r = await fetch('/api/comments/' + encodeURIComponent(cid), { method: 'DELETE', credentials: 'same-origin', headers: { 'x-rfp': '1' } }); if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'Not removed'); load(); } catch (e) { say(e.message); } };
+    const paint = (r) => {
+      const atEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+      list.replaceChildren(...(r.comments.length ? r.comments.map((c) => el('div', { class: 'mc-c' }, avatar(c.image, c.name, 'avatar sm'), el('div', { class: 'grow' }, el('b', {}, c.name), el('span', { class: 'sub' }, ' · ' + ago(new Date(c.at).toISOString())), el('div', {}, c.text)),
+        c.mine || r.canModerate ? el('button', { class: 'icon x', title: 'Remove', onclick: () => del(c.id) }, '✕') : null)) : [el('div', { class: 'sub' }, 'No comments yet. Say something!')]));
+      if (atEnd) list.scrollTop = list.scrollHeight;
+    };
+    const load = () => get(`/api/public/match/${encodeURIComponent(id)}/comments`).then(paint).catch(() => list.replaceChildren(el('div', { class: 'sub' }, 'Comments are not open for this match.')));
+    const input = el('input', { type: 'text', maxlength: 500, placeholder: 'Write a comment…', 'aria-label': 'Comment' });
+    const send = async (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; try { await post(`/api/public/match/${encodeURIComponent(id)}/comments`, { text: t }); input.value = ''; await load(); list.scrollTop = list.scrollHeight; } catch (err) { say(err.message); } };
+    box.append(el('h2', { class: 'sec' }, 'Comments'), list, D.me ? el('form', { class: 'mc-cform', onsubmit: send }, input, el('button', { class: 'primary' }, 'Post')) : el('div', { class: 'mc-cform' }, el('button', { onclick: () => signIn('Sign in to comment.') }, 'Sign in to comment')));
+    load();
+    const t = setInterval(() => { if (!box.isConnected) return clearInterval(t); load(); }, 15000);
+    return box;
+  }
+  // the match centre (1.18.0): the picture (a stream) or the match banner on top and kept in view while scrolling; next to it
+  // on a computer the fans and the comments; the stats across the page below. On a phone: picture, fans, stats, comments.
   function matchPage(id) {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     const m = [...(D.matches.live || []), ...(D.matches.upcoming || []), ...(D.matches.results || [])].find((x) => x.id === id);
     const head = el('div', { class: 'match-head' }, el('a', { href: '/matches', 'data-nav': '' }, '‹ Matches'),
-      m && m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href }, m.watch.live ? '● Watch live' : '▶ Watch the match') : null);
+      m && m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href, target: '_blank', rel: 'noopener' }, 'Full screen ↗') : null);
     const muted = () => !!(D.me && (D.me.muted || []).includes(id));
     const muteBtn = D.me ? el('button', { class: 'follow sm' + (muted() ? '' : ' on'), title: 'Stop or start the updates of this match, whoever you follow', onclick: async (e) => {
       try { const on = !muted(); await post('/api/public/mute', { fixture: id, mute: on }); D.me.muted = on ? [...(D.me.muted || []), id] : (D.me.muted || []).filter((x) => x !== id); e.target.textContent = on ? '🔕 Muted' : '🔔 Updates on'; e.target.className = 'follow sm' + (on ? '' : ' on'); say(on ? 'No more updates about this match' : 'Updates for this match are back on'); } catch (err) { say(err.message); }
     } }, muted() ? '🔕 Muted' : '🔔 Updates on') : null;
     const fol = m && (m.teamIds || []).some(Boolean) ? el('div', { class: 'follow-row' }, (m.teamIds || []).map((tid, i) => (tid ? el('span', { class: 'fchip' }, el('a', { href: '/team/' + encodeURIComponent(tid), 'data-nav': '' }, (m.teams[i] || {}).name || 'Team'), followBtn(tid, { small: true })) : null)),
       D.me && (D.me.follows || []).length ? muteBtn : null) : null;
+    const top = m && m.watch ? el('div', { class: 'mc-player' }, el('iframe', { src: m.watch.href + (m.watch.href.includes('?') ? '&' : '?') + 'embed=1', title: 'The match', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '' }))
+      : m ? el('div', { class: 'mc-banner' }, matchCard(m, { hero: true })) : null;
     if (centre) centre.stop();
-    centre = window.MatchStats ? window.MatchStats.mount(box, id, { onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => { document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`; } }) : null;
-    return [head, m && m.description ? el('p', { class: 'thero-desc' }, m.description) : null, box, fol, fanZone(id)];
+    centre = window.MatchStats ? window.MatchStats.mount(box, id, { onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => {
+      document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`;
+      // the banner follows the score (the stats come in every few seconds)
+      const i = top && top.querySelector('.fxc-names i'); if (i && x.score) { i.textContent = x.kind === 'cricket' ? x.score.join(' · ') : x.score.join(' – '); i.className = 'sc'; }
+    } }) : null;
+    return [head, el('div', { class: 'mc' + (top ? '' : ' no-top') },
+      top ? el('div', { class: 'mc-top' }, top) : null,
+      el('div', { class: 'mc-fans' }, fanZone(id), fol),
+      el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, 'Stats'), box),
+      el('div', { class: 'mc-side' }, matchComments(id)))];
   }
+
   // the channel's next stream (live now, or the next one coming up)
   const nextOf = (c) => {
     if (!D) return null;
@@ -969,7 +1004,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // Search and filters on a list page (1.17.6): a search box and a drop-down per filter (only when it has a choice), kept
   // while the page refreshes; paint(list) draws what is left.
   const pfState = new Map();
-  function pageFilter(name, { items, text, selects = [], paint, placeholder = 'Search' }) {
+  let SHOW = 0;
+  const showCap = () => { if (!SHOW) { let v = 20; try { v = Number(localStorage.getItem('rfp-show')) || 20; } catch (e) { /* private window */ } SHOW = [20, 50, 100].includes(v) ? v : 20; } return SHOW; };
+  function pageFilter(name, { items, text, selects = [], paint, placeholder = 'Search', counts = false }) {
     const st = pfState.get(name) || { q: '', f: {} }; pfState.set(name, st);
     const box = el('div', {});
     const draw = () => {
@@ -984,8 +1021,11 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         el('option', { value: '' }, s.label), opts.map((v) => el('option', { value: v, selected: st.f[s.key] === v ? true : null }, s.name ? s.name(v) : v)));
     });
     const input = el('input', { type: 'search', placeholder, value: st.q, 'aria-label': placeholder, oninput: (e) => { st.q = e.target.value; draw(); } });
+    // how many to show (matches): 20, 50 or 100, remembered in this browser (1.17.9)
+    const many = counts ? el('select', { class: 'fsel', 'aria-label': 'How many to show', onchange: (e) => { try { localStorage.setItem('rfp-show', e.target.value); } catch (err) { /* private window */ } SHOW = Number(e.target.value); draw(); } },
+      [20, 50, 100].map((n) => el('option', { value: n, selected: showCap() === n ? true : null }, `Show ${n}`))) : null;
     draw();
-    return [el('div', { class: 'pfilter' }, input, sels), box];
+    return [el('div', { class: 'pfilter' }, input, sels, many), box];
   }
   function videosPage() {
     const vids = videosOf(D.videos).filter((s) => match(query, s.title, s.channel.name));
@@ -1002,15 +1042,17 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // a list of matches with search and filters: sport, competition, age group, when (1.17.6)
   const whenOf = (m) => (m.status === 'Live' ? 'Live' : m.status === 'Completed' || m.score && m.date < new Date().toISOString().slice(0, 10) ? 'Results' : 'Fixtures');
   function matchFilter(name, all) {
-    return pageFilter(name, { items: all, placeholder: 'Search teams, competitions, venues',
+    return pageFilter(name, { items: all, counts: true, placeholder: 'Search teams, competitions, venues',
       text: (m) => [m.name, m.sport, m.venue, m.ageGroup, m.competition && m.competition.name, ...m.teams.map((t) => [t.name, t.long, t.short].join(' '))].join(' '),
       selects: [{ key: 'when', label: 'Live, fixtures & results', of: whenOf }, { key: 'sport', label: 'Any sport', of: (m) => m.sport }, { key: 'comp', label: 'Any competition', of: (m) => (m.competition ? m.competition.name : '') },
         { key: 'age', label: 'Any age group', of: (m) => m.ageGroup }],
       paint: (l) => {
+        const cap = showCap(), cut = (x) => x.slice(0, cap);
         const g = (w) => l.filter((m) => whenOf(m) === w);
         const at = (m) => String(m.date || '') + ' ' + String(m.time || '');      // by date: fixtures soonest first, results latest first (1.17.7)
         const L = g('Live').sort((a, b) => at(a).localeCompare(at(b))), U = g('Fixtures').sort((a, b) => at(a).localeCompare(at(b))), R = g('Results').sort((a, b) => at(b).localeCompare(at(a)));
-        return l.length ? [section('Live', L.length ? el('div', { class: 'matches' }, L.map(matchCard)) : null), section('Fixtures', U.length ? el('div', { class: 'matches' }, U.map(matchCard)) : null), section('Results', R.length ? el('div', { class: 'matches' }, R.map(matchCard)) : null)]
+        const more = (x) => (x.length > cap ? el('div', { class: 'sub', style: { margin: '-4px 0 8px' } }, `Showing ${cap} of ${x.length} – choose more above.`) : null);
+        return l.length ? [section('Live', L.length ? el('div', { class: 'matches' }, L.map(matchCard)) : null), section('Fixtures', U.length ? [el('div', { class: 'matches' }, cut(U).map(matchCard)), more(U)] : null, U.length), section('Results', R.length ? [el('div', { class: 'matches' }, cut(R).map(matchCard)), more(R)] : null, R.length)]
           : el('div', { class: 'empty' }, 'No match fits the search.');
       } });
   }
