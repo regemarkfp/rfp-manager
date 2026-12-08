@@ -178,29 +178,41 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // Teams, clubs and competitions in the match cards' look (1.15.0): the side on its colours with a big faded logo and the
   // logo itself, slanted against a dark panel with the name in the accent colour and the age group as a tag.
   const baseName = (t) => { const n = String(t.long || t.name || ''), ag = String(t.ageGroup || ''); return ag && n.toLowerCase().endsWith(' ' + ag.toLowerCase()) ? n.slice(0, -ag.length - 1) : n; };
-  const kindLine = (t) => (t.kind === 'competition' ? ['Competition', t.sport, t.company] : t.kind === 'club' ? ['Club', t.company] : [t.clubName && t.clubName !== baseName(t) ? t.clubName : '', t.sport, t.company]).filter(Boolean).join(' · ');
+  const kindLine = (t) => (t.kind === 'competition' ? ['Competition', t.company] : t.kind === 'club' ? ['Club', t.company] : [t.clubName && t.clubName !== baseName(t) ? t.clubName : '', t.company]).filter(Boolean).join(' · ');
+  // the age group and the sport as tags (1.15.2)
+  const tagsOf = (t) => [t.ageGroup ? el('span', { class: 'fxc-age' }, String(t.ageGroup).toUpperCase()) : null, t.sport ? el('span', { class: 'fxc-age sport' }, String(t.sport).toUpperCase()) : null].filter(Boolean);
   const looks = (t) => `--c:${safeCol(t.color, '#3a3a3a')};--c2:${safeCol(t.color2, '#262626')}`;
+  // closed: the team's colour with its logo (and its tags); on hover (or the first tap on a phone) it opens: the colour slides
+  // back behind a slant and the name, club and Follow come in (1.15.2)
   function teamCard(t) {
-    const go = (e) => { if (e.target.closest('button')) return; history.pushState(null, '', '/team/' + encodeURIComponent(t.id)); window.scrollTo(0, 0); render(); };
-    return el('div', { class: 'tmc', role: 'link', tabindex: '0', style: looks(t), onclick: go, onkeydown: (e) => { if (e.key === 'Enter') go(e); } },
-      el('div', { class: 'tmc-side' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null),
+    const card = el('div', { class: 'tmc', role: 'link', tabindex: '0', style: looks(t), title: baseName(t) });
+    const go = () => { history.pushState(null, '', '/team/' + encodeURIComponent(t.id)); window.scrollTo(0, 0); render(); };
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      if (window.matchMedia && matchMedia('(hover: none)').matches && !card.classList.contains('open')) { document.querySelectorAll('.tmc.open').forEach((c) => c.classList.remove('open')); card.classList.add('open'); return; }
+      go();
+    });
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    const tags = tagsOf(t);
+    card.append(el('div', { class: 'tmc-side' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null),
       t.logo ? el('img', { class: 'tmc-logo', src: img(t.logo), alt: '' }) : el('span', { class: 'tmc-logo ph' }, String(baseName(t) || '?').slice(0, 1).toUpperCase()),
-      el('div', { class: 'tmc-body' },
-        t.ageGroup ? el('span', { class: 'fxc-age' }, String(t.ageGroup).toUpperCase()) : null,
+      tags.length ? el('div', { class: 'tmc-tags' }, tags) : null,
+      el('div', { class: 'tmc-body' + (tags.length ? ' has-tags' : '') },
         el('b', { class: 'tmc-name' }, baseName(t).toUpperCase()),
         el('div', { class: 'tmc-sub' }, kindLine(t)),
         el('div', { class: 'tmc-foot' }, followBtn(t.id, { small: true }))));
+    return card;
   }
   // the top of a team's, club's or competition's page
   const heroSeen = new Set();       // the opening plays once per page, not on every refresh of it
   function teamHero(t) {
     const enter = !heroSeen.has(t.id); heroSeen.add(t.id);
-    return el('div', { class: 'thero' + (enter ? ' enter' : ''), style: looks(t) },
+    return el('div', { class: 'thero sl-full' + (enter ? ' enter' : ''), style: looks(t) },
       el('div', { class: 'thero-side' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null),
       el('div', { class: 'thero-strip' }),
       t.logo ? el('img', { class: 'thero-logo', src: img(t.logo), alt: '' }) : el('span', { class: 'thero-logo ph' }, String(baseName(t) || '?').slice(0, 1).toUpperCase()),
       el('div', { class: 'thero-body' },
-        el('div', { class: 'thero-kind' }, t.kind === 'competition' ? 'COMPETITION' : t.kind === 'club' ? 'CLUB' : 'TEAM', t.ageGroup ? el('span', { class: 'fxc-age' }, String(t.ageGroup).toUpperCase()) : null),
+        el('div', { class: 'thero-kind' }, t.kind === 'competition' ? 'COMPETITION' : t.kind === 'club' ? 'CLUB' : 'TEAM', tagsOf(t)),
         el('h1', {}, baseName(t).toUpperCase()),
         el('div', { class: 'thero-sub' }, [kindLine(t).replace(/^(Competition|Club) · /, ''), `${t.followers} follower${t.followers === 1 ? '' : 's'}`].filter(Boolean).join(' · '),
           t.kind === 'team' && t.club ? [' · ', el('a', { href: '/team/' + encodeURIComponent(t.club), 'data-nav': '' }, 'Club page')] : null),
