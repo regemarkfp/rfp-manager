@@ -503,7 +503,7 @@ h2 { color: var(--accent); }
 .fxc-names i.sc { font-size: max(13px, 4cqw); white-space: nowrap; }
 .fxc-sport { bottom: 2.5%; left: 21%; right: 21%; text-align: center; color: var(--accent); font-weight: 700; font-size: max(14px, min(8.6cqw, calc(56cqw / (var(--n, 6) * .64)))); line-height: 1; letter-spacing: .01em; white-space: nowrap; overflow: hidden; }
 /* the logos and the competition's logo move between the closed and the open places */
-.fxc-logo, .fxc-comp { position: absolute; object-fit: contain; transition: left var(--t) var(--ease), top var(--t) var(--ease), width var(--t) var(--ease), height var(--t) var(--ease), object-position var(--t) var(--ease), opacity var(--t) var(--ease); filter: drop-shadow(0 2px 6px rgba(0,0,0,.25)); }
+.fxc-logo, .fxc-comp { position: absolute; object-fit: contain; transition: left var(--t) var(--ease), top var(--t) var(--ease), width var(--t) var(--ease), height var(--t) var(--ease), object-position var(--t) var(--ease), opacity var(--t) var(--ease); filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)) drop-shadow(0 1px 3px rgba(0,0,0,.3)); }
 .fxc-logo.a { left: 6%; top: 20%; width: 30%; height: 52%; object-position: center; }
 .fxc-logo.b { left: 63%; top: 22%; width: 32%; height: 52%; object-position: center; }
 .fxc-logo.ph { display: grid; place-items: center; font-weight: 700; font-size: max(14px, 7cqw); color: rgba(255,255,255,.85); filter: none; }
@@ -607,3 +607,14 @@ table.log .pts { color: var(--accent); }
 .pfilter { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 14px 0 18px; }
 .pfilter input[type=search] { flex: 1 1 260px; max-width: 420px; }
 .pfilter .fsel.on { color: var(--accent); }
+
+/* 1.17.7: soft shadows behind logos; the competition and sport at the top of a closed match card */
+.tmc-logo, .thero-logo, .fxc-cwm { filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)) drop-shadow(0 1px 3px rgba(0,0,0,.3)); }
+.tmc-logo.ph, .thero-logo.ph { filter: none; text-shadow: 0 4px 16px rgba(0,0,0,.45); }
+.fxc-ctag { position: absolute; left: 50%; top: 5%; transform: translateX(-50%) skewX(-20deg); display: inline-flex; align-items: center; gap: .9cqw; background: rgba(10,10,10,.82); color: #fff; font-weight: 700;
+  font-size: max(9.5px, 1.6cqw); letter-spacing: .08em; padding: .45% 2% .45% 1.4%; white-space: nowrap; max-width: 80%; transition: opacity .2s; }
+.fxc-ctag > * { transform: skewX(20deg); }
+.fxc-ctag > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.fxc-ctag .sp-ico { width: max(13px, 2.3cqw); height: max(13px, 2.3cqw); flex: none; display: inline-grid; place-items: center; color: var(--accent); object-fit: contain; }
+.fxc-ctag .sp-ico svg { width: 100%; height: 100%; }
+.fxc:is(:hover, :focus-visible, .open) .fxc-ctag { opacity: 0; }
