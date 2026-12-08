@@ -564,3 +564,6 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .mb-period { font-size: 11px; color: var(--dim); white-space: nowrap; }
 .fx-pick { display: flex; align-items: center; gap: 10px; } .fx-pick > .mb { flex: 1; min-width: 0; }
 .fx-pick.picked > .mb { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* 1.17.7: soft shadows behind the logos on match banners */
+.mb-team .lg, .mb-mid img { filter: drop-shadow(0 4px 12px rgba(0,0,0,.45)) drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
