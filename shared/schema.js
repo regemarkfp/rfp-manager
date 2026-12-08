@@ -452,7 +452,8 @@
     const name = pick('name') || '';
     return { name, graphicName: (has(s.graphicName) ? s.graphicName : has(s.name) ? s.name : c.graphicName) || name, abbreviation: pick('abbreviation') || name.slice(0, 3).toUpperCase(),
       primaryColor: pick('primaryColor') || '#ffffff', secondaryColor: pick('secondaryColor') || '#262626', image: pick('image') || '',
-      primaryTextColor: pick('primaryTextColor') || '', secondaryTextColor: pick('secondaryTextColor') || '', fullGraphicName: pick('fullGraphicName') || '',
+      primaryTextColor: pick('primaryTextColor') || '', secondaryTextColor: pick('secondaryTextColor') || '', fullGraphicName: (has(s.fullGraphicName) ? s.fullGraphicName : has(s.name) ? s.name : c.fullGraphicName) || '',   // a team with its own name is not called by its club's long name (1.14.0)
+     
       kits: { home: [c.homeKit1 || '', c.homeKit2 || ''], away: [c.awayKit1 || '', c.awayKit2 || ''], alt: [c.altKit1 || '', c.altKit2 || ''] }, defaultVenue: c.defaultVenue || '',
       sport: s.sport || '', ageGroup: s.ageGroup || '', gender: s.gender || '', division: s.division || '', coach: s.coach || '', players: s.players || [] };
   }
