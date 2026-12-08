@@ -4,6 +4,8 @@
 (() => {
   // replaceChildren / append skip empty parts (null, undefined, false)
   for (const P of [Element.prototype, DocumentFragment.prototype]) for (const name of ['replaceChildren', 'append']) { const orig = P[name]; P[name] = function (...kids) { return orig.apply(this, kids.flat(Infinity).filter((k) => k !== null && k !== undefined && k !== false)); }; }
+  // inside the match centre (1.18.0): only the picture
+  if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('embed');
   const slug = decodeURIComponent(location.pathname.split('/')[2] || '');
   const matchId = new URLSearchParams(location.search).get('m') || '';
   const vodStart = new URLSearchParams(location.search).get('v') || (matchId ? 'match' : '');
