@@ -53,6 +53,12 @@ test('vMix data sources: index, values, list, teams, graphic rows, on air', asyn
   // the file on this PC instead of an address
   const local = (await get(app, '/live/api/vmix/values?keys=teamA_logo&images=file')).data[0].teamA_logo;
   assert.ok(!local.startsWith('http') && /cheetahs_\w{8}\.png$/i.test(local));
+  // linked to a website: pictures from the website server (1.17.1); ?images=local keeps this PC's address
+  const before = app.config.cloud;
+  app.config.cloud = { ...(before || {}), url: 'https://site.example.com/' };
+  assert.equal((await get(app, '/live/api/vmix/values?keys=teamA_logo')).data[0].teamA_logo, 'https://site.example.com/media/' + logo.id);
+  assert.equal((await get(app, '/live/api/vmix/values?keys=teamA_logo&images=local')).data[0].teamA_logo, app.url + '/media/' + logo.id);
+  app.config.cloud = before;
   // one row per value
   r = await get(app, '/live/api/vmix/list');
   assert.deepEqual(Object.keys(r.data[0]), ['key', 'value', 'group']);
