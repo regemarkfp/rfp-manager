@@ -242,10 +242,15 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     get('/api/public/teams').then((c) => {
       const q = query, f = (list) => list.filter((t) => match(q, t.name, t.clubName, t.sport, t.company));
       const clubs = f(c.clubs), teams = f(c.teams), comps = f(c.competitions || []);
-      box.replaceChildren(section('Competitions', comps.length ? el('div', { class: 'tgrid' }, comps.map(teamCard)) : null, comps.length),
-        section('Clubs', clubs.length ? el('div', { class: 'tgrid' }, clubs.map(teamCard)) : null, clubs.length),
-        section('Teams', teams.length ? el('div', { class: 'tgrid' }, teams.map(teamCard)) : null, teams.length),
-        !clubs.length && !teams.length ? el('div', { class: 'empty' }, q ? 'No team matches your search.' : 'No teams to follow yet.') : null);
+      const KIND = { competition: 'Competitions', club: 'Clubs', team: 'Teams' };
+      const every = [...comps, ...clubs, ...teams];
+      box.replaceChildren(...(every.length ? pageFilter('teams', { items: every, placeholder: 'Search teams, clubs, competitions', text: (x) => [x.name, x.long, x.clubName, x.sport, x.ageGroup, x.company].join(' '),
+        selects: [{ key: 'kind', label: 'Competitions, clubs & teams', of: (x) => KIND[x.kind] }, { key: 'sport', label: 'Any sport', of: (x) => x.sport }, { key: 'age', label: 'Any age group', of: (x) => x.ageGroup }],
+        paint: (l) => {
+          const of = (k) => l.filter((x) => x.kind === k);
+          return l.length ? ['competition', 'club', 'team'].map((k) => { const x = of(k); return section(KIND[k], x.length ? el('div', { class: 'tgrid' }, x.map(teamCard)) : null, x.length); })
+            : el('div', { class: 'empty' }, 'Nothing fits the search.');
+        } }) : [el('div', { class: 'empty' }, q ? 'No team matches your search.' : 'No teams to follow yet.')]));
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
     return [el('h2', { class: 'sec' }, 'Teams & clubs'), box];
   }
@@ -298,9 +303,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         t.following && t.follow ? alertsEditor(t.id, t, t.follow) : null,
         t.table && t.table.length ? section('Log', el('div', { class: 'tablewrap' }, el('table', { class: 'log' }, el('thead', {}, el('tr', {}, ['#', 'Team', 'P', 'W', 'D', 'L', 'PD', 'Pts'].map((x) => el('th', {}, x)))),
           el('tbody', {}, t.table.map((r, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', { class: 'tm' }, el('a', { href: '/team/' + encodeURIComponent(r.id), 'data-nav': '', style: `--c:${safeCol(r.color, '#555')}` }, r.logo ? el('img', { src: img(r.logo), alt: '' }) : el('i', {}), r.name)), ...[r.P, r.W, r.D, r.L, r.PD, r.Pts].map((x, j) => el('td', { class: j === 5 ? 'pts' : '' }, String(x))))))))) : null,
-        section('Live', M.live.length ? el('div', { class: 'matches' }, M.live.map(matchCard)) : null),
-        section('Fixtures', M.upcoming.length ? el('div', { class: 'matches' }, M.upcoming.map(matchCard)) : null),
-        section('Results', M.results.length ? el('div', { class: 'matches' }, M.results.map(matchCard)) : null),
+        M.live.length + M.upcoming.length + M.results.length ? matchFilter('team:' + t.id, [...M.live, ...M.upcoming, ...M.results]) : null,
         t.teams && t.teams.length ? section('Teams', el('div', { class: 'tgrid' }, t.teams.map(teamCard)), t.teams.length) : null,
         !M.live.length && !M.upcoming.length && !M.results.length ? el('div', { class: 'empty' }, 'No matches yet.') : null);
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.status === 404 ? 'This team is not on the website.' : e.message)));
@@ -938,25 +941,61 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         any || f.q ? el('button', { class: 'chip noslant clear', onclick: () => { const box = $('search').querySelector('input'); if (box) box.value = ''; query = ''; go(Object.fromEntries(BROWSE_KEYS.map((k) => [k, k === 'kind' ? f.kind : '']))); } }, '✕ Clear') : null,
         f.q ? el('span', { class: 'sub' }, `Results for “${f.q}”`) : null));
   }
+  // Search and filters on a list page (1.17.6): a search box and a drop-down per filter (only when it has a choice), kept
+  // while the page refreshes; paint(list) draws what is left.
+  const pfState = new Map();
+  function pageFilter(name, { items, text, selects = [], paint, placeholder = 'Search' }) {
+    const st = pfState.get(name) || { q: '', f: {} }; pfState.set(name, st);
+    const box = el('div', {});
+    const draw = () => {
+      const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+      const list = items.filter((x) => words.every((w) => text(x).toLowerCase().includes(w)) && selects.every((s) => !st.f[s.key] || s.of(x) === st.f[s.key]));
+      box.replaceChildren(...[].concat(paint(list, !!(words.length || Object.values(st.f).some(Boolean)))));
+    };
+    const sels = selects.map((s) => {
+      const opts = [...new Set(items.map(s.of).filter(Boolean))].sort((a, b) => String(a).localeCompare(String(b)));
+      if (opts.length < 2 && !st.f[s.key]) return null;
+      return el('select', { class: 'fsel' + (st.f[s.key] ? ' on' : ''), 'aria-label': s.label, onchange: (e) => { st.f[s.key] = e.target.value; e.target.classList.toggle('on', !!e.target.value); draw(); } },
+        el('option', { value: '' }, s.label), opts.map((v) => el('option', { value: v, selected: st.f[s.key] === v ? true : null }, s.name ? s.name(v) : v)));
+    });
+    const input = el('input', { type: 'search', placeholder, value: st.q, 'aria-label': placeholder, oninput: (e) => { st.q = e.target.value; draw(); } });
+    draw();
+    return [el('div', { class: 'pfilter' }, input, sels), box];
+  }
   function videosPage() {
     const vids = videosOf(D.videos).filter((s) => match(query, s.title, s.channel.name));
-    return [el('h2', { class: 'sec' }, 'Videos'), vids.length ? el('div', { class: 'grid' }, vids.map((s) => streamCard(s))) : el('div', { class: 'empty' }, 'No videos yet.')];
+    return [el('h2', { class: 'sec' }, 'Videos'), vids.length ? pageFilter('videos', { items: vids, placeholder: 'Search videos', text: (v) => [v.title, v.of, v.channel.name].join(' '),
+      selects: [{ key: 'channel', label: 'Any channel', of: (v) => v.channel.name }],
+      paint: (l) => (l.length ? el('div', { class: 'grid' }, l.map((v) => streamCard(v))) : el('div', { class: 'empty' }, 'No video matches.')) }) : el('div', { class: 'empty' }, 'No videos yet.')];
   }
   function matchesPage() {
     const f = (list) => list.filter((m) => match(query, m.name, m.competition && m.competition.name, m.teams.map((t) => t.name).join(' ')));
-    const L = f(D.matches.live), U = f(D.matches.upcoming), R = f(D.matches.results);
-    return L.length + U.length + R.length ? [section('Live', L.length ? el('div', { class: 'matches' }, L.map(matchCard)) : null), section('Fixtures', U.length ? el('div', { class: 'matches' }, U.map(matchCard)) : null), section('Results', R.length ? el('div', { class: 'matches' }, R.map(matchCard)) : null)]
-      : el('div', { class: 'empty' }, 'No matches to show.');
+    const all = [...f(D.matches.live), ...f(D.matches.upcoming), ...f(D.matches.results)];
+    if (!all.length) return el('div', { class: 'empty' }, 'No matches to show.');
+    return [el('h2', { class: 'sec' }, 'Matches'), matchFilter('matches', all)];
+  }
+  // a list of matches with search and filters: sport, competition, age group, when (1.17.6)
+  const whenOf = (m) => (m.status === 'Live' ? 'Live' : m.status === 'Completed' || m.score && m.date < new Date().toISOString().slice(0, 10) ? 'Results' : 'Fixtures');
+  function matchFilter(name, all) {
+    return pageFilter(name, { items: all, placeholder: 'Search teams, competitions, venues',
+      text: (m) => [m.name, m.sport, m.venue, m.ageGroup, m.competition && m.competition.name, ...m.teams.map((t) => [t.name, t.long, t.short].join(' '))].join(' '),
+      selects: [{ key: 'when', label: 'Live, fixtures & results', of: whenOf }, { key: 'sport', label: 'Any sport', of: (m) => m.sport }, { key: 'comp', label: 'Any competition', of: (m) => (m.competition ? m.competition.name : '') },
+        { key: 'age', label: 'Any age group', of: (m) => m.ageGroup }],
+      paint: (l) => {
+        const g = (w) => l.filter((m) => whenOf(m) === w);
+        const L = g('Live'), U = g('Fixtures'), R = g('Results');
+        return l.length ? [section('Live', L.length ? el('div', { class: 'matches' }, L.map(matchCard)) : null), section('Fixtures', U.length ? el('div', { class: 'matches' }, U.map(matchCard)) : null), section('Results', R.length ? el('div', { class: 'matches' }, R.map(matchCard)) : null)]
+          : el('div', { class: 'empty' }, 'No match fits the search.');
+      } });
   }
   // the channels, with a chip per category (Church, Sport …): /channels?category=Church
   function channelsPage() {
     const want = new URLSearchParams(location.search).get('category') || '';
+    const st = pfState.get('channels') || { q: '', f: {} }; if (want) st.f.category = want; pfState.set('channels', st);
     const all = D.channels.filter((x) => match(query, x.name, x.company, x.category));
-    const cats = [...new Set(all.map((x) => x.category).filter(Boolean))].sort();
-    const c = all.filter((x) => !want || x.category === want);
-    const chip = (v, label) => el('a', { class: 'chip' + (v === want ? ' on' : ''), style: { textDecoration: 'none' }, href: '/channels' + (v ? '?category=' + encodeURIComponent(v) : ''), 'data-nav': '' }, label);
-    return [el('h2', { class: 'sec' }, 'Channels'), cats.length ? el('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap', margin: '0 0 16px' } }, chip('', 'All'), cats.map((x) => chip(x, x))) : null,
-      c.length ? el('div', { class: 'chans', style: { flexWrap: 'wrap' } }, c.map(chanChip)) : el('div', { class: 'empty' }, want ? `No ${want} channels yet.` : 'No channels yet.')];
+    return [el('h2', { class: 'sec' }, 'Channels'), all.length ? pageFilter('channels', { items: all, placeholder: 'Search channels', text: (c) => [c.name, c.company, c.category, c.owner].join(' '),
+      selects: [{ key: 'category', label: 'Any category', of: (c) => c.category }],
+      paint: (l) => (l.length ? el('div', { class: 'chans', style: { flexWrap: 'wrap' } }, l.map(chanChip)) : el('div', { class: 'empty' }, 'No channel fits the search.')) }) : el('div', { class: 'empty' }, 'No channels yet.')];
   }
   function subscriptionsPage() {
     if (!D.me) return el('div', { class: 'signin-box' }, el('h2', {}, 'Your subscriptions'), el('p', {}, 'Sign in to subscribe to channels and see their streams and videos here. Channels email you when they go live.'), signInButton());
@@ -1681,5 +1720,5 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     document.body.append(wrap);
   }
   load();
-  setInterval(async () => { try { D = await get('/api/public/home'); if (!/^\/(c|match|team|software|client|player|track|v|s|p|portal|release)\//.test(location.pathname) && !['/', '/book', '/teams', '/following', '/notifications', '/software'].includes(location.pathname)) render(); } catch (e) { /* next time */ } }, 30000);   // live now / viewers
+  setInterval(async () => { try { D = await get('/api/public/home'); if (!/^\/(c|match|team|software|client|player|track|v|s|p|portal|release)\//.test(location.pathname) && !['/', '/book', '/teams', '/following', '/notifications', '/software'].includes(location.pathname) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.pfilter'))) render(); } catch (e) { /* next time */ } }, 30000);   // live now / viewers
 })();
