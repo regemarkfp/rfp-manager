@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.18.0
+
+- Match lists: choose to show 20, 50 or 100 matches (remembered per browser); competitions are no longer cut off at 20.
+- Fixtures without teams yet show as TBC.
+- Teams without a logo show their sport icon.
+- Match centre redesign: video player (or match banner) stays at the top while scrolling; on desktop Fans and Comments sit beside it with full-width Stats below; phone order is player, fans, stats, comments.
+- Match comments (sign in to comment) and an embed mode for the watch page.
+
 ### 1.17.8
 
 - Logs (competition page in the Studio and on the website, the Log graphic, the vMix / data standings): every team with a match in the competition, and every team on the competition's Teams list, is in the log from the start on nothing; points and results only count when a match is completed.
