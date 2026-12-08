@@ -22,6 +22,22 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   const img = (id) => (!id ? '' : /^(https?:|\/)/.test(id) ? id : '/media/' + encodeURIComponent(id));
   const esc = (s) => String(s || '');
   let D = null, CH = null, query = '';
+  // a page still running last version's code (kept by the browser or Cloudflare) loads itself again, once (1.17.2)
+  function freshPage(version) {
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.has('v')) { u.searchParams.delete('v'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+      const s = [...document.scripts].map((x) => /[?&]v=([^&]+)/.exec(x.getAttribute('src') || '')).find(Boolean);
+      if (!s || !version || s[1] === version) return false;
+      const k = 'rfp-fresh-' + version;
+      if (sessionStorage.getItem(k)) return false;
+      sessionStorage.setItem(k, '1');
+      u.searchParams.set('v', version);
+      location.replace(u.toString());
+      return true;
+    } catch (e) { return false; }
+  }
+
 
   const ago = (iso) => {
     const t = Date.parse(iso); if (!t) return '';
@@ -219,6 +235,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
           t.kind === 'team' && t.club ? [' · ', el('a', { href: '/team/' + encodeURIComponent(t.club), 'data-nav': '' }, 'Club page')] : null),
         el('div', { class: 'thero-act' }, followBtn(t.id))));
   }
+  // a competition's description under its banner (1.17.3)
+  const heroDesc = (t) => (t.description ? el('p', { class: 'thero-desc' }, t.description) : null);
   function teamsPage() {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     get('/api/public/teams').then((c) => {
@@ -276,7 +294,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       document.title = `${t.name} – ${D.site || 'RegemarkFP'}`;
       const M = t.matches;
       box.replaceChildren(
-        teamHero(t),
+        teamHero(t), heroDesc(t),
         t.following && t.follow ? alertsEditor(t.id, t, t.follow) : null,
         t.table && t.table.length ? section('Log', el('div', { class: 'tablewrap' }, el('table', { class: 'log' }, el('thead', {}, el('tr', {}, ['#', 'Team', 'P', 'W', 'D', 'L', 'PD', 'Pts'].map((x) => el('th', {}, x)))),
           el('tbody', {}, t.table.map((r, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', { class: 'tm' }, el('a', { href: '/team/' + encodeURIComponent(r.id), 'data-nav': '', style: `--c:${safeCol(r.color, '#555')}` }, r.logo ? el('img', { src: img(r.logo), alt: '' }) : el('i', {}), r.name)), ...[r.P, r.W, r.D, r.L, r.PD, r.Pts].map((x, j) => el('td', { class: j === 5 ? 'pts' : '' }, String(x))))))))) : null,
@@ -791,7 +809,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       D.me && (D.me.follows || []).length ? muteBtn : null) : null;
     if (centre) centre.stop();
     centre = window.MatchStats ? window.MatchStats.mount(box, id, { onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => { document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`; } }) : null;
-    return [head, box, fol, fanZone(id)];
+    return [head, m && m.description ? el('p', { class: 'thero-desc' }, m.description) : null, box, fol, fanZone(id)];
   }
   // the channel's next stream (live now, or the next one coming up)
   const nextOf = (c) => {
@@ -916,7 +934,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         pick('sport', 'Any sport', facets.sports.map((c) => [c.value, c.value + n(c)])),
         pick('when', 'Any time', [['today', 'Today'], ['week', 'This week'], ['month', 'This month'], ['year', 'This year']]),
         pick('price', 'Free or paid', [['free', 'Free'], ['paid', 'Paid']]),
-        r ? pick('sort', f.q ? 'Best match' : 'Newest first', [...(f.q ? [['newest', 'Newest first']] : []), ['oldest', 'Oldest first'], ['az', 'A–Z']]) : null,
+        r ? pick('sort', f.q ? 'Best match' : f.kind === 'match' ? 'Next first' : 'Newest first', [...(f.q ? [['newest', 'Newest first']] : []), ['oldest', 'Oldest first'], ['az', 'A–Z']]) : null,
         any || f.q ? el('button', { class: 'chip noslant clear', onclick: () => { const box = $('search').querySelector('input'); if (box) box.value = ''; query = ''; go(Object.fromEntries(BROWSE_KEYS.map((k) => [k, k === 'kind' ? f.kind : '']))); } }, '✕ Clear') : null,
         f.q ? el('span', { class: 'sub' }, `Results for “${f.q}”`) : null));
   }
@@ -1635,6 +1653,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   });
 
   async function load() {
+    try { const c = await get('/api/config'); if (freshPage(c.version)) return; } catch (e) { /* carry on */ }
     try { D = await get('/api/public/home'); } catch (e) { $('main').replaceChildren(el('div', { class: 'empty' }, 'Cannot reach the website right now. ', el('a', { href: '/' }, 'Try again'))); return; }
     $('site-name').textContent = D.site || 'RegemarkFP';
     const sp = new URLSearchParams(location.search);
