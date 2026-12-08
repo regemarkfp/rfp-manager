@@ -33,6 +33,20 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.16.1
+
+- Team, club and competition cards are lower again (56px).
+
+### 1.16.0
+
+- Every slant on the website is at 20°: buttons, fields, tabs, tags, cards, panels and the match cards (public/js/slant.js gives each slanted thing its own slant from its height; tall panels only have their corners cut, at the same angle, so nothing inside is hidden).
+- Team, club and competition cards open like the match cards: closed they are the team's colour with its logo and tags; on hover (or the first tap on a phone) the colour slides back behind the slant and the name, club and Follow come in.
+- Sports show as tags (with the age group) on teams and competitions, on the cards and at the top of their pages.
+
+### 1.15.2
+
+- Team, club and competition cards are a fixed, low height (one line for the name, the full name on hover) with more room between the slant and the text.
+
 ### 1.15.1
 
 - Slimmer team, club and competition cards (Follow on the right) and a shorter banner at the top of their pages. Matches stay 16:9.
