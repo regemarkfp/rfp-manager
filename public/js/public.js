@@ -135,8 +135,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     };
     card.addEventListener('click', open);
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
-    // under the card only what can be done: watch, or the stats (1.17.0)
-    const act = m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href }, m.watch.live ? '● Watch live' : '▶ Watch') : live || m.score ? el('span', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null;
+    // under the card only what can be done: watch, or the stats (1.17.0); both open the match's live page: the stream, stats, fan vote and comments (1.19.1)
+    const act = m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: '/match/' + encodeURIComponent(m.id) }, m.watch.live ? '● Watch live' : '▶ Watch') : live || m.score ? el('span', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null;
     card.append(art, act ? el('div', { class: 'fxc-foot' }, el('span', {}), act) : null);
     return card;
   }
@@ -334,6 +334,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
           el('tbody', {}, t.table.map((r, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', { class: 'tm' }, el('a', { href: '/team/' + encodeURIComponent(r.id), 'data-nav': '', style: `--c:${safeCol(r.color, '#555')}` }, r.logo ? el('img', { src: img(r.logo), alt: '' }) : el('i', {}), r.name)), ...[r.P, r.W, r.D, r.L, r.PD, r.Pts].map((x, j) => el('td', { class: j === 5 ? 'pts' : '' }, String(x))))))))) : null,
         M.live.length + M.upcoming.length + M.results.length ? matchFilter('team:' + t.id, [...M.live, ...M.upcoming, ...M.results]) : null,
         t.teams && t.teams.length ? section('Teams', el('div', { class: 'tgrid' }, t.teams.map(teamCard)), t.teams.length) : null,
+        t.players && t.players.length ? section('Players', el('div', { class: 'plc-grid' }, t.players.map((pl) => playerCard(pl, t))), t.players.length) : null,
         !M.live.length && !M.upcoming.length && !M.results.length ? el('div', { class: 'empty' }, 'No matches yet.') : null);
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.status === 404 ? 'This team is not on the website.' : e.message)));
     return [el('div', { class: 'match-head' }, el('a', { href: '/teams', 'data-nav': '' }, '‹ Teams & clubs')), box];
@@ -793,14 +794,35 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     timer = setInterval(() => { if (!document.body.contains(box)) return clearInterval(timer); if (!box.querySelector('textarea') || !box.querySelector('textarea').value) load().catch(() => {}); }, 60000);
     return box;
   }
+  // ---- a player card (1.19.2): the headshot on a slanted panel in the team's colour (no headshot: the team's logo), the
+  // first name above the surname on a dark bar, the team's logo in a slanted tag, and tags for the shirt number (it is
+  // per team), the position and the captain
+  function playerCard(p, t = {}, { link = true } = {}) {
+    const first = String(p.first || '').trim(), last = String(p.last || '').trim() || first, n = last.length;
+    const tags = [p.number ? el('span', { class: 'plc-t num' }, '#' + p.number) : null, p.position ? el('span', { class: 'plc-t' }, String(p.position).toUpperCase()) : null, p.captain ? el('span', { class: 'plc-t capt' }, 'CAPTAIN') : null].filter(Boolean);
+    // the names in the team's secondary colour; one too dark to read on the dark bar falls back to the accent
+    const lum = (c) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(String(c || '')); if (!m) return -1; const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]; const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const c2 = safeCol(t.color2, ''), txt = c2 && lum(c2) > 0.2 ? c2 : 'var(--accent)';
+    const card = el(link ? 'a' : 'div', { class: 'plc', style: `--c:${safeCol(t.color, '#3a3a3a')};--t:${txt};--n:${Math.max(6, n)}`, ...(link ? { href: '/player/' + encodeURIComponent(p.id), 'data-nav': '' } : {}), title: [first, last].filter(Boolean).join(' ') },
+      el('div', { class: 'plc-panel' + (p.image ? '' : ' nohead') }, t.logo ? el('img', { class: 'plc-pwm', src: img(t.logo), alt: '', loading: 'lazy' }) : null),   // the team's logo, faded, inside the panel (big when there is no headshot)
+      p.number ? el('b', { class: 'plc-num' }, p.number) : null,
+      p.image ? el('img', { class: 'plc-photo', src: img(p.image), alt: '', loading: 'lazy' }) : null,
+      tags.length ? el('div', { class: 'plc-tags' }, tags) : null,
+      el('div', { class: 'plc-bar' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null,
+        first && first !== last ? el('i', { class: 'plc-first' }, first.toUpperCase()) : null, el('b', { class: 'plc-last' }, last.toUpperCase())),
+      el('div', { class: 'plc-logo' }, t.logo ? el('img', { src: img(t.logo), alt: t.name || '' }) : null));
+    return card;
+  }
   // ---- a player's profile (/player/<id>), for teams that switch them on
   function playerPage(id) {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     get('/api/public/player/' + encodeURIComponent(id)).then((p) => {
       document.title = `${p.name} – ${D.site || 'RegemarkFP'}`;
       const st = Object.entries(p.stats || {});
-      box.replaceChildren(el('div', { class: 'thead' }, p.image ? el('img', { class: 'tlogo big', src: img(p.image), alt: '', style: { borderRadius: '50%', objectFit: 'cover' } }) : el('span', { class: 'tlogo big ph', style: { background: '#444', borderRadius: '50%' } }, p.name.slice(0, 1)),
-        el('div', { class: 'grow' }, el('h1', {}, p.name), el('div', { class: 'sub' }, [p.position, ...p.teams.map((t) => `${t.name}${t.number ? ' #' + t.number : ''}`)].filter(Boolean).join(' · ')))),
+      // one card per team: the shirt number, position and captaincy are the team's (1.19.2)
+      const cards = (p.teams.length ? p.teams : [{}]).map((t) => playerCard({ ...p, number: t.number || '', position: t.position || p.position || '', captain: !!t.captain }, t, { link: false }));
+      box.replaceChildren(el('div', { class: 'plc-head' }, el('div', { class: 'plc-grid' + (cards.length === 1 ? ' one' : '') }, cards),
+        el('div', { class: 'grow' }, el('h1', {}, p.name), el('div', { class: 'sub' }, p.teams.map((t) => el('a', { href: '/team/' + encodeURIComponent(t.id), 'data-nav': '' }, t.name)).reduce((a, x, i) => (i ? [...a, ' · ', x] : [x]), [])))),
         el('div', { class: 'tgrid' }, el('div', { class: 'tcard' }, el('div', {}, el('div', { class: 'sub' }, 'Matches'), el('b', { style: { fontSize: '26px' } }, String(p.matches)))),
           st.map(([k, v]) => el('div', { class: 'tcard' }, el('div', {}, el('div', { class: 'sub' }, k), el('b', { style: { fontSize: '26px' } }, String(v)))))),
         p.recent.length ? section('Recent matches', el('div', { class: 'up-list' }, p.recent.map((m) => el('a', { class: 'up-row', href: '/match/' + m.id, 'data-nav': '' }, el('div', { class: 'what' }, el('b', {}, m.name), el('span', { class: 'sub' }, [m.date, m.score].filter(Boolean).join(' · '))))))) : null);
