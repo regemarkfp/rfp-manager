@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.4
+
+- Competition pages get a **Teams** tab: every team that has a match in the competition, as team cards (A–Z), next to Fixtures, Results and Log.
+
 ### 1.20.3
 
 - Player pages have a new heading (Ruan's PLAYER_PROFILE design): a slim band with the headshot on a 20° panel in the team colour (stepping out over the top), the first name in light italic and the SURNAME in bold in the accent colour with the player's tags (shirt number, role, captain, own tags), and the team logo on a panel on the right. Under it: team, role, nationality and batting / bowling style.
