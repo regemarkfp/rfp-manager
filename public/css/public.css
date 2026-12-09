@@ -645,3 +645,32 @@ table.log .pts { color: var(--accent); }
 img.fxc-logo.ph.sp, img.tmc-logo.ph.sp, img.thero-logo.ph.sp { object-fit: contain; padding: 6%; }
 .mc-top, .mc-banner, .mc-banner .fxc.mhero { width: 100%; min-width: 0; }
 .mc:not(.no-top) .mc-stats .ms .board { display: none; }   /* the banner above shows the score */
+
+/* ---- 1.19.2: player cards. The headshot on a 20° panel in the team's colour, first name over the surname on a dark bar,
+   the team's logo in a slanted tag. Slants: dx = tan20 × dy × (16/15 height to width). */
+.plc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 18px 14px; }
+.plc-grid.one { grid-template-columns: minmax(0, 340px); }
+.plc { position: relative; display: block; aspect-ratio: 15 / 16; container-type: inline-size; color: #fff; text-decoration: none; font-family: Barlow, 'Segoe UI', sans-serif; }
+.plc > * { position: absolute; }
+.plc-panel { left: 0; right: 0; top: 22%; bottom: 15%; background: var(--c); clip-path: polygon(29.45% 0, 95% 0, 70.55% 100%, 5% 100%); transition: filter .25s; }
+.plc-pwm { position: absolute; left: 12%; width: 76%; top: 4%; height: 92%; object-fit: contain; opacity: .4; filter: blur(.4px); }
+.plc-panel.nohead .plc-pwm { left: 8%; width: 84%; top: 2%; height: 96%; opacity: .5; filter: none; }
+.plc-num { top: 22.5%; right: 8%; font-family: Saira, Barlow, sans-serif; font-weight: 800; font-style: italic; font-size: 17cqw; line-height: 1; color: rgba(255,255,255,.16); }
+.plc-photo { left: 8%; right: 8%; top: 2%; bottom: 15%; width: 84%; height: 83%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 6px 14px rgba(0,0,0,.45)); transition: transform .35s cubic-bezier(.2,.7,.2,1); transform-origin: bottom center; }
+.plc-tags { left: 5%; bottom: 16.5%; display: flex; flex-wrap: wrap; gap: 1.4cqw; max-width: 66%; }
+.plc-t { transform: skewX(-20deg); background: rgba(10,10,10,.85); color: #fff; font-weight: 700; font-size: max(9px, 3.6cqw); letter-spacing: .06em; padding: .5cqw 2.2cqw; white-space: nowrap; }
+.plc-t.num { background: var(--t, var(--accent)); color: #0b0b0b; }
+.plc-t.capt { background: #fff; color: #0b0b0b; }
+.plc-bar { left: 5%; bottom: 0; width: 67%; height: 15%; background: #1f1f1f; overflow: hidden; clip-path: polygon(0 0, 100% 0, 91.3% 100%, 0 100%); display: flex; flex-direction: column; justify-content: center; padding: 0 9% 0 6%; }
+.plc-bar .wm { position: absolute; inset: -40% 0; width: 100%; height: 180%; object-fit: cover; opacity: .14; filter: grayscale(.2); }
+.plc-bar > i, .plc-bar > b { position: relative; color: var(--t, var(--accent)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: .95; }
+.plc-first { font-style: italic; font-weight: 300; font-size: 4.6cqw; letter-spacing: .02em; }
+.plc-last { font-weight: 800; font-size: min(8.4cqw, calc(46cqw / (var(--n) * .7))); letter-spacing: .005em; }
+.plc-logo { right: 9%; bottom: 0; width: 27%; height: 15.6%; background: var(--c); clip-path: polygon(22.3% 0, 100% 0, 77.7% 100%, 0 100%); display: grid; place-items: center; }
+.plc-logo img { width: 52%; height: 84%; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
+a.plc:hover .plc-photo, a.plc:focus-visible .plc-photo { transform: scale(1.04); }
+a.plc:hover .plc-panel { filter: brightness(1.12); }
+a.plc:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.plc-head { display: flex; flex-direction: column-reverse; gap: 14px; margin-bottom: 18px; }
+.plc-head .plc-grid, .plc-head .plc-grid.one { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 320px)); }
+@media (max-width: 640px) { .plc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; } .plc-head .plc-grid, .plc-head .plc-grid.one { grid-template-columns: minmax(0, 1fr); } }
