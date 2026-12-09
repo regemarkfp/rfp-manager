@@ -59,7 +59,24 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     return el('div', { class: 'thumb', style: { backgroundImage: bg ? `url("${bg}")` : `linear-gradient(135deg, ${ch.color || '#00ff82'}55, #151515 70%)` } },
       !bg && ch.logo ? el('img', { class: 'logo', src: img(ch.logo), alt: '' }) : !bg ? el('div', { class: 'thumb-name' }, ch.name || '') : null, badges);
   }
+  // the match a stream shows (1.20.10): the one live now, else the next one coming, else the first – from the site's matches
+  function streamMatch(s) {
+    const ids = (s && !s.start && s.fixtures) || [];
+    if (!ids.length || !D || !D.matches) return null;
+    const all = [...(D.matches.live || []), ...(D.matches.upcoming || []), ...(D.matches.results || [])], ms = ids.map((id) => all.find((x) => x.id === id)).filter(Boolean);
+    return ms.find((x) => x.status === 'Live') || ms.filter((x) => x.status !== 'Completed').sort((a, b) => String(a.date + a.time).localeCompare(String(b.date + b.time)))[0] || ms[0] || null;
+  }
+  // a stream and the match stream of one of its matches are one card (the match's)
+  function uniqStreams(list) {
+    const seen = new Set();
+    return (list || []).filter((s) => { const m = streamMatch(s), k = m ? 'm:' + m.id : 's:' + s.slug; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
   function streamCard(s, opts = {}) {
+    // a stream with a match on it: that match's card, with the animation (1.20.10)
+    const sm = streamMatch(s);
+    if (sm) return el('div', { class: 'card scard-m' }, matchCard({ ...sm, watch: sm.watch || { href: '/watch/' + s.slug, live: !!s.live } }),
+      el('div', { class: 'meta' }, opts.noChannel ? null : el('a', { href: '/c/' + s.channel.slug, 'data-nav': '' }, avatar(s.channel.logo, s.channel.name, 'chlogo')),
+        el('div', {}, el('b', {}, s.title), el('div', { class: 'sub' }, opts.noChannel ? '' : s.channel.name, opts.noChannel ? null : el('br'), s.live ? `● LIVE · ${s.viewers || 0} watching` : 'Upcoming · ' + day(s.date, s.time)))));
     const href = s.href || '/watch/' + s.slug + (s.match ? '?m=' + encodeURIComponent(s.match) : s.start ? '?v=' + encodeURIComponent(s.start) : '');
     const badges = s.live ? el('span', { class: 'badge live' }, '● LIVE') : s.start ? (s.duration > 0 ? el('span', { class: 'badge dur' }, dur(s.duration)) : s.youtube ? el('span', { class: 'badge dur' }, 'YouTube') : null) : el('span', { class: 'badge when' }, day(s.date, s.time));
     const sub = s.live ? `${s.viewers || 0} watching` : s.start ? (s.of ? s.of + ' · ' : '') + ago(s.start) : 'Upcoming · ' + day(s.date, s.time);
@@ -1035,9 +1052,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     // the parts of the page (Content → Website can put them in another order, with rows of its own between)
     const B = {
       hero: heroLive,
-      live: (t, rest) => section(t || 'Live now', (rest ? live.slice(1) : live).length ? el('div', { class: 'grid' }, (rest ? live.slice(1) : live).map((x) => streamCard(x))) : null),
+      live: (t, rest) => section(t || 'Live now', (rest ? live.slice(1) : live).length ? el('div', { class: 'grid' }, uniqStreams(rest ? live.slice(1) : live).map((x) => streamCard(x))) : null),
       liveMatches: (t) => section(mLive.length ? t || 'Live matches' : '', mLive.length ? el('div', { class: 'matches' }, mLive.map(matchCard)) : null),
-      upcoming: (t) => section(t || 'Coming up', up.length ? el('div', { class: 'grid' }, up.slice(0, 8).map((x) => streamCard(x))) : null),
+      upcoming: (t) => section(t || 'Coming up', up.length ? el('div', { class: 'grid' }, uniqStreams(up).slice(0, 8).map((x) => streamCard(x))) : null),
       videos: (t) => section(t || 'Videos', vids.length ? el('div', { class: 'grid' }, vids.slice(0, 24).map((x) => streamCard(x))) : null, vids.length > 24 ? el('a', { href: '/videos', 'data-nav': '' }, 'See all ' + vids.length) : ''),
       series: (t) => section(t || 'Series', sers.length ? el('div', { class: 'grid' }, sers.slice(0, 12).map(seriesCard)) : null),
       playlists: (t) => section(t || 'Playlists', pls.length ? el('div', { class: 'grid' }, pls.slice(0, 12).map(playlistCard)) : null),
@@ -1046,7 +1063,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       channels: (t) => section(t || 'Channels', chans.length ? el('div', { class: 'chans' }, chans.map(chanChip)) : null),
     };
     if (D.layout && !q) return laidOut(D.layout, { ...B, live: (t) => B.live(t, D.layout.heroMode === 'auto') });
-    const out = [heroLive(), first && live.length > 1 ? el('div', { class: 'grid', style: { marginTop: '18px' } }, live.slice(1).map((x) => streamCard(x))) : null,
+    const out = [heroLive(), first && live.length > 1 ? el('div', { class: 'grid', style: { marginTop: '18px' } }, uniqStreams(live.slice(1)).map((x) => streamCard(x))) : null,
       B.liveMatches(), B.upcoming(), B.videos(), B.series(), B.playlists(), B.fixtures(), B.results(), B.channels()];
     const any = live.length + up.length + vids.length + mLive.length + mUp.length + mRes.length + chans.length;
     return any ? out : el('div', { class: 'empty' }, q ? 'Nothing matches your search.' : 'Nothing to show yet. Live streams, videos and matches appear here.');
@@ -1206,7 +1223,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const live = D.live.filter(mine), up = D.upcoming.filter(mine), vids = videosOf(D.videos).filter(mine);
     const chans = D.channels.filter((c) => subs.has(c.id));
     if (!chans.length) return el('div', { class: 'signin-box' }, el('h2', {}, 'No subscriptions yet'), el('p', {}, 'Open a channel and press Subscribe.'), el('div', { class: 'chans', style: { justifyContent: 'center', flexWrap: 'wrap' } }, D.channels.map(chanChip)));
-    return [section('Live now', live.length ? el('div', { class: 'grid' }, live.map((s) => streamCard(s))) : null), section('Coming up', up.length ? el('div', { class: 'grid' }, up.map((s) => streamCard(s))) : null),
+    return [section('Live now', live.length ? el('div', { class: 'grid' }, uniqStreams(live).map((s) => streamCard(s))) : null), section('Coming up', up.length ? el('div', { class: 'grid' }, uniqStreams(up).map((s) => streamCard(s))) : null),
       section('Latest videos', vids.length ? el('div', { class: 'grid' }, vids.map((s) => streamCard(s))) : null), section('Your channels', el('div', { class: 'chans' }, chans.map(chanChip)))];
   }
   async function channelPage(slug, tab) {
@@ -1264,8 +1281,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     };
     const pls = c.playlists || [];
     const CB = {
-      live: (tt) => section(tt || 'Live now', live.length ? el('div', { class: 'grid' }, live.map((x) => streamCard(x, { noChannel: true }))) : null),
-      upcoming: (tt) => section(tt || 'Coming up', up.length ? el('div', { class: 'grid' }, up.slice(0, 8).map((x) => streamCard(x, { noChannel: true }))) : null),
+      live: (tt) => section(tt || 'Live now', live.length ? el('div', { class: 'grid' }, uniqStreams(live).map((x) => streamCard(x, { noChannel: true }))) : null),
+      upcoming: (tt) => section(tt || 'Coming up', up.length ? el('div', { class: 'grid' }, uniqStreams(up).slice(0, 8).map((x) => streamCard(x, { noChannel: true }))) : null),
       videos: (tt) => section(tt || 'Videos', vids.length ? el('div', { class: 'grid' }, vids.slice(0, 12).map((x) => streamCard(x, { noChannel: true }))) : null),
       series: (tt) => section(tt || 'Series', sers.length ? el('div', { class: 'grid' }, sers.slice(0, 8).map(seriesCard)) : null),
       playlists: (tt) => section(tt || 'Playlists', pls.length ? el('div', { class: 'grid' }, pls.slice(0, 8).map(playlistCard)) : null),
@@ -1276,7 +1293,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       : t === 'playlists' ? (pls.length ? el('div', { class: 'grid' }, pls.map(playlistCard)) : el('div', { class: 'empty' }, 'No playlists yet.'))
       : t === 'videos' ? (vids.length ? channelVideos(vids) : el('div', { class: 'empty' }, 'No videos yet.'))
         : c.layout ? laidOut(c.layout, CB, { noChannel: true })
-        : [section('Live now', live.length ? el('div', { class: 'grid' }, live.map((s) => streamCard(s, { noChannel: true }))) : null), section('Coming up', up.length ? el('div', { class: 'grid' }, up.slice(0, 8).map((s) => streamCard(s, { noChannel: true }))) : null),
+        : [section('Live now', live.length ? el('div', { class: 'grid' }, uniqStreams(live).map((s) => streamCard(s, { noChannel: true }))) : null), section('Coming up', up.length ? el('div', { class: 'grid' }, uniqStreams(up).slice(0, 8).map((s) => streamCard(s, { noChannel: true }))) : null),
           section('Series', sers.length ? el('div', { class: 'grid' }, sers.slice(0, 8).map(seriesCard)) : null),
           section('Playlists', pls.length ? el('div', { class: 'grid' }, pls.slice(0, 8).map(playlistCard)) : null),
           section('Videos', vids.length ? el('div', { class: 'grid' }, vids.slice(0, 12).map((s) => streamCard(s, { noChannel: true }))) : null), !live.length && !up.length && !vids.length && !sers.length ? el('div', { class: 'empty' }, 'Nothing here yet.') : null];
