@@ -94,7 +94,7 @@
       { k: 'sports', l: 'Sports', t: 'multi', opts: 'sports' },
       { k: 'dateOfBirth', l: 'Date of birth', t: 'date', help: 'Age is worked out from this.' }, { k: 'height', l: 'Height (cm)', t: 'number' }, { k: 'weight', l: 'Weight (kg)', t: 'number' },
       { k: 'gamertag', l: 'Gamertag / in-game name', t: 'text', help: 'E-Sports: the name the game shows, so the game\'s stats count for this player (Rocket League stats).' },
-      { k: 'nationality', l: 'Nationality', t: 'text' }, { k: 'position', l: 'Position', t: 'text' }, { k: 'positionType', l: 'Position type', t: 'combo', opts: POSITION_TYPES }, { k: 'image', l: 'Photo', t: 'image' },
+      { k: 'nationality', l: 'Nationality', t: 'text' }, { k: 'tags', l: 'Tags', t: 'text', ph: 'e.g. Overseas, U23, Wildcard', help: 'Shown as tags on the player card on the website, separated by commas.' }, { k: 'position', l: 'Position', t: 'text' }, { k: 'positionType', l: 'Position type', t: 'combo', opts: POSITION_TYPES }, { k: 'image', l: 'Photo', t: 'image' },
       { k: 'archived', l: 'Archived (greyed out in lists, left out of pickers)', t: 'bool' }] },
 
     venue: { label: 'Venue', plural: 'Venues', group: 'Assets', title: (d) => d.name, cols: ['name', 'city', 'country', 'sports', 'capacity'], fields: [
