@@ -32,10 +32,15 @@
   .ms .replay { display: inline-grid; place-items: center; width: 22px; height: 22px; margin: 0 6px; border-radius: 50%; background: var(--ms-accent); color: #111; text-decoration: none; font-size: 10px; vertical-align: middle; }
   .ms .ev .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 6px; vertical-align: middle; }
   .ms .bars { display: grid; gap: 10px; }
-  .ms .bar { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
-  .ms .bar .l { text-align: center; color: var(--ms-dim); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; grid-column: 1 / -1; margin-bottom: -6px; }
-  .ms .bar .v { font-weight: 700; } .ms .bar .v.b { text-align: right; }
-  .ms .bar .track { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ms-line); }
+  .ms .tsb { display: grid; grid-template-columns: 52px 1fr 52px; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+  .ms .tsb .l { text-align: center; color: var(--ms-dim); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; grid-column: 1 / -1; margin-bottom: -6px; }
+  .ms .tsb .v { font-weight: 700; } .ms .tsb .v.b { text-align: right; }
+  .ms .tsb .track { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--ms-line); }
+  .ms .tsb .track i { display: block; height: 100%; }   /* (1.20.18) the bars were inline: no width */
+  .ms .lvh { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; margin: 6px 0 2px; }
+  .ms .lvt { display: flex; align-items: center; gap: 10px; min-width: 0; } .ms .lvt.B { flex-direction: row-reverse; text-align: right; }
+  .ms .lvt img { width: 40px; height: 40px; object-fit: contain; } .ms .lvt b { font-family: Saira, Barlow, sans-serif; font-size: 18px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms .lvt span { font: 800 26px Saira, Barlow, sans-serif; margin: 0 6px; } .ms .lvh .clock { font: 700 18px Saira, Barlow, sans-serif; color: var(--ms-dim); font-variant-numeric: tabular-nums; }
   .ms .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .ms h4 { margin: 14px 0 6px; font-size: 14px; }
   .ms .empty { color: var(--ms-dim); padding: 14px 4px; }
@@ -132,7 +137,7 @@
         el('div', { class: 'psb-r' + (p.number ? ' num' : '') }, p.number ? el('b', {}, '#' + p.number) : null)));
   }
   function mount(box, id, opts = {}) {
-    let data = null, tab = '', timer = null, ticker = null, stopped = false;
+    let data = null, tab = '', timer = null, ticker = null, stopped = false, wasLive = false;
     const root = el('div', { class: 'ms' + (opts.compact ? ' compact' : '') });
     box.replaceChildren(root);
     // team colours, unless both teams share one (or have none): then two that tell them apart
@@ -172,7 +177,7 @@
       return el('div', {},
         el('div', { class: 'bars' }, rows.map((s) => {
           const a = num(s.a), b = num(s.b), tot = a + b;
-          return el('div', { class: 'bar' }, el('div', { class: 'l' }, s.label), el('span', { class: 'v' }, String(s.a)),
+          return el('div', { class: 'tsb' }, el('div', { class: 'l' }, s.label), el('span', { class: 'v' }, String(s.a)),
             el('div', { class: 'track' }, el('i', { style: { width: (tot ? (a / tot) * 100 : 50) + '%', background: colour('A') } }), el('i', { style: { width: (tot ? (b / tot) * 100 : 50) + '%', background: colour('B') } })),
             el('span', { class: 'v b' }, String(s.b)));
         })),
@@ -217,6 +222,36 @@
         i.fow.length ? el('div', { class: 'small', style: { margin: '6px 0' } }, 'Fall of wickets: ' + i.fow.map((w) => `${w.score}-${w.wicket} (${w.name}, ${w.over})`).join(', ')) : null,
         i.bowling.length ? [el('h4', {}, 'Bowling'), el('div', { class: 'psbs' }, i.bowling.map((b) => bar(b, i.team === 'A' ? 'B' : 'A', [['O', b.overs], ['M', b.maidens], ['R', b.runs], ['W', b.wickets], ['ECON', b.econ]], b.current ? 'BOWLING' : '')))] : null)));
     }
+    // ---- while the match is live (1.20.18): what matters now, first under the picture
+    function liveNow() {
+      if (data.kind === 'cricket') {
+        const inns = data.innings || [];
+        const i = inns.slice().reverse().find((x) => !x.complete) || inns[inns.length - 1];
+        if (!i) return el('div', { class: 'empty' }, 'The match has not started yet.');
+        const bowlK = i.team === 'A' ? 'B' : 'A';
+        const bat = (b) => bar(b, i.team, [['R', b.runs + (b.batting ? '*' : '')], ['B', b.balls], ['4s', b.fours], ['6s', b.sixes], ['SR', b.sr]], b.batting ? (b.onStrike ? 'ON STRIKE' : 'NOT OUT') : b.howOut);
+        const bowl = (b) => bar(b, bowlK, [['O', b.overs], ['M', b.maidens], ['R', b.runs], ['W', b.wickets], ['ECON', b.econ]], b.current ? 'BOWLING' : '');
+        const crease = i.batting.filter((b) => b.batting).sort((x, y) => (y.onStrike ? 1 : 0) - (x.onStrike ? 1 : 0));
+        const now = i.bowling.filter((b) => b.current);
+        const facts = [`RR ${i.runRate}`, i.target ? `Target ${i.target}` : '', i.runsNeeded !== null && i.runsNeeded !== undefined && i.target ? `Need ${i.runsNeeded}` : '', i.requiredRate && i.target ? `RRR ${i.requiredRate}` : '', i.partnership ? `Partnership ${i.partnership.runs} (${i.partnership.balls})` : ''].filter(Boolean);
+        return el('div', { class: 'inn lv' },
+          el('div', { class: 'hd' }, el('span', {}, i.title), el('span', {}, `${i.score} (${i.overs} ov)`)),
+          el('div', { class: 'small' }, facts.join(' · ')),
+          i.thisOver && i.thisOver.length && !i.complete ? el('div', { class: 'small' }, 'This over: ', i.thisOver.map((b) => el('span', { class: 'ball' }, b))) : null,
+          crease.length ? [el('h4', {}, 'At the crease'), el('div', { class: 'psbs' }, crease.map(bat))] : null,
+          now.length ? [el('h4', {}, 'Bowler'), el('div', { class: 'psbs' }, now.map(bowl))] : null,
+          el('h4', {}, 'Batting card'), el('div', { class: 'psbs' }, i.batting.map(bat)),
+          i.extras ? el('div', { class: 'small', style: { margin: '6px 0' } }, `Extras ${i.extras.total}${i.extras.detail ? ' (' + i.extras.detail + ')' : ''}`) : null,
+          i.yetToBat.length ? el('div', { class: 'small', style: { margin: '6px 0' } }, 'Yet to bat: ' + i.yetToBat.join(', ')) : null,
+          i.fow.length ? el('div', { class: 'small', style: { margin: '6px 0' } }, 'Fall of wickets: ' + i.fow.map((w) => `${w.score}-${w.wicket} (${w.name}, ${w.over})`).join(', ')) : null,
+          i.bowling.length ? [el('h4', {}, 'Bowling card'), el('div', { class: 'psbs' }, i.bowling.map(bowl))] : null);
+      }
+      // other sports: the team numbers the scorer keeps (possession, passes, kicks …) and the latest moments
+      const recent = (data.timeline || []).slice(0, 5);
+      const tm = (k) => { const t = (data.teams || [])[k === 'A' ? 0 : 1] || {}; return el('div', { class: 'lvt ' + k }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null, el('b', { style: { color: colour(k) } }, t.name || (k === 'A' ? 'Home' : 'Away')), data.score ? el('span', {}, String(data.score[k === 'A' ? 0 : 1])) : null); };
+      return el('div', { class: 'lv' }, el('div', { class: 'lvh' }, tm('A'), data.clock ? el('span', { class: 'clock', 'data-clock': '' }, fmt(data.clock.ms)) : el('span', {}, data.period || ''), tm('B')), el('h4', {}, 'Match stats'), teamStats(),
+        recent.length ? [el('h4', {}, 'Latest'), el('div', { class: 'tl' }, recent.map((e) => { const side = e.team === 'B' ? 'B' : e.team === 'A' ? 'A' : ''; const dot = side ? el('span', { class: 'dot', style: { background: colour(side) } }) : null; return el('div', { class: 'ev ' + side + (side ? '' : ' status') }, el('span', { class: 't' }, e.ct || ''), el('span', { class: 'x' }, side === 'B' ? [e.text, dot] : [dot, e.text])); }))] : null);
+    }
     function info() {
       const rows = [['Competition', data.competition], ['Venue', data.venue], ['Date', [data.date, data.time].filter(Boolean).join(' ')], ['Commentators', (data.commentators || []).join(', ')], ...(data.officials || []).map((o) => { const i = o.indexOf(':'); return i > 0 ? [o.slice(0, i), o.slice(i + 1).trim()] : ['Official', o]; })].filter((r) => r[1]);
       return rows.length ? el('table', {}, el('tbody', {}, rows.map(([k, v]) => el('tr', {}, el('td', { class: 'small', style: { width: '36%' } }, k), el('td', {}, v))))) : el('div', { class: 'empty' }, 'No details.');
@@ -226,10 +261,14 @@
       if (!data) return;
       const sq = (data.squads || []).length ? [['squads', 'Squads']] : [];
       const started = data.kind === 'cricket' ? (data.innings || []).length > 0 : !!(data.timeline || data.teamStats);
-      const tabs = data.kind === 'cricket' && started ? [['card', 'Scorecard'], ...sq, ['info', 'Match info']]
-        : started ? [['tl', 'Match'], ['stats', 'Team stats'], ['players', 'Players'], ...sq, ['info', 'Match info']] : [...sq, ['info', 'Match info']];
+      const live = data.status === 'Live' && started;
+      const tabs = data.kind === 'cricket' && started ? [...(live ? [['live', 'Live']] : []), ['card', 'Scorecard'], ...sq, ['info', 'Match info']]
+        : started ? [...(live ? [['live', 'Live']] : []), ['tl', 'Match'], ...(live ? [] : [['stats', 'Team stats']]), ['players', 'Players'], ...sq, ['info', 'Match info']] : [...sq, ['info', 'Match info']];
+      // the match goes live: its live numbers come up first (1.20.18)
+      if (live && !wasLive) tab = 'live';
+      wasLive = live;
       if (!tabs.some((t) => t[0] === tab)) tab = tabs[0][0];
-      const body = tab === 'squads' ? squads() : tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
+      const body = tab === 'live' ? liveNow() : tab === 'squads' ? squads() : tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
       root.replaceChildren(opts.noBoard ? null : board(), opts.noTabs ? null : el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { class: k === tab ? 'on' : '', role: 'tab', onclick: () => { tab = k; paint(); } }, l))), body);
     }
     // the game clock runs on between updates

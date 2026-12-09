@@ -132,10 +132,16 @@
     lineup();
     const sm = !info.needs && window.MatchStats ? pickStats || (!vodStart && info.card && info.card.id) || info.statsMatch || '' : '';
     fans(sm);   // the fan vote for that match, on this page too (1.20.12)
-    if (sm !== statsFor) { if (statsBox) statsBox.stop(); statsBox = null; statsFor = sm; $('mstats').replaceChildren(); if (sm) statsBox = window.MatchStats.mount($('mstats'), sm, { noBoard: true, onMissing: () => { $('mstats').replaceChildren(); } }); }
+    if (sm !== statsFor) { if (statsBox) statsBox.stop(); statsBox = null; statsFor = sm; $('mstats').replaceChildren(); if (sm) statsBox = window.MatchStats.mount($('mstats'), sm, { noBoard: true, onMissing: () => { $('mstats').replaceChildren(); }, onData: (x) => placeStats(x && x.status === 'Live') }); }
     // 1.20.17: a stream with a match list has no Full stream section – Finished matches replaces it (Ruan)
     $('vids').replaceChildren(...mList, ...(vids.length && !hasLineup() ? [el('h3', {}, mts.length ? 'Full stream' : 'Recordings'), el('div', { class: 'vids' }, info.live ? el('a', { href: liveHref((info.lineup || []).find((m) => m.current)), class: vodStart ? '' : 'on' }, el('b', {}, '● Live now'), el('small', {}, `${info.viewers || 0} watching`)) : null,
       vids.map((v) => el('a', { href: '/watch/' + encodeURIComponent(slug) + '?v=' + encodeURIComponent(v.start), class: v.start === vodStart ? 'on' : '' }, el('b', {}, v.title || new Date(v.start).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), el('small', {}, (v.title ? new Date(v.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' : '') + dur(v.duration)))))] : []));
+  }
+  // a live match's numbers sit right under the picture and its channel; otherwise under the fans' vote (1.20.18)
+  function placeStats(live) {
+    const ms = $('mstats'), fb = document.getElementById('wfans');
+    if (live) { if (ms.previousElementSibling !== $('desc')) $('desc').after(ms); }
+    else if (fb && fb.nextElementSibling !== ms) fb.after(ms);
   }
   // ---- the fans' corner (1.20.12): who wins (until kick-off) and player of the match, like the match page
   let fansFor = '', fansTimer = null;
@@ -332,7 +338,7 @@
     const rows = ahead.map((m) => {
       let label;
       const day = !m.date || m.date === today() ? '' : m.date === tomorrow() ? 'TOMORROW ' : new Date(m.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() + ' ';
-      if (m.current && (m.status === 'Live' || info.live || (info.card && info.card.running))) label = (m.status === 'Live' || info.live ? 'CURRENT MATCH' : 'UP NEXT') + (m.score && m.status === 'Live' ? ' · ' + m.score : '');
+      if (m.current && (m.status === 'Live' || info.live || (info.card && info.card.running))) label = (m.status === 'Live' || info.live ? 'CURRENT MATCH' : 'UP NEXT') + (m.score && m.status === 'Live' && !side ? ' · ' + m.score : '');
       else if (!nextSeen) { nextSeen = true; label = 'NEXT MATCH' + (hm(m) ? ' - ' + day + hm(m) : ''); }
       else label = day ? day.trim() + (hm(m) ? ' - ' + hm(m) : '') : 'LATER' + (hm(m) ? ' - ' + hm(m) : '');
       if (m.current && label.startsWith('NEXT')) nextSeen = true;
