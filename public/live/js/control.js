@@ -141,6 +141,8 @@
             <button class="btn lg danger" data-bug="show">TAKE BUG</button>
             <button class="btn lg primary" data-bug="update">UPDATE</button>
             <button class="btn lg" data-bug="hide">OUT</button>
+            <button class="btn" data-binv="mini" title="Animate the score bar to its small size">MINI</button>
+            <button class="btn" data-binv="large" title="Animate the score bar back to full size">LARGE</button>
             <span class="grow"></span>
             <label class="chk"><input type="checkbox" id="auto-wipes" ${s.gfx.autoWipes ? 'checked' : ''}> Auto FOUR / SIX / WICKET wipes</label>
           </div>
@@ -188,6 +190,8 @@
       $('#strip-go', el).onclick = setCustom;
       $('#strip-custom', el).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); setCustom(); } };
       $$('[data-bug]', el).forEach(b => b.onclick = () => CG.gfx(b.dataset.bug, { id: 'scorebug' }));
+      // Ruan's score bar (1.20.5): MINI / LARGE invoke the template's own transition on the bug that is on air
+      $$('[data-binv]', el).forEach(b => b.onclick = () => { const e = st().gfx.onAir.find(x => x.graphicId === 'scorebug' && !x.preview); if (e) CG.gfx('invoke', { key: e.key, method: b.dataset.binv }); });
       $('#auto-wipes', el).onchange = e => CG.gfx('autoWipes', { enabled: e.target.checked });
       return el;
     },
