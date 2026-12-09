@@ -142,7 +142,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     // with a stream (live, coming, or the match's part of the recording): the watch page – the picture, the chat and the
     // match's stats under it; without one: the match centre
     // the match centre: the picture (when there is a stream), fans, stats and comments (1.18.0)
-    const go = () => { history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
+    // 1.20.15: a match with a stream opens its page as the watch page (a full page load: the server serves it)
+    const go = () => { if (m.watch) { location.href = '/match/' + encodeURIComponent(m.id); return; } history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
     if (hero) { card.className = 'fxc open mhero'; card.removeAttribute('role'); card.removeAttribute('tabindex'); card.append(art); return card; }
     const open = (e) => {
       if (e.target.closest('a')) return;
@@ -976,6 +977,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   function matchPage(id) {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     const m = [...(D.matches.live || []), ...(D.matches.upcoming || []), ...(D.matches.results || [])].find((x) => x.id === id);
+    // reached inside the site while the match has a stream: load its watch page (once, should the server disagree)
+    if (m && m.watch) { let seen = ''; try { seen = sessionStorage.getItem('rfp-mp') || ''; sessionStorage.setItem('rfp-mp', id + '|' + Date.now()); } catch (e) { seen = id + '|' + Date.now(); } const [sid, at] = seen.split('|'); if (!(sid === id && Date.now() - Number(at) < 8000)) { location.replace('/match/' + encodeURIComponent(id)); return el('div', { class: 'empty' }, 'Loading…'); } }
     const head = el('div', { class: 'match-head' }, el('a', { href: '/matches', 'data-nav': '' }, '‹ Matches'),
       m && m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href, target: '_blank', rel: 'noopener' }, 'Full screen ↗') : null);
     const muted = () => !!(D.me && (D.me.muted || []).includes(id));
@@ -1009,7 +1012,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       paint();
     })();
     if (centre) centre.stop();
-    centre = window.MatchStats ? window.MatchStats.mount(box, id, { onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => {
+    centre = window.MatchStats ? window.MatchStats.mount(box, id, { noBoard: true, onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => {
       document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`;
       // the banner follows the score (the stats come in every few seconds)
       const i = top && top.querySelector('.fxc-names i'); if (i && x.score) { i.textContent = x.kind === 'cricket' ? x.score.join(' · ') : x.score.join(' – '); i.className = 'sc'; }

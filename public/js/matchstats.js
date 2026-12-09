@@ -1,6 +1,6 @@
 /* The match centre on the public website: a scoreboard, what happened (scores, cards, substitutions), team statistics,
  * players and line-ups, or the full scorecard for cricket. Used on /match/<id> and under the video on watch pages.
- * MatchStats.mount(box, fixtureId, { compact }) → { stop() }. Updates every few seconds while the match is live. */
+ * MatchStats.mount(box, fixtureId, { compact, noBoard (no score box: the page shows the match already, 1.20.15) }) → { stop() }. Updates every few seconds while the match is live. */
 'use strict';
 (() => {
   const CSS = `
@@ -230,7 +230,7 @@
         : started ? [['tl', 'Match'], ['stats', 'Team stats'], ['players', 'Players'], ...sq, ['info', 'Match info']] : [...sq, ['info', 'Match info']];
       if (!tabs.some((t) => t[0] === tab)) tab = tabs[0][0];
       const body = tab === 'squads' ? squads() : tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
-      root.replaceChildren(board(), opts.noTabs ? null : el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { class: k === tab ? 'on' : '', role: 'tab', onclick: () => { tab = k; paint(); } }, l))), body);
+      root.replaceChildren(opts.noBoard ? null : board(), opts.noTabs ? null : el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { class: k === tab ? 'on' : '', role: 'tab', onclick: () => { tab = k; paint(); } }, l))), body);
     }
     // the game clock runs on between updates
     function tick() {
