@@ -15,7 +15,8 @@
     if (!r.ok) throw new Error(j.error || 'Something went wrong');
     return j;
   }
-  const show = (...kids) => $('main').replaceChildren(...kids.flat(Infinity).filter(Boolean));
+  let nasBanner = null;     // the NAS not mounted (1.21.0): on top of every tab
+  const show = (...kids) => $('main').replaceChildren(...[nasBanner, ...kids].flat(Infinity).filter(Boolean));
   const bytes = (n) => (n >= 1e12 ? (n / 1e12).toFixed(2) + ' TB' : n >= 1e9 ? (n / 1e9).toFixed(1) + ' GB' : n >= 1e6 ? (n / 1e6).toFixed(0) + ' MB' : Math.max(0, Math.round(n / 1e3)) + ' KB');
   const dur = (s) => { const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m}m` : `${m}m`; };
   const yes = (b, on = 'On', off = 'Off') => el('span', { class: b ? 'ok' : 'bad' }, b ? on : off);
@@ -129,13 +130,28 @@
     poll();
     return card;
   }
+  // the NAS mirror not mounted (1.21.0): a red card on every tab, with the fix one press away
+  function nasAlert(st, reload) {
+    if (!st || !st.problem) return null;
+    const g = st.guard || {}, msg = el('div', { class: 'small' });
+    const run = (url, body, label) => el('button', { onclick: async (e) => { e.target.disabled = true; msg.textContent = label + '…'; try { await api('POST', url, body || {}); msg.textContent = 'Done.'; reload(); } catch (x) { msg.textContent = x.message; e.target.disabled = false; } } }, label);
+    const files = /written into/.test(g.lastResult || '');
+    return el('div', { class: 'card bad nasalert' }, el('h2', {}, '⚠ The NAS is not mounted'),
+      el('p', {}, `${st.dir} is a bare folder on the system disk right now: the mirror (RAID 1) is not attached to it, so File Sharing, recordings and the \\\\NAS share cannot use it. New shared files are refused until it is back. The server tries to mount it every 5 minutes and emails the superusers.`),
+      g.since ? el('p', { class: 'small dim' }, `Missing since ${new Date(g.since).toLocaleString('en-GB')}` + (g.tries ? ` · ${g.tries} tr${g.tries === 1 ? 'y' : 'ies'}, last: ${g.lastResult || '–'}` : '')) : null,
+      el('div', { class: 'row' }, run('/api/super/nas/mount', {}, 'Mount the NAS now'), files ? run('/api/super/nas/mount', { force: true }, 'Mount anyway (the files written meanwhile stay hidden under it)') : null, run('/api/super/nas/harden', {}, 'Make it mount on every start')),
+      msg);
+  }
   function nasCards(n) {
     if (!n.exists) return el('div', { class: 'card' }, el('p', {}, `No NAS folder at ${n.path}. Set NAS_DIR on the server if it is somewhere else.`));
     const usedPct = n.total ? Math.round((n.used / n.total) * 100) : 0;
     const r = n.raid;
     const bar = el('div', { class: 'meter' }, el('span', { style: `width:${usedPct}%;background:${usedPct > 90 ? 'var(--bad)' : usedPct > 80 ? 'var(--warn)' : 'var(--acc)'}` }));
     const max = Math.max(1, ...(n.folders || []).map((f) => f.bytes));
-    return [nasMap(n),
+    return [nasAlert(n.problem ? { dir: n.path, problem: n.problem, guard: n.guard } : null, () => load()),
+      !n.problem && n.expected ? el('div', { class: 'card' }, el('div', { class: 'row', style: 'justify-content:space-between' }, el('span', { class: 'small dim' }, `Mounted from ${n.device || 'its disk'}${n.guard && n.guard.fixedAt ? ' · mounted again by the server ' + new Date(n.guard.fixedAt).toLocaleString('en-GB') : ''}. If it ever goes missing (after a restart), the server mounts it again by itself.`),
+        el('button', { class: 'ghost', onclick: async (e) => { e.target.disabled = true; try { const r = await api('POST', '/api/super/nas/harden'); e.target.textContent = r.result || 'Done'; } catch (x) { e.target.textContent = x.message; } } }, 'Check it mounts on every start'))) : null,
+      nasMap(n),
       el('div', { class: 'card' }, el('h2', {}, 'Space'),
         el('div', { class: 'tiles' },
           el('div', { class: 'tile' }, el('b', { class: usedPct > 90 ? 'bad' : usedPct > 80 ? 'warn' : '' }, bytes(n.free || 0)), el('span', {}, `free of ${bytes(n.total || 0)}`)),
@@ -489,6 +505,8 @@
     const stamp = el('span', { class: 'small dim' }, `Updated ${new Date().toLocaleTimeString('en-GB')}`);
     const autoBox = el('label', { class: 'small dim', style: 'display:flex;gap:6px;align-items:center;cursor:pointer' }, el('input', { type: 'checkbox', checked: auto ? '' : null, style: 'width:auto;margin:0', onchange: (e) => { auto = e.target.checked; try { localStorage.setItem('su-auto', auto ? '1' : '0'); } catch (x) { /* ignore */ } later(); } }), 'Auto refresh (30 s)');
     const head = (title) => el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', {}, title), el('div', { class: 'row' }, stamp, autoBox, el('button', { class: 'ghost', onclick: () => load() }, 'Refresh')));
+    const nst = await api('GET', '/api/super/nas/state').catch(() => null);
+    nasBanner = tab !== 'nas' ? nasAlert(nst, () => load()) : null;
     try {
       if (tab === 'updates') { const u = await api('GET', '/api/super/updates'); if (quiet && document.querySelector('#main pre.code.open')) return later(); show(tabs, head('Updates'), updatesCards(u, () => load(true))); if (u.server && u.server.running) setTimeout(() => { if (location.hash === '#updates') load(true); }, 5000); }
       else if (tab === 'channels') { if (quiet && document.activeElement && document.activeElement.tagName === 'SELECT') return later(); const r = await api('GET', '/api/super/channels?days=' + chDays); show(tabs, head('Channels'), channelsCards(r, () => load(true))); }
