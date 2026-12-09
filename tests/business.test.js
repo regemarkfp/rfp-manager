@@ -169,6 +169,8 @@ test('company and fan features', async (t) => {
   assert.equal(pl.name, 'Ann One'); assert.equal(pl.matches, 1); assert.equal(pl.teams[0].number, '9');
   const mc = (await anon.get('/api/public/match/fixture_1')).data;
   assert.equal(mc.players_public, true); assert.equal(mc.players.A[0].id, 'player_1');
+  assert.ok(Array.isArray(mc.squads), 'the squads as player cards (1.20.5)');
+  for (const t of mc.squads) assert.ok(t.name && t.players.every((p) => p.id && 'first' in p && Array.isArray(p.stats)));
 
   // ---- health: an idle scorer during play
   const fx2 = await app.store.get('fixture_1');

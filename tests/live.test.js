@@ -115,14 +115,15 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   t.after(() => { ctl.close(); out.close(); sc.close(); });
   await until(() => ctl.state.rfp.fixtureId === 'fixture_cric', 3000, 'scorer to put its match on air');
   assert.ok(ctl.catalog.length >= 60);
-  assert.equal(ctl.catalog.find((g) => g.id === 'scorebug').template, 'rfp/scorebug');
+  assert.equal(ctl.catalog.find((g) => g.id === 'scorebug').template, 'rfp/scorebar');   // Ruan's score bar is the score bug (1.20.5)
+  assert.equal(ctl.catalog.find((g) => g.id === 'scorebug_classic').template, 'rfp/scorebug');
   await ctl.send('rfp', 'onAir', { fixtureId: 'fixture_cric' });
   await until(() => ctl.state.rfp.fixtureId === 'fixture_cric' && ctl.state.match.teamA.name === 'Cheetahs', 3000, 'control to follow the match on air');
   const A = sc.state.match.teamA.players, B = sc.state.match.teamB.players;
   await sc.send('score', 'startInnings', { battingTeam: 'A' });
   await sc.send('score', 'striker', { id: A[0].id }); await sc.send('score', 'nonStriker', { id: A[1].id }); await sc.send('score', 'bowler', { id: B[10].id });
   await ctl.send('gfx', 'show', { id: 'scorebug', params: {} });
-  const add = await until(() => cg.got.find((l) => l.startsWith('CG 1-20 ADD 1 "rfp/scorebug" 1 ')));
+  const add = await until(() => cg.got.find((l) => l.startsWith('CG 1-20 ADD 1 "rfp/scorebar" 1 ')));
   let d = payload(add);
   assert.deepEqual([d.layout, d.bat_short, d.score, d.overs, d.striker_name, d.bowler_name, d.tournament, d.powerplay], ['bug', 'CHE', '0/0', '0', 'PLAYER1', '', 'Carling Currie Cup 2026', 'P']);
   assert.match(d.bat_logo, /^file:\/\/\/.*cheetahs_\w{8}\.png$/);                    // CasparCG reads the logo from this machine's image folder
@@ -142,9 +143,9 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   const dataMsg = await ctl.send('gfx', 'data', { id: 'batting_card', params: {} });
   assert.deepEqual([dataMsg.data.b1_name, dataMsg.data.b1_runs, dataMsg.data.rows], ['PLAYER1', '6', '2']);
   // Ruan's score bar (1.20.1): the bug's data plus the last wicket; Mini / Large are invoke buttons on the one graphic
-  const bar = (await ctl.send('gfx', 'data', { id: 'scorebar', params: {} })).data;
+  const bar = (await ctl.send('gfx', 'data', { id: 'scorebug', params: {} })).data;
   assert.deepEqual([bar.score_dash, bar.overs, bar.bat1_name, bar.bat1_runs, bar.bat_short, bar.lw_name], ['6-0', '0.1', 'PLAYER1', '6', 'CHE', '']);
-  const sbar = ctl.catalog.find((g) => g.id === 'scorebar');
+  const sbar = ctl.catalog.find((g) => g.id === 'scorebug');
   assert.deepEqual([sbar.template, sbar.invokes.map((v) => v.method)], ['rfp/scorebar', ['mini', 'large', 'toggle']]);
   await ctl.send('gfx', 'strip', { text: 'LIVE FROM BLOEMFONTEIN' });
   await until(() => cg.got.some((l) => l.startsWith('CG 1-20 UPDATE 1 ') && payload(l).strip_text === 'LIVE FROM BLOEMFONTEIN'));
@@ -167,7 +168,9 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   await ctl.send('gfx', 'show', { id: 'countdown', overrides: { label: 'KICK-OFF IN', time: '23:59' } });
   d = payload(await until(() => cg.got.find((l) => l.startsWith('CG 1-25 ADD 1 "rfp/countdown"'))));
   assert.ok(d.label === 'KICK-OFF IN' && Number(d.countdown_ms) > 0 && Number(d.countdown_ms) <= 86400000);
-  await ctl.send('gfx', 'show', { id: 'standings_fs' });
+  await ctl.send('gfx', 'show', { id: 'standings_fs' });                                  // Ruan's standings design is the default (1.20.5)
+  assert.deepEqual([payload(await until(() => cg.got.find((l) => l.startsWith('CG 1-40 ADD 1 "rfp/slant"')))).title], ['CARLING CURRIE CUP']);
+  await ctl.send('gfx', 'show', { id: 'standings_table' });
   assert.deepEqual([payload(await until(() => cg.got.find((l) => l.startsWith('CG 1-40 ADD 1 "rfp/table"')))).title], ['CARLING CURRIE CUP']);
   // XML template data on request
   app.config.caspar.format = 'xml';

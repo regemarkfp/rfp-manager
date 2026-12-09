@@ -23,7 +23,7 @@ test('slanted full frames: standings with NR/NRR/PTS, both squads with markers, 
   await put('fixture', 'fixture_t1', { sport: 'Cricket', team1: 'squad_t_a', team2: 'squad_t_b', startDate: '2026-12-20', startTime: '17:30', competition: 'comp_t20' });
   await app.gfx.setFixture('fixture_t1');
 
-  const st = app.gfx.buildData('standings_slant', {});
+  const st = app.gfx.buildData('standings_fs', {});
   assert.equal(st.layout, 'standings');
   assert.deepEqual([st.h1, st.h2, st.h3, st.h4, st.h5], ['P', 'W', 'L', 'DIF', 'BP']);
   assert.equal(st.rows, '2');
@@ -31,7 +31,7 @@ test('slanted full frames: standings with NR/NRR/PTS, both squads with markers, 
   assert.equal(st.r1_c4, '–', 'no run rate before a match is played');
   assert.equal(st.subtitle, 'SEASON 1 STANDINGS');
 
-  const sq = app.gfx.buildData('squads_slant', {});
+  const sq = app.gfx.buildData('squads_fs', {});
   assert.equal(sq.layout, 'squads');
   assert.equal(sq.a_name, 'EAGLES'); assert.equal(sq.b_name, 'HAWKS');
   assert.equal(sq.a_count, '11');
@@ -40,7 +40,7 @@ test('slanted full frames: standings with NR/NRR/PTS, both squads with markers, 
   assert.equal(sq.a3_os, '1'); assert.equal(sq.a2_os, '');
   assert.equal(sq.b9_role, 'bowl'); assert.equal(sq.b6_role, 'ar');
 
-  const pics = app.gfx.buildData('squad_pics_slant', { team: 'B' });
+  const pics = app.gfx.buildData('squad', { team: 'B' });
   assert.equal(pics.layout, 'squadpics');
   assert.equal(pics.name, 'HAWKS'); assert.equal(pics.subtitle, 'SQUAD vs EAGLES');
   assert.equal(pics.count, '10', '5 + 5 as designed');
