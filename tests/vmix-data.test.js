@@ -23,6 +23,7 @@ const get = async (app, p) => { const r = await fetch(app.url + p); return { sta
 
 test('vMix data sources: index, values, list, teams, graphic rows, on air', async (t) => {
   const { app, c, team, put } = await world(t);
+  app.config.builtInGraphics = true;       // 1.21.0: the built-in graphics are hidden unless switched on
   const logo = (await c.post(`/api/images?team=${team}&name=Cheetahs.png`, PNG, { 'content-type': 'image/png' })).data.doc;
   await put('club', 'club_che', { name: 'Toyota Cheetahs', graphicName: 'Cheetahs', abbreviation: 'CHE', primaryColor: '#ff8a00', image: logo.id });
   const sc = await liveClient(app, { cookie: c.cookie(), fixture: 'fixture_cric', role: 'stats' });
