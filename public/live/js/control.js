@@ -506,6 +506,7 @@
         <div class="panel"><h4>CasparCG connection</h4>
           <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="cs-enabled" ${c.enabled !== false ? 'checked' : ''}> Send to CasparCG (untick for standalone: graphics only in the browser outputs)</label>
           <div class="form-grid" id="cs">
+            <label class="f"><span title="Templates animate values that change on air: the score rolls, figures flip, a new ball pops in">Update animations</span><select name="updateAnimations"><option value="true" ${c.updateAnimations !== false ? 'selected' : ''}>On</option><option value="false" ${c.updateAnimations === false ? 'selected' : ''}>Off</option></select></label>
             <label class="f"><span>Host / IP</span><input type="text" name="host" value="${esc(c.host)}"></label>
             <label class="f"><span>AMCP port</span><input type="number" name="port" value="${c.port}"></label>
             <label class="f"><span>Program channel</span><input type="number" name="programChannel" value="${c.programChannel}"></label>
