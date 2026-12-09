@@ -725,7 +725,7 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 .php .plc-t.num { background: var(--accent); }
 .php .plc-t.ico svg { width: max(12px, calc(var(--u) * 1.2)); height: max(12px, calc(var(--u) * 1.2)); color: var(--accent); }
 .php-r { left: calc(var(--u) * 79.4); bottom: 0; width: calc(var(--u) * 20.6); height: calc(var(--u) * 9.25); background: var(--c); clip-path: polygon(16.4% 0, 100% 0, 83.6% 100%, 0 100%); display: grid; place-items: center; }
-.php-r img { height: 92%; width: 60%; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+.php-r img { position: absolute; left: 22%; right: 22%; top: 6%; bottom: 6%; width: 56%; height: 88%; margin: 0; object-fit: contain; object-position: center; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }   /* centred in the slanted panel (1.20.6) */
 .php-facts { margin: 0 0 8px; }
 .php-facts a { color: inherit; }
 /* phones: a bigger unit, the right logo panel goes and the names move closer */
@@ -770,3 +770,13 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 }
 @media (max-width: 980px) { .mc, .mc.no-top { grid-template-areas: "top" "stats" "fans" "side"; } }
 .mc-nostream { margin: 10px 0 0; padding: 10px 16px; background: #1f1f1f; color: #d8d8d8; font-size: 15px; clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); border-left: 4px solid var(--accent); }
+/* 1.20.6: the stream's title and channel under the picture on a match page */
+.mc-ch { margin-top: 12px; }
+.mc-ch-t { display: flex; align-items: center; gap: 12px; justify-content: space-between; }
+.mc-ch-t h2 { margin: 0; font-size: 26px; color: var(--accent); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mc-badge { flex: none; font-size: 12px; font-weight: 800; letter-spacing: .12em; padding: 4px 10px; background: #2a2a2a; color: #a9a9a9; }
+.mc-badge.on { background: var(--live, #ff3b3b); color: #fff; }
+.mc-ch-c { display: flex; align-items: center; gap: 12px; justify-content: space-between; margin-top: 10px; }
+.mc-ch-who { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; min-width: 0; }
+.mc-ch-who img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: #222; }
+@media (max-width: 640px) { .mc-ch-t h2 { font-size: 19px; white-space: normal; } }
