@@ -840,7 +840,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const c2 = safeCol(t.color2, ''), txt = c2 && lum(c2) > 0.18 ? c2 : 'var(--accent)';
     const card = el(link ? 'a' : 'div', { class: 'plc', style: `--c:${safeCol(t.color, '#3a3a3a')};--c2:${safeCol(t.color2, '') || 'color-mix(in srgb, ' + safeCol(t.color, '#3a3a3a') + ' 45%, #000)'};--t:${txt};--n:${Math.max(6, n)}`, ...(link ? { href: '/player/' + encodeURIComponent(p.id), 'data-nav': '' } : {}), title: [first, last].filter(Boolean).join(' ') },
       el('div', { class: 'plc-panel' + (p.image ? '' : ' nohead') }, t.logo ? el('img', { class: 'plc-pwm', src: img(t.logo), alt: '', loading: 'lazy' }) : null),   // the team's logo, faded, inside the panel (big when there is no headshot)
-      p.number ? el('b', { class: 'plc-num' }, p.number) : null,
+      p.number && !(p.stats || []).length ? el('b', { class: 'plc-num' }, p.number) : null,
+      (p.stats || []).length ? el('div', { class: 'plc-st' }, p.stats.map((x) => el('div', {}, el('b', {}, x.v), el('span', {}, x.k)))) : null,   // career headline numbers (1.20.3)
       p.image ? el('div', { class: 'plc-glow' }) : null,   // light behind the player: stronger on hover (1.19.3)
       p.image ? el('img', { class: 'plc-photo', src: img(p.image), alt: '', loading: 'lazy' }) : null,
       tags.length ? el('div', { class: 'plc-tags' }, tags) : null,
@@ -864,18 +865,53 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       paint: (l) => (l.length ? el('div', { class: 'plc-grid' }, l.map((pl) => playerCard(pl, t))) : el('div', { class: 'empty' }, 'No player matches.')) });
   }
   // ---- a player's profile (/player/<id>), for teams that switch them on
+  // ---- a player's page (1.20.3, Ruan's PLAYER_PROFILE design): a slim band – the headshot on a 20° panel in the team
+  // colour (stepping out over the top), FIRST light italic and SURNAME bold in the accent with the tags, the team logo
+  // on a panel on the right – then the career numbers (per season and in total), this site's scored matches and recent matches
+  function playerHead(p, t) {
+    const first = String(p.first || '').trim(), last = String(p.last || '').trim() || first;
+    const own = (p.tags || []).filter((x) => !/^captain$/i.test(x)).map((x) => (/^(overseas|international)$/i.test(x) ? iconTag('plane', x) : el('span', { class: 'plc-t' }, String(x).toUpperCase())));
+    const tags = [t.number ? el('span', { class: 'plc-t num' }, '#' + t.number) : null, roleTag(t.position || p.position), t.captain ? el('span', { class: 'plc-t capt', title: 'Captain' }, 'C') : null, ...own].filter(Boolean);
+    const logo = t.logo ? img(t.logo) : '';
+    return el('div', { class: 'php', style: `--c:${safeCol(t.color, '#3a3a3a')};--n:${Math.max(6, last.length)}` },
+      el('div', { class: 'php-band' }),
+      el('div', { class: 'php-l' }, logo ? el('img', { class: 'php-wm', src: logo, alt: '' }) : null),
+      p.image ? el('img', { class: 'php-photo', src: img(p.image), alt: p.name || '' }) : logo ? el('img', { class: 'php-photo nohead', src: logo, alt: '' }) : null,
+      el('div', { class: 'php-names' }, el('div', { class: 'php-top' }, first && first !== last ? el('i', {}, first.toUpperCase()) : null, tags.length ? el('span', { class: 'php-tags' }, tags) : null),
+        el('h1', {}, last.toUpperCase())),
+      el('a', { class: 'php-r', href: t.id ? '/team/' + encodeURIComponent(t.id) : null, 'data-nav': t.id ? '' : null, title: t.name || '' }, logo ? el('img', { src: logo, alt: t.name || '' }) : null));
+  }
+  function careerBlock(p) {
+    const c = p.career; if (!c) return [];
+    const T = c.total, bat = T.bat, bowl = T.bowl, tile = (k, v) => el('div', { class: 'pst' }, el('b', {}, String(v)), el('span', {}, k));
+    const tiles = [tile('Matches', c.matches)];
+    if (c.kind !== 'bowl') tiles.push(tile('Runs', bat.runs), tile('Highest', bat.hs), tile('Average', bat.avg), tile('Strike rate', bat.sr), tile('100s / 50s', `${bat.hundreds} / ${bat.fifties}`));
+    if (c.kind !== 'bat') tiles.push(tile('Wickets', bowl.wkts), tile('Best', bowl.bb), tile('Economy', bowl.econ), tile('Bowling avg', bowl.avg));
+    const tbl = (head, rows) => el('div', { class: 'pst-wrap' }, el('table', { class: 'pst-t' }, el('thead', {}, el('tr', {}, head.map((h, i) => el('th', { class: i < 2 ? 'l' : '' }, h)))),
+      el('tbody', {}, rows.map((r, i) => el('tr', { class: i === rows.length - 1 ? 'tot' : '' }, r.map((v, j) => el('td', { class: j < 2 ? 'l' : '' }, String(v))))))));
+    const name = (x) => [x.season, x.competition && !c.competition ? x.competition : ''].filter(Boolean).join(' ');
+    const batRows = c.seasons.filter((x) => x.bat.m).map((x) => [name(x), x.team, x.bat.m, x.bat.no, x.bat.runs, x.bat.hs, x.bat.avg, x.bat.bf, x.bat.sr, x.bat.hundreds, x.bat.fifties, x.bat.fours, x.bat.sixes]);
+    batRows.push(['Career', '', bat.m, bat.no, bat.runs, bat.hs, bat.avg, bat.bf, bat.sr, bat.hundreds, bat.fifties, bat.fours, bat.sixes]);
+    const bowlRows = c.seasons.filter((x) => x.bowl.balls).map((x) => [name(x), x.team, x.bowl.m, x.bowl.overs, x.bowl.runs, x.bowl.wkts, x.bowl.bb, x.bowl.avg, x.bowl.econ, x.bowl.sr, x.bowl.fivew]);
+    bowlRows.push(['Career', '', bowl.m, bowl.overs, bowl.runs, bowl.wkts, bowl.bb, bowl.avg, bowl.econ, bowl.sr, bowl.fivew]);
+    return [el('h2', { class: 'sec' }, (c.competition ? c.competition + ' ' : '') + 'career'), el('div', { class: 'pst-tiles' }, tiles),
+      el('h3', { class: 'pst-h' }, 'Batting & fielding'), tbl(['Season', 'Team', 'Mat', 'NO', 'Runs', 'HS', 'Ave', 'BF', 'SR', '100', '50', '4s', '6s'], batRows),
+      bowlRows.length > 1 ? [el('h3', { class: 'pst-h' }, 'Bowling'), tbl(['Season', 'Team', 'Mat', 'Overs', 'Runs', 'Wkts', 'Best', 'Ave', 'Econ', 'SR', '5w'], bowlRows)] : null,
+      p.careerSource ? el('p', { class: 'sub pst-src' }, 'Numbers from ' + p.careerSource + '.') : null];
+  }
   function playerPage(id) {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     get('/api/public/player/' + encodeURIComponent(id)).then((p) => {
       document.title = `${p.name} – ${D.site || 'RegemarkFP'}`;
-      const st = Object.entries(p.stats || {});
-      // one card per team: the shirt number, position and captaincy are the team's (1.19.2)
-      const cards = (p.teams.length ? p.teams : [{}]).map((t) => playerCard({ ...p, number: t.number || '', position: t.position || p.position || '', captain: !!t.captain }, t, { link: false }));
-      box.replaceChildren(el('div', { class: 'plc-head' }, el('div', { class: 'plc-grid' + (cards.length === 1 ? ' one' : '') }, cards),
-        el('div', { class: 'grow' }, el('h1', {}, p.name), el('div', { class: 'sub' }, p.teams.map((t) => el('a', { href: '/team/' + encodeURIComponent(t.id), 'data-nav': '' }, t.name)).reduce((a, x, i) => (i ? [...a, ' · ', x] : [x]), [])))),
-        el('div', { class: 'tgrid' }, el('div', { class: 'tcard' }, el('div', {}, el('div', { class: 'sub' }, 'Matches'), el('b', { style: { fontSize: '26px' } }, String(p.matches)))),
-          st.map(([k, v]) => el('div', { class: 'tcard' }, el('div', {}, el('div', { class: 'sub' }, k), el('b', { style: { fontSize: '26px' } }, String(v)))))),
-        p.recent.length ? section('Recent matches', el('div', { class: 'up-list' }, p.recent.map((m) => el('a', { class: 'up-row', href: '/match/' + m.id, 'data-nav': '' }, el('div', { class: 'what' }, el('b', {}, m.name), el('span', { class: 'sub' }, [m.date, m.score].filter(Boolean).join(' · '))))))) : null);
+      const st = Object.entries(p.stats || {}), t = p.teams[0] || {};
+      const facts = [t.name ? el('a', { href: '/team/' + encodeURIComponent(t.id), 'data-nav': '' }, t.name) : null, ...p.teams.slice(1).map((x) => el('a', { href: '/team/' + encodeURIComponent(x.id), 'data-nav': '' }, x.name)),
+        t.position || p.position, p.nationality, p.battingStyle, p.bowlingStyle].filter(Boolean).reduce((a, x, i) => (i ? [...a, ' · ', x] : [x]), []);
+      box.replaceChildren(el('div', { class: 'php-wrap' }, playerHead(p, t)), el('div', { class: 'sub php-facts' }, facts),
+        careerBlock(p),
+        p.matches ? [el('h2', { class: 'sec' }, 'Matches on ' + (D.site || 'this site')), el('div', { class: 'tgrid' }, el('div', { class: 'tcard' }, el('div', {}, el('div', { class: 'sub' }, 'Matches'), el('b', { style: { fontSize: '26px' } }, String(p.matches)))),
+          st.map(([k, v]) => el('div', { class: 'tcard' }, el('div', {}, el('div', { class: 'sub' }, k), el('b', { style: { fontSize: '26px' } }, String(v))))))] : null,
+        p.recent.length ? section('Recent matches', el('div', { class: 'up-list' }, p.recent.map((m) => el('a', { class: 'up-row', href: '/match/' + m.id, 'data-nav': '' }, el('div', { class: 'what' }, el('b', {}, m.name), el('span', { class: 'sub' }, [m.date, m.score].filter(Boolean).join(' · '))))))) : null,
+        !p.career && !p.matches ? el('div', { class: 'empty' }, 'No numbers yet.') : null);
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.status === 404 ? 'This player has no public profile.' : e.message)));
     return box;
   }
