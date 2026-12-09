@@ -65,6 +65,10 @@
   .ms .psb-r { left: calc(var(--u) * 89.8); bottom: 0; width: calc(var(--u) * 10.2); height: calc(var(--u) * 9.25); background: var(--c); clip-path: polygon(91.2% 0, 100% 0, 67.2% 100%, 58.2% 100%); }
   .ms .psb-r.num { clip-path: polygon(10.2% 0, 100% 0, 67.2% 100%, 58.2% 100%, 80.9% 31.5%, 0 31.5%); }
   .ms .psb-r b { position: absolute; left: 38%; width: 40%; top: 0; height: 31.5%; display: grid; place-items: center; font-weight: 900; font-size: calc(var(--u) * 2.3); color: var(--ct, #111); }
+  .ms .psb-tg { display: inline-flex; gap: .25em; margin-left: .45em; vertical-align: .15em; font-size: .5em; font-style: normal; }
+  .ms .psb-tg > span { display: inline-grid; place-items: center; min-height: 1.6em; padding: 0 .55em; transform: skewX(-20deg); background: rgba(10,10,10,.9); color: #fff; font-weight: 700; letter-spacing: .06em; }
+  .ms .psb-tg > span.capt { background: #fff; color: #0b0b0b; font-weight: 800; }
+  .ms .psb-tg svg { width: 1.2em; height: 1.2em; transform: skewX(20deg); color: var(--ms-accent); }
   .ms a.psb:hover .psb-ph { transform: scale(1.04); transform-origin: bottom center; transition: transform .3s; }
   /* phones (1.20.8): a taller bar, the stats in two rows of five inside it, the number before the name */
   @container (max-width: 640px) {
@@ -73,9 +77,9 @@
     .ms .psb-l { width: calc(var(--u) * 20); height: calc(var(--u) * 14.2); clip-path: polygon(25.8% 0, 100% 0, 74.2% 100%, 0 100%); }
     .ms .psb-ph { left: calc(var(--u) * 3.2); width: calc(var(--u) * 13.6); height: calc(var(--u) * 17.5); }
     .ms .psb-ph.logo { width: calc(var(--u) * 11); height: calc(var(--u) * 10); left: calc(var(--u) * 4.4); bottom: calc(var(--u) * 2); }
-    .ms .psb-nm { left: calc(var(--u) * 21); right: calc(var(--u) * 3); top: calc(var(--u) * 4.1); font-size: calc(var(--u) * 2.5); }
-    .ms .psb-st { left: calc(var(--u) * 19.5); width: calc(var(--u) * 40); top: calc(var(--u) * 7.2); bottom: auto; height: auto; overflow: visible; grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); grid-auto-columns: auto; row-gap: calc(var(--u) * .5); }
-    .ms .psb-st span { font-size: calc(var(--u) * 1.7); } .ms .psb-st b { font-size: calc(var(--u) * 2.5); }
+    .ms .psb-nm { left: calc(var(--u) * 21); right: auto; width: calc(var(--u) * 38); top: calc(var(--u) * 4.1); font-size: calc(var(--u) * 2.5); }
+    .ms .psb-st { left: calc(var(--u) * 20.3); width: calc(var(--u) * 36); top: calc(var(--u) * 7.2); bottom: auto; height: auto; overflow: visible; grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); grid-auto-columns: auto; row-gap: calc(var(--u) * .5); }
+    .ms .psb-st span { font-size: calc(var(--u) * 1.55); } .ms .psb-st b { font-size: calc(var(--u) * 2.2); letter-spacing: -.01em; }   /* every value inside the slanted bar (1.20.9) */
     .ms .psb-r { display: none; }
     .ms .psb-nm .pno { font-weight: 800; font-style: normal; color: #fff; margin-right: .35em; }
   }
@@ -95,10 +99,26 @@
   const num = (x) => { const n = parseFloat(String(x).replace('%', '')); return Number.isFinite(n) ? n : 0; };
 
 
+  const ROLE_SVG = {
+    bat: '<path d="M14.5 3.5l6 6-9 9a2.1 2.1 0 0 1-3 0l-3-3a2.1 2.1 0 0 1 0-3z"/><path d="M5.5 15.5l-3 3 3 3 3-3"/>',
+    ball: '<circle cx="12" cy="12" r="8.5"/><path d="M7.5 5.2c2.6 3.4 2.6 10.2 0 13.6M16.5 5.2c-2.6 3.4-2.6 10.2 0 13.6"/>',
+    gloves: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10.5V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12.5V9a1.5 1.5 0 0 1 3 0v6a6.5 6.5 0 0 1-6.5 6.5H12A6 6 0 0 1 6 15.5v-2a1.5 1.5 0 0 1 1-1.5"/>',
+    allround: '<path d="M12.5 3.5l5 5-7.5 7.5a1.8 1.8 0 0 1-2.5 0l-2.5-2.5a1.8 1.8 0 0 1 0-2.5z"/><path d="M5 13l-2.5 2.5 2 2 2.5-2.5"/><circle cx="17.5" cy="17.5" r="3.5"/>' };
+  ROLE_SVG.plane = '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2.5 1.8V21L11.5 20l4 1v-1.2L13 18v-5z"/>';
+  // tags with icons, like the player cards (1.20.9): the role as an icon, C for the captain, the player's own tags (Overseas: a plane)
+  const roleKind = (pos) => { const x = String(pos || '').toLowerCase(); return /keep|\bwk\b/.test(x) ? 'gloves' : /all.?round/.test(x) ? 'allround' : /bowl/.test(x) ? 'ball' : /bat/.test(x) ? 'bat' : ''; };
+  const icoTag = (kind, label) => { const t = el('span', { class: 'ico', title: label, 'aria-label': label }); t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_SVG[kind]}</svg>`; return t; };
+  function tagsOf(p) {
+    const k = roleKind(p.position), out = [];
+    if (k && ROLE_SVG[k]) out.push(icoTag(k, p.position)); else if (p.position) out.push(el('span', {}, String(p.position).toUpperCase()));
+    if (p.captain) out.push(el('span', { class: 'capt', title: 'Captain' }, 'C'));
+    for (const x of (p.tags || []).filter((y) => !/^captain$/i.test(y)).slice(0, 4)) out.push(/^(overseas|international)$/i.test(x) && ROLE_SVG.plane ? icoTag('plane', x) : el('span', {}, String(x).toUpperCase()));
+    return out;
+  }
   // one player as a stats bar (1.20.6). p: { id, first, last, name, image, number }, t: { color, logo }, stats: [[label, value]]
   const lumOf = (h) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h || '')); if (!m) return 0; const f = (x) => { x = parseInt(x, 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[1]) + 0.7152 * f(m[2]) + 0.0722 * f(m[3]); };
   const safe = (c, d) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : d);
-  function statBar(p, t, stats, { link, note } = {}) {
+  function statBar(p, t, stats, { link, note, tags } = {}) {
     const col = safe(t.color, '#3a3a3a');
     let first = String(p.first || '').trim(), last = String(p.last || '').trim();
     if (!last) { const w = String(p.name || '').trim().split(/\s+/); last = w.pop() || ''; first = first || w.join(' '); }
@@ -107,7 +127,7 @@
         el('div', { class: 'psb-band' }),
         el('div', { class: 'psb-l' }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null),
         p.image ? el('img', { class: 'psb-ph', src: img(p.image), alt: '', loading: 'lazy' }) : t.logo ? el('img', { class: 'psb-ph logo', src: img(t.logo), alt: '' }) : null,
-        el('div', { class: 'psb-nm' }, p.number ? el('span', { class: 'pno' }, '#' + p.number) : null, first ? el('i', {}, first.toUpperCase() + ' ') : null, el('b', {}, last.toUpperCase()), note ? el('small', {}, note) : null),
+        el('div', { class: 'psb-nm' }, p.number ? el('span', { class: 'pno' }, '#' + p.number) : null, first ? el('i', {}, first.toUpperCase() + ' ') : null, el('b', {}, last.toUpperCase()), tags && tags.length ? el('span', { class: 'psb-tg' }, tags) : null, note ? el('small', {}, note) : null),
         el('div', { class: 'psb-st' }, stats.slice(0, 10).map(([k, v]) => el('div', {}, el('span', {}, String(k).toUpperCase()), el('b', {}, String(v))))),
         el('div', { class: 'psb-r' + (p.number ? ' num' : '') }, p.number ? el('b', {}, '#' + p.number) : null)));
   }
@@ -162,13 +182,13 @@
     const who = (id) => { for (const t of data.squads || []) { const p = (t.players || []).find((x) => x.id === id); if (p) return { p, t }; } return null; };
     const teamOf = (k) => { const i = k === 'B' ? 1 : 0, t = (data.teams || [])[i] || {}, s = (data.squads || []).find((x) => x.id && x.id === t.id); return { color: (s && s.color) || t.color, logo: t.logo || (s && s.logo) }; };
     const bar = (x, k, stats, note) => { const w = x.id ? who(x.id) : null, t = w ? w.t : teamOf(k);
-      return statBar({ ...(w ? w.p : {}), name: x.name, number: (w && w.p.number) || x.number || '' }, t, stats, { link: data.players_public && x.id ? '/player/' + encodeURIComponent(x.id) : '', note }); };
+      return statBar({ ...(w ? w.p : {}), name: x.name, number: (w && w.p.number) || x.number || '' }, t, stats, { link: data.players_public && x.id ? '/player/' + encodeURIComponent(x.id) : '', note, tags: tagsOf({ ...(w ? w.p : {}), position: (w && w.p.position) || x.position || '' }) }); };
     function players() {
       const side = (k, t) => {
         const list = (data.players && data.players[k]) || [];
         if (!list.length) return el('div', {}, el('h4', {}, t.name), el('div', { class: 'empty' }, 'No line-up.'));
         const starters = list.filter((p) => p.lineup !== 'bench'), bench = list.filter((p) => p.lineup === 'bench');
-        const row = (p) => bar(p, k, p.stats.length ? p.stats : [], p.position);
+        const row = (p) => bar(p, k, p.stats.length ? p.stats : [], '');
         return el('div', {}, el('h4', {}, t.name), el('div', { class: 'psbs' }, starters.map(row)), bench.length ? [el('h4', {}, 'Replacements'), el('div', { class: 'psbs' }, bench.map(row))] : null);
       };
       return el('div', {}, side('A', data.teams[0] || { name: 'Home' }), side('B', data.teams[1] || { name: 'Away' }));
@@ -179,7 +199,7 @@
       const list = data.squads || [];
       if (!list.length) return el('div', { class: 'empty' }, 'No squads yet.');
       return el('div', {}, list.map((t) => el('div', {}, el('h4', {}, t.name),
-        el('div', { class: 'psbs' }, t.players.map((p) => statBar(p, t, p.career || [], { link: data.players_public ? '/player/' + encodeURIComponent(p.id) : '', note: [p.captain ? 'CAPTAIN' : '', p.position ? String(p.position).toUpperCase() : '', p.careerComp && (p.career || []).length ? p.careerComp.toUpperCase() + ' CAREER' : ''].filter(Boolean).join(' · ') }))))));
+        el('div', { class: 'psbs' }, t.players.map((p) => statBar(p, t, p.career || [], { link: data.players_public ? '/player/' + encodeURIComponent(p.id) : '', tags: tagsOf(p), note: p.careerComp && (p.career || []).length ? p.careerComp.toUpperCase() + ' CAREER' : '' }))))));
     }
 
     // ---- cricket
