@@ -327,15 +327,28 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     get('/api/public/team/' + encodeURIComponent(id)).then((t) => {
       document.title = `${t.name} – ${D.site || 'RegemarkFP'}`;
       const M = t.matches;
+      // tabs (1.19.3): Fixtures (live and coming up), Results, Players / Teams, and the Log for a competition
+      const log = t.table && t.table.length ? el('div', { class: 'tablewrap' }, el('table', { class: 'log' }, el('thead', {}, el('tr', {}, ['#', 'Team', 'P', 'W', 'D', 'L', 'PD', 'Pts'].map((x) => el('th', {}, x)))),
+        el('tbody', {}, t.table.map((r, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', { class: 'tm' }, el('a', { href: '/team/' + encodeURIComponent(r.id), 'data-nav': '', style: `--c:${safeCol(r.color, '#555')}` }, r.logo ? el('img', { src: img(r.logo), alt: '' }) : el('i', {}), r.name)), ...[r.P, r.W, r.D, r.L, r.PD, r.Pts].map((x, j) => el('td', { class: j === 5 ? 'pts' : '' }, String(x)))))))) : null;
+      const fixtures = [...M.live, ...M.upcoming], results = M.results;
+      const TABS = [
+        ['fixtures', 'Fixtures', fixtures.length, () => (fixtures.length ? matchFilter('team:' + t.id + ':fx', fixtures) : el('div', { class: 'empty' }, 'No fixtures coming up.'))],
+        ['results', 'Results', results.length, () => (results.length ? matchFilter('team:' + t.id + ':rs', results) : el('div', { class: 'empty' }, 'No results yet.'))],
+        log ? ['log', 'Log', 0, () => log] : null,
+        t.players && t.players.length ? ['players', 'Players', t.players.length, () => playerList(t)] : null,
+        t.teams && t.teams.length ? ['teams', 'Teams', t.teams.length, () => el('div', { class: 'tgrid' }, t.teams.map(teamCard))] : null].filter(Boolean);
+      const want = new URLSearchParams(location.search).get('tab');
+      let cur = (TABS.find((x) => x[0] === want) || TABS.find((x) => x[0] === (fixtures.length ? 'fixtures' : results.length ? 'results' : log ? 'log' : 'players')) || TABS[0])[0];
+      const bar = el('div', { class: 'tabs ttabs' }), body = el('div', {});
+      const show = () => {
+        bar.replaceChildren(...TABS.map(([k, label, n]) => el('a', { href: '?tab=' + k, class: k === cur ? 'on' : '', onclick: (e) => { e.preventDefault(); cur = k; history.replaceState(null, '', location.pathname + '?tab=' + k); show(); } }, label, n ? el('span', { class: 'n' }, ' ' + n) : null)));
+        body.replaceChildren(...[].concat(TABS.find((x) => x[0] === cur)[3]()));
+      };
+      show();
       box.replaceChildren(
         teamHero(t), heroDesc(t),
         t.following && t.follow ? alertsEditor(t.id, t, t.follow) : null,
-        t.table && t.table.length ? section('Log', el('div', { class: 'tablewrap' }, el('table', { class: 'log' }, el('thead', {}, el('tr', {}, ['#', 'Team', 'P', 'W', 'D', 'L', 'PD', 'Pts'].map((x) => el('th', {}, x)))),
-          el('tbody', {}, t.table.map((r, i) => el('tr', {}, el('td', {}, String(i + 1)), el('td', { class: 'tm' }, el('a', { href: '/team/' + encodeURIComponent(r.id), 'data-nav': '', style: `--c:${safeCol(r.color, '#555')}` }, r.logo ? el('img', { src: img(r.logo), alt: '' }) : el('i', {}), r.name)), ...[r.P, r.W, r.D, r.L, r.PD, r.Pts].map((x, j) => el('td', { class: j === 5 ? 'pts' : '' }, String(x))))))))) : null,
-        M.live.length + M.upcoming.length + M.results.length ? matchFilter('team:' + t.id, [...M.live, ...M.upcoming, ...M.results]) : null,
-        t.teams && t.teams.length ? section('Teams', el('div', { class: 'tgrid' }, t.teams.map(teamCard)), t.teams.length) : null,
-        t.players && t.players.length ? section('Players', el('div', { class: 'plc-grid' }, t.players.map((pl) => playerCard(pl, t))), t.players.length) : null,
-        !M.live.length && !M.upcoming.length && !M.results.length ? el('div', { class: 'empty' }, 'No matches yet.') : null);
+        bar, body);
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.status === 404 ? 'This team is not on the website.' : e.message)));
     return [el('div', { class: 'match-head' }, el('a', { href: '/teams', 'data-nav': '' }, '‹ Teams & clubs')), box];
   }
@@ -797,21 +810,58 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // ---- a player card (1.19.2): the headshot on a slanted panel in the team's colour (no headshot: the team's logo), the
   // first name above the surname on a dark bar, the team's logo in a slanted tag, and tags for the shirt number (it is
   // per team), the position and the captain
+  // the player's role as an icon (cricket: bat, ball, gloves, bat and ball); other positions stay as words (1.19.3)
+  const ROLE_SVG = {
+    bat: '<path d="M14.5 3.5l6 6-9 9a2.1 2.1 0 0 1-3 0l-3-3a2.1 2.1 0 0 1 0-3z"/><path d="M5.5 15.5l-3 3 3 3 3-3"/>',
+    ball: '<circle cx="12" cy="12" r="8.5"/><path d="M7.5 5.2c2.6 3.4 2.6 10.2 0 13.6M16.5 5.2c-2.6 3.4-2.6 10.2 0 13.6"/>',
+    gloves: '<path d="M7 12V6.5a1.5 1.5 0 0 1 3 0V11M10 10.5V4.5a1.5 1.5 0 0 1 3 0V11M13 11V5.5a1.5 1.5 0 0 1 3 0V12M16 12.5V9a1.5 1.5 0 0 1 3 0v6a6.5 6.5 0 0 1-6.5 6.5H12A6 6 0 0 1 6 15.5v-2a1.5 1.5 0 0 1 1-1.5"/>',
+    allround: '<path d="M12.5 3.5l5 5-7.5 7.5a1.8 1.8 0 0 1-2.5 0l-2.5-2.5a1.8 1.8 0 0 1 0-2.5z"/><path d="M5 13l-2.5 2.5 2 2 2.5-2.5"/><circle cx="17.5" cy="17.5" r="3.5"/>' };
+  ROLE_SVG.plane = '<path d="M21 15.5v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V8.5l-8 5v2l8-2.5V18l-2.5 1.8V21L11.5 20l4 1v-1.2L13 18v-5z"/>';
+  function iconTag(kind, label) {
+    const t = el('span', { class: 'plc-t ico', title: label, 'aria-label': label });
+    t.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ROLE_SVG[kind]}</svg>`;
+    return t;
+  }
+  const roleKind = (pos) => { const x = String(pos || '').toLowerCase(); return /keep|\bwk\b/.test(x) ? 'gloves' : /all.?round/.test(x) ? 'allround' : /bowl/.test(x) ? 'ball' : /bat/.test(x) ? 'bat' : ''; };
+  const ROLE_GROUP = { gloves: 'Wicketkeepers', allround: 'All-rounders', ball: 'Bowlers', bat: 'Batters' };
+  const roleGroup = (pos) => ROLE_GROUP[roleKind(pos)] || String(pos || '').trim();
+  function roleTag(pos) {
+    const k = roleKind(pos);
+    if (!k) return pos ? el('span', { class: 'plc-t' }, String(pos).toUpperCase()) : null;
+    return iconTag(k, pos);
+  }
   function playerCard(p, t = {}, { link = true } = {}) {
     const first = String(p.first || '').trim(), last = String(p.last || '').trim() || first, n = last.length;
-    const tags = [p.number ? el('span', { class: 'plc-t num' }, '#' + p.number) : null, p.position ? el('span', { class: 'plc-t' }, String(p.position).toUpperCase()) : null, p.captain ? el('span', { class: 'plc-t capt' }, 'CAPTAIN') : null].filter(Boolean);
+    // tags: shirt number, the role (an icon in a tag), captain, then the player's own tags (Overseas gets a plane)
+    const own = (p.tags || []).filter((x) => !/^captain$/i.test(x)).map((x) => (/^(overseas|international)$/i.test(x) ? iconTag('plane', x) : el('span', { class: 'plc-t' }, String(x).toUpperCase())));
+    const tags = [p.number ? el('span', { class: 'plc-t num' }, '#' + p.number) : null, roleTag(p.position), p.captain ? el('span', { class: 'plc-t capt', title: 'Captain' }, 'C') : null, ...own].filter(Boolean);
     // the names in the team's secondary colour; one too dark to read on the dark bar falls back to the accent
     const lum = (c) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})/i.exec(String(c || '')); if (!m) return -1; const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]; const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
     const c2 = safeCol(t.color2, ''), txt = c2 && lum(c2) > 0.2 ? c2 : 'var(--accent)';
-    const card = el(link ? 'a' : 'div', { class: 'plc', style: `--c:${safeCol(t.color, '#3a3a3a')};--t:${txt};--n:${Math.max(6, n)}`, ...(link ? { href: '/player/' + encodeURIComponent(p.id), 'data-nav': '' } : {}), title: [first, last].filter(Boolean).join(' ') },
+    const card = el(link ? 'a' : 'div', { class: 'plc', style: `--c:${safeCol(t.color, '#3a3a3a')};--c2:${safeCol(t.color2, '') || 'color-mix(in srgb, ' + safeCol(t.color, '#3a3a3a') + ' 45%, #000)'};--t:${txt};--n:${Math.max(6, n)}`, ...(link ? { href: '/player/' + encodeURIComponent(p.id), 'data-nav': '' } : {}), title: [first, last].filter(Boolean).join(' ') },
       el('div', { class: 'plc-panel' + (p.image ? '' : ' nohead') }, t.logo ? el('img', { class: 'plc-pwm', src: img(t.logo), alt: '', loading: 'lazy' }) : null),   // the team's logo, faded, inside the panel (big when there is no headshot)
       p.number ? el('b', { class: 'plc-num' }, p.number) : null,
+      p.image ? el('div', { class: 'plc-glow' }) : null,   // light behind the player: stronger on hover (1.19.3)
       p.image ? el('img', { class: 'plc-photo', src: img(p.image), alt: '', loading: 'lazy' }) : null,
       tags.length ? el('div', { class: 'plc-tags' }, tags) : null,
       el('div', { class: 'plc-bar' }, t.logo ? el('img', { class: 'wm', src: img(t.logo), alt: '' }) : null,
         first && first !== last ? el('i', { class: 'plc-first' }, first.toUpperCase()) : null, el('b', { class: 'plc-last' }, last.toUpperCase())),
       el('div', { class: 'plc-logo' }, t.logo ? el('img', { src: img(t.logo), alt: t.name || '' }) : null));
     return card;
+  }
+  // a team's players: search, filter by role, sort (1.19.3)
+  function playerList(t) {
+    const num = (p) => (p.number === '' || !Number.isFinite(Number(p.number)) ? 1e9 : Number(p.number));
+    const by = (f) => (a, b) => f(a).localeCompare(f(b));
+    const ROLE_ORDER = ['Batters', 'Wicketkeepers', 'All-rounders', 'Bowlers'];
+    const rank = (p) => { const i = ROLE_ORDER.indexOf(roleGroup(p.position)); return i < 0 ? 9 : i; };
+    return pageFilter('players:' + t.id, { items: t.players.slice(), placeholder: 'Search players',
+      text: (p) => [p.first, p.last, p.position, p.number].join(' '),
+      selects: [{ key: 'role', label: 'Any role', of: (p) => roleGroup(p.position) }],
+      sorts: [{ key: '', label: 'Squad order' }, { key: 'last', label: 'Surname A–Z', cmp: by((p) => (p.last || p.first || '').toLowerCase()) },
+        { key: 'first', label: 'First name A–Z', cmp: by((p) => (p.first || p.last || '').toLowerCase()) }, { key: 'num', label: 'Shirt number', cmp: (a, b) => num(a) - num(b) },
+        { key: 'role', label: 'Role', cmp: (a, b) => rank(a) - rank(b) || (a.last || '').localeCompare(b.last || '') }],
+      paint: (l) => (l.length ? el('div', { class: 'plc-grid' }, l.map((pl) => playerCard(pl, t))) : el('div', { class: 'empty' }, 'No player matches.')) });
   }
   // ---- a player's profile (/player/<id>), for teams that switch them on
   function playerPage(id) {
@@ -1028,12 +1078,14 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   const pfState = new Map();
   let SHOW = 0;
   const showCap = () => { if (!SHOW) { let v = 20; try { v = Number(localStorage.getItem('rfp-show')) || 20; } catch (e) { /* private window */ } SHOW = [20, 50, 100].includes(v) ? v : 20; } return SHOW; };
-  function pageFilter(name, { items, text, selects = [], paint, placeholder = 'Search', counts = false }) {
-    const st = pfState.get(name) || { q: '', f: {} }; pfState.set(name, st);
+  function pageFilter(name, { items, text, selects = [], paint, placeholder = 'Search', counts = false, sorts = null }) {
+    const st = pfState.get(name) || { q: '', f: {}, sort: '' }; pfState.set(name, st);
     const box = el('div', {});
     const draw = () => {
       const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
       const list = items.filter((x) => words.every((w) => text(x).toLowerCase().includes(w)) && selects.every((s) => !st.f[s.key] || s.of(x) === st.f[s.key]));
+      const so = sorts && sorts.find((x) => x.key === st.sort);
+      if (so && so.cmp) list.sort(so.cmp);                       // a sort picked (1.19.3); else the list's own order
       box.replaceChildren(...[].concat(paint(list, !!(words.length || Object.values(st.f).some(Boolean)))));
     };
     const sels = selects.map((s) => {
@@ -1046,8 +1098,10 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     // how many to show (matches): 20, 50 or 100, remembered in this browser (1.17.9)
     const many = counts ? el('select', { class: 'fsel', 'aria-label': 'How many to show', onchange: (e) => { try { localStorage.setItem('rfp-show', e.target.value); } catch (err) { /* private window */ } SHOW = Number(e.target.value); draw(); } },
       [20, 50, 100].map((n) => el('option', { value: n, selected: showCap() === n ? true : null }, `Show ${n}`))) : null;
+    const sortSel = sorts && sorts.length > 1 ? el('select', { class: 'fsel', 'aria-label': 'Sort', onchange: (e) => { st.sort = e.target.value; draw(); } },
+      sorts.map((o, i) => el('option', { value: i ? o.key : '', selected: (st.sort || '') === (i ? o.key : '') ? true : null }, o.label))) : null;
     draw();
-    return [el('div', { class: 'pfilter' }, input, sels, many), box];
+    return [el('div', { class: 'pfilter' }, input, sels, sortSel, many), box];
   }
   function videosPage() {
     const vids = videosOf(D.videos).filter((s) => match(query, s.title, s.channel.name));
