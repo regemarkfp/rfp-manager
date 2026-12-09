@@ -149,3 +149,32 @@ test('matches added to a stream by hand (another venue too) and cut one after an
   assert.deepEqual(clips.map((c) => c.fixture), ['fixture_m1']);
   assert.ok(!(await cloud.store.get(prod.id)).data.fixtures.some((x) => x.fixture === 'fixture_m2'));
 });
+
+test('the watch page lists the stream’s matches: on now, still to come and finished (1.20.14)', async (t) => {
+  const { cloud, web, team, mtx } = await site(t);
+  const put = (type, id, data) => web.put(`/api/docs/${type}/${id}?team=${team}`, { data });
+  await put('venue', 'venue_one', { name: 'Demo Oval' });
+  await put('channel', 'channel_tv', { name: 'Demo TV', access: 'Public' });
+  for (const [id, n, tm] of [['fixture_l1', 'Alpha v Beta', '09:00'], ['fixture_l2', 'Gamma v Delta', '12:00'], ['fixture_l3', 'Alpha v Gamma', '15:00']])
+    await put('fixture', id, { name: n, sport: 'Cricket', startDate: '2026-10-18', startTime: tm, venue: 'venue_one' });
+  const prod = (await cloud.store.list(team, 'production')).find((p) => (p.data.fixtures || []).length === 3);
+  assert.ok(prod, 'one production for the day');
+  await put('production', prod.id, { ...prod.data, streamChannel: 'channel_tv', streamVisibility: 'Public' });
+  const slug = (await cloud.store.get(prod.id)).data.streamSlug;
+  const recStart = Date.now() - 4 * 3600e3;
+  mtx.state.items = [{ name: 'live/' + slug, ready: true, readyTime: new Date(recStart).toISOString(), tracks: ['H264'], bytesReceived: 1, readers: [] }];
+  mtx.state.recordings['live/' + slug] = [{ start: new Date(recStart).toISOString(), duration: 4 * 3600 - 60 }];
+  await cloud.streaming.poll(); await cloud.streaming.pollVods();
+  const p = await cloud.store.get(prod.id), iso = (ms) => new Date(ms).toISOString();
+  await cloud.clips.set(p, 'fixture_l1', { start: iso(recStart + 60e3), end: iso(recStart + 2 * 3600e3) });
+  await cloud.clips.set(p, 'fixture_l2', { start: iso(recStart + 2.2 * 3600e3) });
+  const w = (await web.get('/api/watch/' + slug)).data;
+  assert.deepEqual(w.lineup.map((m) => [m.id, !!m.current, !!m.done]), [['fixture_l1', false, true], ['fixture_l2', true, false], ['fixture_l3', false, false]]);
+  assert.equal(w.card.id, 'fixture_l2', 'the card is the match on now');
+  assert.ok(w.lineup[0].endedAt, 'a finished match says when it ended');
+  assert.deepEqual(w.lineup[2].teams.map((x) => x.name), ['Alpha', 'Gamma']);
+  assert.ok(w.matches.find((m) => m.fixture === 'fixture_l1').duration > 3600, 'its video length');
+  // watching the finished one: the lineup is still there (no holding card)
+  const v = (await web.get('/api/watch/' + slug + '?m=fixture_l1')).data;
+  assert.equal(v.lineup.length, 3); assert.equal(v.vod.fixture, 'fixture_l1'); assert.ok(!v.card);
+});
