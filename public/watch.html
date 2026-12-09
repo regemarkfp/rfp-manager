@@ -169,6 +169,37 @@
     .wfans .vote.on { background: var(--accent); color: #0b0b0b; border-color: var(--accent); } .wfans .vote[disabled] { cursor: default; opacity: .85; }
     .wfans .potm { margin-top: 10px; } .wfans select { margin-top: 6px; width: 100%; max-width: 420px; }
     html.embed, html.embed body { background: #000; } html.embed .bar, html.embed .info, html.embed .wside { display: none !important; }
+    /* the matches on this stream (1.20.14): banners – team A panel, the names on a dark band, team B panel; 20° slants */
+    .wlu { margin: 14px 0; } .wlu h3 { margin: 0 0 8px; }
+    .wlu .lu, .wlu .lu-done { margin-bottom: 8px; }
+    .lu { --h: 76px; --sl: calc(var(--h) * .364); position: relative; display: grid; grid-template-columns: 20% 1fr 20%; grid-template-rows: var(--h); width: 100%; height: var(--h); padding: 0; border: 0; background: #121212; color: #fff; cursor: pointer; font: inherit; text-align: center; overflow: hidden; }
+    .lu:hover .lu-m b { filter: brightness(1.15); } .lu.on { box-shadow: inset 0 -3px 0 var(--accent); }
+    .lu-t { position: relative; background: var(--c); height: var(--h); min-height: 0; overflow: hidden; }
+    .lu-t.a { clip-path: polygon(0 0, 100% 0, calc(100% - var(--sl)) 100%, 0 100%); }
+    .lu-t.b { clip-path: polygon(var(--sl) 0, 100% 0, 100% 100%, 0 100%); }
+    .lu-t img, .lu-t span { position: absolute; top: 13%; bottom: 13%; left: 8%; width: calc(88% - var(--sl)); height: 74%; margin: auto; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); display: grid; place-items: center; }
+    .lu-t.b img, .lu-t.b span { left: calc(var(--sl) + 4%); }
+    .lu-t span { filter: none; font-family: Saira, Barlow, sans-serif; font-weight: 800; font-size: 22px; color: rgba(0,0,0,.6); }
+    .lu-m { display: grid; align-content: center; gap: 3px; padding: 0 6px; min-width: 0; }
+    .lu-n { display: flex; justify-content: center; align-items: baseline; gap: .55em; white-space: nowrap; overflow: hidden; }
+    .lu-n b { font-family: Saira, Barlow, sans-serif; font-weight: 800; font-size: 24px; letter-spacing: .01em; color: var(--accent); overflow: hidden; text-overflow: ellipsis; }
+    .lu-n i { font-style: normal; font-family: Saira, Barlow, sans-serif; font-weight: 300; font-size: 20px; color: rgba(255,255,255,.85); }
+    .lu-m.long .lu-n b { font-size: 18px; } .lu-m.long .lu-n i { font-size: 15px; }
+    .lu-s { font-family: Barlow, sans-serif; font-weight: 500; font-size: 13px; letter-spacing: .16em; color: rgba(255,255,255,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lu-sd { display: none; color: var(--accent); font-weight: 700; }
+    .lu.now .lu-s { color: #fff; font-weight: 700; }
+    .lu-done { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .lu-dur { display: grid; align-content: center; justify-items: center; gap: 2px; min-width: 92px; border: 0; background: #121212; color: #fff; cursor: pointer; font: inherit; clip-path: polygon(var(--sl, 27px) 0, 100% 0, 100% 100%, 0 100%); padding-left: 22px; --sl: 27px; }
+    .lu-dur span { font-size: 12px; color: var(--accent); letter-spacing: .1em; font-weight: 700; } .lu-dur b { font-family: Saira, Barlow, sans-serif; font-weight: 700; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .lu-dur[disabled] { cursor: default; opacity: .5; }
+    .lu-done.playing .lu { box-shadow: inset 0 -3px 0 var(--accent); }
+    .wcard.sting { z-index: 9; }
+    @media (max-width: 600px) {
+      .lu { --h: 62px; grid-template-columns: 17% 1fr 17%; }
+      .lu-n { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; white-space: normal; } .lu-n b { font-size: 15px; line-height: 1.02; } .lu-n b:first-child { text-align: right; } .lu-n b:last-child { text-align: left; }
+      .lu-n i { font-size: 12px; } .lu-m.long .lu-n b { font-size: 13px; } .lu-m.long .lu-n i { font-size: 11px; } .lu-done { grid-template-columns: minmax(0, 1fr); } .lu-dur { display: none; } .lu-sd { display: inline; }
+      .lu-s { font-size: 10px; letter-spacing: .1em; } .lu-dur { min-width: 70px; padding-left: 16px; --sl: 21px; } .lu-dur b { font-size: 14px; }
+    }
     html.embed main { padding: 0 !important; max-width: none !important; margin: 0 !important; } html.embed .wgrid { display: block !important; } html.embed .stage { border-radius: 0 !important; }
   </style>
 </head>
