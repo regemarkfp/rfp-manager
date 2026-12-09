@@ -41,6 +41,7 @@
   .sets .pt { width: 70px; background: #fff; color: var(--ink); display: flex; align-items: center; justify-content: center; font-size: 32px; font-weight: 800; }
   .flag { margin-top: 6px; display: inline-block; background: var(--gold); color: var(--ink); font-weight: 800; font-size: 22px; padding: 3px 14px; border-radius: 3px; letter-spacing: .06em; }
   .flag:empty { display: none; }
+  .sc, .sets .g, .sets .pt, .bb .r { overflow: hidden; }   /* keeps roll / flip update animations inside their cell */
 
   /* ---- baseball */
   .bb { display: flex; align-items: stretch; }
@@ -73,8 +74,8 @@
   <div class="v" id="v-timed">
     <div class="box timed">
       <div class="tm"><span class="chip" data-bg="teamA_color1"></span><img class="logo" data-src="logos/{teamA_logo}.png" onerror="this.style.display='none'"><span class="nm upper" data-f="teamA_short"></span></div>
-      <div class="sc num" data-f="scoreA"></div>
-      <div class="sc num" data-f="scoreB" style="border-left:2px solid #d0d6df"></div>
+      <div class="sc num" data-anim="highlight" data-anim-on="scoreA" data-anim-when="up" data-anim-dur="1000"><span data-f="scoreA" data-anim="roll-up" data-anim-dur="500"></span></div>
+      <div class="sc num" data-anim="highlight" data-anim-on="scoreB" data-anim-when="up" data-anim-dur="1000" style="border-left:2px solid #d0d6df"><span data-f="scoreB" data-anim="roll-up" data-anim-dur="500"></span></div>
       <div class="tm" style="padding:0 0 0 14px"><span class="nm upper" data-f="teamB_short"></span><img class="logo" data-src="logos/{teamB_logo}.png" onerror="this.style.display='none'"><span class="chip" data-bg="teamB_color1"></span></div>
       <div class="per"><span class="p upper" data-f="period"></span><span class="c num" data-clock="clock" id="gameclock"></span></div>
       <div class="shot num" id="shot" style="display:none"><span data-clock="shot" data-tenths="10"></span></div>
@@ -85,18 +86,18 @@
   <!-- SETS -->
   <div class="v" id="v-sets">
     <div class="box sets">
-      <div class="row"><span class="chip" data-bg="teamA_color1"></span><span class="srv" data-f="serveA"></span><span class="nm upper" data-f="teamA_name"></span><span id="setsA" style="display:flex"></span><span class="g num" id="gA" data-f="gamesA"></span><span class="pt num" data-f="pointsA"></span></div>
-      <div class="row"><span class="chip" data-bg="teamB_color1"></span><span class="srv" data-f="serveB"></span><span class="nm upper" data-f="teamB_name"></span><span id="setsB" style="display:flex"></span><span class="g num" id="gB" data-f="gamesB"></span><span class="pt num" data-f="pointsB"></span></div>
+      <div class="row"><span class="chip" data-bg="teamA_color1"></span><span class="srv" data-f="serveA"></span><span class="nm upper" data-f="teamA_name"></span><span id="setsA" style="display:flex"></span><span class="g num" id="gA"><span data-f="gamesA" data-anim="roll-up" data-anim-dur="450"></span></span><span class="pt num"><span data-f="pointsA" data-anim="flip" data-anim-dur="360"></span></span></div>
+      <div class="row"><span class="chip" data-bg="teamB_color1"></span><span class="srv" data-f="serveB"></span><span class="nm upper" data-f="teamB_name"></span><span id="setsB" style="display:flex"></span><span class="g num" id="gB"><span data-f="gamesB" data-anim="roll-up" data-anim-dur="450"></span></span><span class="pt num"><span data-f="pointsB" data-anim="flip" data-anim-dur="360"></span></span></div>
     </div>
-    <div class="flag upper" data-f="flag"></div>
+    <div class="flag upper" data-f="flag" data-anim="zoom" data-anim-when="set" data-anim-dur="420"></div>
   </div>
 
   <!-- BASEBALL -->
   <div class="v" id="v-baseball">
     <div class="box bb">
       <div class="teams">
-        <div class="row"><span class="chip" data-bg="teamA_color1"></span><span class="bat" id="batA"></span><span class="nm upper" data-f="teamA_short"></span><span class="r num" data-f="scoreA"></span></div>
-        <div class="row"><span class="chip" data-bg="teamB_color1"></span><span class="bat" id="batB"></span><span class="nm upper" data-f="teamB_short"></span><span class="r num" data-f="scoreB"></span></div>
+        <div class="row"><span class="chip" data-bg="teamA_color1"></span><span class="bat" id="batA"></span><span class="nm upper" data-f="teamA_short"></span><span class="r num"><span data-f="scoreA" data-anim="roll-up pop" data-anim-dur="500"></span></span></div>
+        <div class="row"><span class="chip" data-bg="teamB_color1"></span><span class="bat" id="batB"></span><span class="nm upper" data-f="teamB_short"></span><span class="r num"><span data-f="scoreB" data-anim="roll-up pop" data-anim-dur="500"></span></span></div>
       </div>
       <div class="state">
         <div class="inn num"><small data-f="half"></small><span data-f="inning"></span></div>
@@ -105,7 +106,7 @@
           <rect id="b3" x="6" y="24" width="18" height="18" transform="rotate(45 15 33)"/>
           <rect id="b1" x="46" y="24" width="18" height="18" transform="rotate(45 55 33)"/>
         </svg>
-        <div><div class="cnt num" data-f="count"></div><div class="outs"><i id="o1"></i><i id="o2"></i></div></div>
+        <div><div class="cnt num" data-f="count" data-anim="fade" data-anim-dur="260"></div><div class="outs"><i id="o1"></i><i id="o2"></i></div></div>
       </div>
     </div>
   </div>

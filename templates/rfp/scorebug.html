@@ -59,13 +59,13 @@
   <div class="fh" data-show="free_hit">FREE HIT</div>
   <div class="bar">
     <div class="seg team"><img class="logo" data-src="logos/{bat_logo}.png" onerror="this.style.visibility='hidden'"><span class="nm upper" data-f="bat_short"></span></div>
-    <div class="seg score num" id="score"></div>
-    <div class="seg overs num"><span class="v" data-f="overs"></span><span class="l">OVERS</span><span class="pp" data-show="powerplay">P</span></div>
+    <div class="seg score num" id="score" data-anim="highlight" data-anim-on="wickets" data-anim-dur="900" data-anim-when="set"><span data-show="runs"><span data-f="runs" data-anim="roll-up" data-anim-dur="420"></span>-<span data-f="wickets" data-anim="flip pop" data-anim-dur="500"></span></span></div>
+    <div class="seg overs num"><span class="v" data-f="overs" data-anim="fade" data-anim-dur="300"></span><span class="l">OVERS</span><span class="pp" data-show="powerplay">P</span></div>
     <div class="seg bats">
-      <div class="bat" id="bat1"><span class="mk"></span><span class="n ell upper" data-f="bat1_name"></span><span class="r num" data-f="bat1_runs"></span><span class="b num"></span></div>
-      <div class="bat" id="bat2"><span class="mk"></span><span class="n ell upper" data-f="bat2_name"></span><span class="r num" data-f="bat2_runs"></span><span class="b num"></span></div>
+      <div class="bat" id="bat1"><span class="mk"></span><span class="n ell upper" data-f="bat1_name"></span><span class="r num" data-f="bat1_runs" data-anim="roll-up" data-anim-dur="400"></span><span class="b num"></span></div>
+      <div class="bat" id="bat2"><span class="mk"></span><span class="n ell upper" data-f="bat2_name"></span><span class="r num" data-f="bat2_runs" data-anim="roll-up" data-anim-dur="400"></span><span class="b num"></span></div>
     </div>
-    <div class="seg bowl"><span class="n ell upper" data-f="bowler_name"></span><span class="f num"><span data-f="bowler_figures"></span><small data-f="bowler_overs"></small></span></div>
+    <div class="seg bowl"><span class="n ell upper" data-f="bowler_name"></span><span class="f num"><span data-f="bowler_figures" data-anim="flip" data-anim-dur="460"></span><small data-f="bowler_overs"></small></span></div>
     <div class="seg over" id="over"></div>
   </div>
   <div class="strip upper" id="strip"></div>
@@ -85,7 +85,6 @@
     var s = document.createElement('span'); s.className = c; s.textContent = l; return s;
   }
   CGX.on('update', function (d) {
-    document.getElementById('score').textContent = d.runs === undefined || d.runs === '' ? '' : d.runs + '-' + d.wickets;
     ['bat1', 'bat2'].forEach(function (b) {
       var row = document.getElementById(b), on = !!d[b + '_onstrike'];
       row.classList.toggle('off', !on);
@@ -93,10 +92,13 @@
       row.querySelector('.b').textContent = d[b + '_name'] ? '(' + (d[b + '_balls'] || 0) + ')' : '';
       row.style.visibility = d[b + '_name'] ? '' : 'hidden';
     });
-    var over = document.getElementById('over'); over.innerHTML = '';
+    var over = document.getElementById('over'), before = over.children.length; over.innerHTML = '';
     for (var i = 1; i <= 10; i++) if (d['ball' + i]) over.appendChild(chip(d['ball' + i]));
+    // update animation: the newest ball pops in
+    if (CGX.canAnimate() && over.children.length > before) CGX.animate(over.lastElementChild, 'pop', { dur: 450 });
     var strip = document.getElementById('strip');
     var text = d.strip_text || d.need_text || '';
+    if (strip.textContent !== text && text && CGX.canAnimate()) CGX.animate(strip, 'wipe', { dur: 500 });
     strip.textContent = text;
     strip.classList.toggle('empty', !text);
     document.querySelectorAll('.bat .n, .bowl .n').forEach(function (el) { CGX.fit(el, 18); });
