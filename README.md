@@ -33,6 +33,27 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.1
+
+- **The NAS stays mounted.** On 9 Dec the RAID 1 mirror was not mounted after a restart: /srv/nas was a bare folder on the system disk, File Sharing could not make folders and the \\NAS share looked empty. Now the website checks every minute that the NAS folder is the mirror (when /etc/fstab has a line for it, or a mirror runs):
+  - not mounted → it mounts it (through a small root helper, `rfp-nas-mount`), and makes it mount on every start (the mirror in mdadm.conf and the boot image; the fstab line waits up to 60 s for it). It tries again every 5 minutes and emails the superusers (once an hour) until it is back, then emails that it is back.
+  - **Universe**: a red "The NAS is not mounted" card on every tab with **Mount the NAS now** and **Make it mount on every start**; the NAS tab says where it is mounted from. When files were written into the bare folder meanwhile, the helper does not hide them by mounting over them unless you press **Mount anyway**.
+  - Nothing is written to the bare folder meanwhile: new shared folders and uploads are refused with a clear message.
+- The helper is installed by `sudo rfp-autoupdate` (and the nightly update) with its own sudo rule (`/etc/sudoers.d/rfp-nas-mount`).
+
+### 1.21.0
+
+- **Themes as folders.** Live & graphics → Templates (in the Studio on the website): drop a folder of HTML templates (with its lib, fonts and images) to load a theme, or **Load folder again** to replace its files. The files are kept on the website.
+- A production PC copies the files of the theme it uses – chosen in Graphics control, the competition's theme, or the team's **Default theme** (Settings → Team) – into its CasparCG template folder (`<template folder>/<theme folder>`), within a minute or straight away when the match or theme changes, and makes a graphic for each template (fields that match a live value are linked by name). Templates → This PC shows what is in use, with **Copy now**.
+- **Archive** a whole theme, or one template of a theme: it leaves the list and Graphics control and goes to the **Archived** tab, where **Bring back** returns it. **Delete** removes a theme (its files, its graphics, and the PCs' copies) or one template (its file and its graphics) for good, after asking.
+- **The graphics that come with RFP Manager are hidden**: Graphics control, the vMix data sources and the button pickers list only your themes' graphics. Settings → Team → *Show the graphics that come with RFP Manager* brings them back.
+- File Sharing: when the server cannot make a shared folder on the NAS (not mounted, no permission, full) it now says so instead of "Something went wrong on the server".
+- Fixed: the production PC tried to copy RFP Manager's own templates every few minutes with a function that no longer existed.
+
+### 1.20.19
+
+- Squads tab on a computer: the two squads side by side, each player's career stats in two rows of five. On phones they stay one under the other.
+
 ### 1.20.18
 
 - When a match goes **live**, its live numbers come up first, right under the picture and the channel, in a new **Live** tab:
