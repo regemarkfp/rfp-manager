@@ -7,6 +7,12 @@
  *         "in"   played on play()          "loop"  looped after "in" finishes
  *         "out"  played on stop()          "next"  played on next()
  *         No markers: play() plays the whole animation, stop() plays it backwards.
+ * Update animations (played automatically when data changes while on air):
+ *         "update"              any key used by a text layer changed
+ *         "update:runs,wickets" or "update_runs"   only when one of those keys changed (checked first)
+ *         Text is swapped at the start of the segment, or at a marker "swap" placed inside the update
+ *         segment (e.g. animate the old value out, swap, animate the new value in).
+ *         After the segment the animation returns to "loop" (if any) or holds on the last frame of "in".
  * Config: set window.LOTTIE_CONFIG before this script (see lottie-template.html).
  */
 (function () {
@@ -14,6 +20,8 @@
   var cfg = window.LOTTIE_CONFIG || {};
   var anim = null, ready = false, markers = {}, pending = [];
   var textLayers = [];   // { el, name }
+  var phase = 'idle';    // idle | in | hold | update | out
+  var updates = [];      // { seg, keys[] | null }
   var container = document.getElementById(cfg.container || 'lottie');
 
   function fail(msg) {
@@ -46,7 +54,17 @@
     (data.markers || []).forEach(function (m) {
       var name = m.cm;
       try { var j = JSON.parse(m.cm); if (j && j.name) name = j.name; } catch (e) { /* plain string */ }
-      markers[String(name).toLowerCase()] = [m.tm, m.tm + (m.dr || 0)];
+      var key = String(name).toLowerCase(), seg = [m.tm, m.tm + (m.dr || 0)];
+      markers[key] = seg;
+      var um = /^update(?:[:_](.+))?$/.exec(String(name).trim());
+      if (um) updates.push({ seg: seg, at: m.tm, keys: um[1] ? um[1].split(/[\s,]+/).filter(Boolean) : null });
+    });
+    // "swap" markers: remember their frame so text changes mid-segment
+    updates.forEach(function (u) {
+      (data.markers || []).forEach(function (m) {
+        var nm = m.cm; try { var j = JSON.parse(m.cm); if (j && j.name) nm = j.name; } catch (e) { }
+        if (String(nm).toLowerCase() === 'swap' && m.tm > u.seg[0] && m.tm < u.seg[1]) u.swap = m.tm;
+      });
     });
   }
 
@@ -70,6 +88,48 @@
       t.last = val;
       try { t.el.updateDocumentData({ t: val }, 0); } catch (e) { console.warn('text update failed for', t.name, e); }
     });
+  }
+
+  function layerKeys(t) {
+    var name = cfg.map && cfg.map[t.name] ? cfg.map[t.name] : t.name, out = [];
+    if (name.indexOf('{') >= 0) name.replace(/\{([\w.-]+)\}/g, function (_, k) { out.push(k); return ''; });
+    else out.push(name);
+    return out;
+  }
+
+  function holdOrLoop() {
+    if (markers['loop']) { anim.loop = true; anim.playSegments(markers['loop'], true); }
+    else { anim.loop = false; anim.goToAndStop(markers['in'] ? markers['in'][1] : anim.currentRawFrame, true); }
+    phase = 'hold';
+  }
+
+  /** Pick the update segment for these changed keys (specific markers first). */
+  function pickUpdate(changes) {
+    var changed = Object.keys(changes), used = {};
+    textLayers.forEach(function (t) { layerKeys(t).forEach(function (k) { used[k] = 1; }); });
+    for (var i = 0; i < updates.length; i++) {
+      var u = updates[i];
+      if (u.keys && u.keys.some(function (k) { return changes[k]; })) return u;
+    }
+    for (i = 0; i < updates.length; i++) if (!updates[i].keys && changed.some(function (k) { return used[k]; })) return updates[i];
+    return null;
+  }
+
+  function playUpdate(u, d) {
+    phase = 'update';
+    anim.loop = false; anim.setDirection(1);
+    var swapped = false;
+    var swap = function () { if (!swapped) { swapped = true; applyText(d); } };
+    if (!u.swap) swap();
+    var onFrame = function (e) { if (u.swap && !swapped && e.currentTime + u.seg[0] >= u.swap) swap(); };
+    var onDone = function () {
+      anim.removeEventListener('complete', onDone); anim.removeEventListener('enterFrame', onFrame);
+      swap();
+      if (phase === 'update') holdOrLoop();
+    };
+    anim.addEventListener('enterFrame', onFrame);
+    anim.addEventListener('complete', onDone);
+    anim.playSegments(u.seg, true);
   }
 
   function whenReady(fn) { if (ready) fn(); else pending.push(fn); }
@@ -97,30 +157,47 @@
   });
 
   function playIn() {
+    phase = 'in';
     anim.setDirection(1);
     if (markers['in']) {
       anim.playSegments(markers['in'], true);
       if (markers['loop']) {
         var onDone = function () {
           anim.removeEventListener('complete', onDone);
+          if (phase !== 'in') return;
+          phase = 'hold';
           anim.loop = true;
           anim.playSegments(markers['loop'], true);
         };
         anim.addEventListener('complete', onDone);
+      } else {
+        var onIn = function () { anim.removeEventListener('complete', onIn); if (phase === 'in') phase = 'hold'; };
+        anim.addEventListener('complete', onIn);
       }
     } else {
-      var end = markers['out'] ? markers['out'][0] : anim.totalFrames;
+      var firstUpd = updates.reduce(function (m, u) { return Math.min(m, u.seg[0]); }, Infinity);
+      var end = Math.min(markers['out'] ? markers['out'][0] : anim.totalFrames, firstUpd);
+      if (!markers['in']) markers['in'] = [0, end];
+      var onEnd = function () { anim.removeEventListener('complete', onEnd); if (phase === 'in') phase = 'hold'; };
+      anim.addEventListener('complete', onEnd);
       anim.playSegments([0, end], true);
     }
   }
 
   function playOut() {
+    phase = 'out';
     anim.loop = false;
     if (markers['out']) { anim.setDirection(1); anim.playSegments(markers['out'], true); }
     else { anim.setDirection(-1); anim.play(); }
   }
 
-  CGX.on('update', function (d) { whenReady(function () { applyText(d); }); });
+  CGX.on('update', function (d) {
+    var live = CGX.canAnimate && CGX.canAnimate(), changes = CGX._changes || {};
+    whenReady(function () {
+      var u = live && phase === 'hold' && updates.length ? pickUpdate(changes) : null;
+      if (u) playUpdate(u, d); else applyText(d);
+    });
+  });
   CGX.on('play', function () { whenReady(function () { applyText(CGX.data); playIn(); }); });
   CGX.on('stop', function () { whenReady(playOut); });
   CGX.on('next', function () { whenReady(function () { if (markers['next']) { anim.loop = false; anim.playSegments(markers['next'], true); } }); });

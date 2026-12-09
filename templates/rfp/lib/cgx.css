@@ -23,3 +23,57 @@ html, body {
 
 /* text sent with line breaks (a "Text, several lines" field) keeps them */
 .cg-ml { white-space: pre-line !important; text-overflow: clip !important; }
+
+/* ---------------------------------------------------------------------------------------------
+   Update animations (see cgx.js). Timing comes from data-anim-dur / -delay / -ease via variables.
+   Swap animations: .cgx-out-NAME takes the old value away, .cgx-in-NAME brings the new one in.
+   ------------------------------------------------------------------------------------------- */
+[class*="cgx-out-"], [class*="cgx-in-"], [class*="cgx-a-"] { animation-duration: var(--cgx-dur, 500ms); animation-delay: var(--cgx-delay, 0ms);
+                  animation-timing-function: var(--cgx-ease, ease-out); animation-fill-mode: both; }
+
+.cgx-out-roll-up    { animation-name: cgx-out-up; }      .cgx-in-roll-up    { animation-name: cgx-in-up; }
+.cgx-out-roll-down  { animation-name: cgx-out-down; }    .cgx-in-roll-down  { animation-name: cgx-in-down; }
+.cgx-out-flip       { animation-name: cgx-out-flip; }    .cgx-in-flip       { animation-name: cgx-in-flip; }
+.cgx-out-fade       { animation-name: cgx-out-fade; }    .cgx-in-fade       { animation-name: cgx-in-fade; }
+.cgx-out-slide-left { animation-name: cgx-out-left; }    .cgx-in-slide-left { animation-name: cgx-in-left; }
+.cgx-out-slide-right{ animation-name: cgx-out-right; }   .cgx-in-slide-right{ animation-name: cgx-in-right; }
+.cgx-out-wipe       { animation-name: cgx-out-wipe; }    .cgx-in-wipe       { animation-name: cgx-in-wipe; }
+.cgx-out-blur       { animation-name: cgx-out-blur; }    .cgx-in-blur       { animation-name: cgx-in-blur; }
+.cgx-out-zoom       { animation-name: cgx-out-zoom; }    .cgx-in-zoom       { animation-name: cgx-in-zoom; }
+
+@keyframes cgx-out-up    { to   { transform: translateY(-70%); opacity: 0; } }
+@keyframes cgx-in-up     { from { transform: translateY(70%);  opacity: 0; } }
+@keyframes cgx-out-down  { to   { transform: translateY(70%);  opacity: 0; } }
+@keyframes cgx-in-down   { from { transform: translateY(-70%); opacity: 0; } }
+@keyframes cgx-out-flip  { to   { transform: perspective(400px) rotateX(90deg); } }
+@keyframes cgx-in-flip   { from { transform: perspective(400px) rotateX(-90deg); } }
+@keyframes cgx-out-fade  { to   { opacity: 0; } }
+@keyframes cgx-in-fade   { from { opacity: 0; } }
+@keyframes cgx-out-left  { to   { transform: translateX(-40%); opacity: 0; } }
+@keyframes cgx-in-left   { from { transform: translateX(40%);  opacity: 0; } }
+@keyframes cgx-out-right { to   { transform: translateX(40%);  opacity: 0; } }
+@keyframes cgx-in-right  { from { transform: translateX(-40%); opacity: 0; } }
+@keyframes cgx-out-wipe  { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 100% 0 0); } }
+@keyframes cgx-in-wipe   { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes cgx-out-blur  { to   { filter: blur(10px); opacity: 0; } }
+@keyframes cgx-in-blur   { from { filter: blur(10px); opacity: 0; } }
+@keyframes cgx-out-zoom  { to   { transform: scale(.4); opacity: 0; } }
+@keyframes cgx-in-zoom   { from { transform: scale(1.8); opacity: 0; } }
+
+.cgx-a-pop       { animation-name: cgx-pop; }
+.cgx-a-pulse     { animation-name: cgx-pulse; }
+.cgx-a-flash     { animation-name: cgx-flash; }
+.cgx-a-glow      { animation-name: cgx-glow; }
+.cgx-a-shake     { animation-name: cgx-shake; }
+.cgx-a-bounce    { animation-name: cgx-bounce; }
+.cgx-a-highlight { animation-name: cgx-highlight; }
+.cgx-a-tada      { animation-name: cgx-tada; }
+
+@keyframes cgx-pop       { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+@keyframes cgx-pulse     { 0%, 100% { transform: scale(1); } 25%, 75% { transform: scale(1.12); } 50% { transform: scale(.97); } }
+@keyframes cgx-flash     { 0%, 50%, 100% { opacity: 1; } 25%, 75% { opacity: .15; } }
+@keyframes cgx-glow      { 0%, 100% { text-shadow: none; filter: none; } 35% { text-shadow: 0 0 18px var(--cgx-glow, var(--gold)), 0 0 4px #fff; filter: brightness(1.4); } }
+@keyframes cgx-shake     { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+@keyframes cgx-bounce    { 0%, 100% { transform: translateY(0); } 30% { transform: translateY(-30%); } 55% { transform: translateY(0); } 75% { transform: translateY(-10%); } }
+@keyframes cgx-highlight { 0%, 100% { box-shadow: inset 0 0 0 999px transparent; } 25% { box-shadow: inset 0 0 0 999px var(--cgx-hl, rgba(244,194,13,.85)); color: var(--cgx-hl-text, #0a0f1a); } }
+@keyframes cgx-tada      { 0%, 100% { transform: scale(1) rotate(0); } 10%, 20% { transform: scale(.9) rotate(-3deg); } 30%, 50%, 70%, 90% { transform: scale(1.15) rotate(3deg); } 40%, 60%, 80% { transform: scale(1.15) rotate(-3deg); } }
