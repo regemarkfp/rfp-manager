@@ -15,7 +15,25 @@
  *   <div data-css="--team:{bat_color1}"></div>     arbitrary CSS custom properties
  *
  * Animation: <body> gets class "cg-in" on play() and "cg-out" on stop().
- * Custom logic: CGX.on('update'|'play'|'stop'|'next', fn)
+ * Custom logic: CGX.on('update'|'play'|'stop'|'next'|'change', fn)
+ *
+ * UPDATE ANIMATIONS – run automatically when a bound value changes while the graphic is on air:
+ *   <span data-f="runs" data-anim="roll-up"></span>
+ *   <div  data-anim="flash" data-anim-on="wickets,runs"></div>      any element, triggered by the listed keys
+ *   options:  data-anim-dur="600"  data-anim-delay="0"  data-anim-ease="ease-out"
+ *             data-anim-when="any | up | down | set | clear | 4|6|W"   (last form = new value is one of these)
+ *   Several animations: data-anim="roll-up glow" (one swap/count/type + any number of accents).
+ *   swap   (old value leaves, new value arrives): roll-up roll-down flip fade slide-left slide-right wipe blur zoom
+ *   accent (plays after the new value is shown): pop pulse flash glow shake bounce highlight tada
+ *   count  (numbers count from old to new)       type (typewriter)
+ *   Any other name is added as a CSS class for the duration, so you can write your own @keyframes.
+ *   JS: CGX.anim.register('name', { type: 'accent', run: function (el, ctx) {...} }),
+ *       CGX.animate(elOrSelector, 'pop'), CGX.on('change', function (changes) { changes.runs.from / .to }),
+ *       CGX.canAnimate() inside update/change handlers
+ * They never run on the first update, while off air, when the data has _anim = "0", or with ?noanim in the URL.
+ *
+ * Testing in a normal browser: open  template.html?demo  (uses window.CGX_DEMO data if the template defines it)
+ * or pass data in the hash:  template.html#{"line1":"HELLO"}
  *
  * Testing in a normal browser: open  template.html?demo  (uses window.CGX_DEMO data if the template defines it)
  * or pass data in the hash:  template.html#{"line1":"HELLO"}
@@ -79,18 +97,47 @@
       root = root || document;
       var d = CGX.data, i, el, k;
       var q = function (sel) { return root.querySelectorAll(sel); };
+      var ch = CGX._changes || {}, live = CGX._animOn;
       var els = q('[data-f]');
-      for (i = 0; i < els.length; i++) { el = els[i]; k = el.getAttribute('data-f'); var nv = d[k] == null ? '' : String(d[k]); if (el.textContent !== nv) el.textContent = nv; el.classList.toggle('cg-ml', nv.indexOf('\n') >= 0); }
+      for (i = 0; i < els.length; i++) {
+        el = els[i]; k = el.getAttribute('data-f');
+        var nv = d[k] == null ? '' : String(d[k]);
+        if (el._cgxTarget === nv || (el._cgxTarget === undefined && el.textContent === nv)) { el.classList.toggle('cg-ml', nv.indexOf('\n') >= 0); continue; }
+        var from = el._cgxTarget !== undefined ? el._cgxTarget : el.textContent;
+        el._cgxTarget = nv;
+        (function (el, nv) {
+          Anim.apply(el, live && Anim.triggered(el, [k], ch, from, nv), from, nv, function (v) {
+            el.textContent = v; el.classList.toggle('cg-ml', String(v).indexOf('\n') >= 0);
+            if (el._cgxFit) CGX.fit(el, el._cgxFit, true);
+          });
+        })(el, nv);
+      }
       els = q('[data-src]');
       for (i = 0; i < els.length; i++) {
-        el = els[i]; var p = el.getAttribute('data-src');
+        el = els[i]; var p = el.getAttribute('data-src'), src = '';
         if (CGX.complete(p)) {
           // RFP Manager sends logos and photos as full addresses (file:///… from this machine's image folder, or /media/…).
           var lm = /^logos\/\{([\w.-]+)\}\.png$/.exec(p);
-          var src = lm ? CGX.logo(d[lm[1]]) : CGX.fmt(p);
-          if (el.getAttribute('src') !== src) el.setAttribute('src', src); el.style.visibility = '';
+          src = lm ? CGX.logo(d[lm[1]]) : CGX.fmt(p);
         }
-        else el.style.visibility = 'hidden';
+        if (el._cgxTarget === src) continue;
+        var prevSrc = el._cgxTarget;
+        el._cgxTarget = src;
+        (function (el, src) {
+          Anim.apply(el, live && prevSrc !== undefined && Anim.triggered(el, keysOf(p), ch, prevSrc, src), prevSrc, src, function (v) {
+            if (v) { if (el.getAttribute('src') !== v) el.setAttribute('src', v); el.style.visibility = ''; } else el.style.visibility = 'hidden';
+          }, true);
+        })(el, src);
+      }
+      // accent-only elements: data-anim + data-anim-on, no binding of their own
+      if (live) {
+        els = q('[data-anim-on]');
+        for (i = 0; i < els.length; i++) {
+          el = els[i]; if (el.hasAttribute('data-f') || el.hasAttribute('data-src')) continue;
+          var keys = el.getAttribute('data-anim-on').split(/[\s,]+/).filter(Boolean), hit = null;
+          for (var j = 0; j < keys.length; j++) if (keys[j] === '*' ? Object.keys(ch).length : ch[keys[j]]) { hit = keys[j] === '*' ? Object.keys(ch)[0] : keys[j]; break; }
+          if (hit && Anim.when(el, ch[hit].from, ch[hit].to)) Anim.accents(el, Anim.names(el));
+        }
       }
       els = q('[data-show]');
       for (i = 0; i < els.length; i++) { el = els[i]; k = el.getAttribute('data-show'); el.style.display = d[k] ? '' : 'none'; }
@@ -112,20 +159,177 @@
     },
 
     /** Shrink text to fit its box (call after update for long names). */
-    fit: function (el, minPx) {
+    fit: function (el, minPx, again) {
       if (!el) return;
+      el._cgxFit = minPx || 12;   // re-fitted automatically when an update animation swaps the text later
       el.style.fontSize = '';
       var size = parseFloat(getComputedStyle(el).fontSize), min = minPx || 12;
       while (el.scrollWidth > el.clientWidth && size > min) { size -= 1; el.style.fontSize = size + 'px'; }
     },
   };
 
+  // ------------------------------------------------------------ update animations
+  function keysOf(pattern) { var out = []; String(pattern).replace(/\{([\w.-]+)\}/g, function (_, k) { out.push(k); return ''; }); return out; }
+  function num(v) { var s = String(v == null ? '' : v).trim(); return /^-?\d+(\.\d+)?$/.test(s) ? parseFloat(s) : null; }
+  function ms(el, attr, def) { var v = el.getAttribute(attr); return v == null || v === '' || isNaN(+v) ? def : +v; }
+
+  var Anim = {
+    defs: {},
+    register: function (name, def) { Anim.defs[name] = def; },
+    names: function (el) { return (el.getAttribute('data-anim') || '').split(/\s+/).filter(Boolean); },
+
+    /** Should this element animate for this change? */
+    triggered: function (el, keys, ch, from, to) {
+      if (!el.hasAttribute('data-anim')) return false;
+      var on = el.getAttribute('data-anim-on');
+      if (on) keys = on.split(/[\s,]+/).filter(Boolean);
+      var hit = false;
+      for (var i = 0; i < keys.length; i++) if (keys[i] === '*' || ch[keys[i]]) { hit = true; break; }
+      if (!hit) return false;
+      return Anim.when(el, from, to);
+    },
+
+    when: function (el, from, to) {
+      var w = (el.getAttribute('data-anim-when') || 'any').trim();
+      if (w === 'any' || w === '') return true;
+      var a = num(from), b = num(to);
+      if (w === 'up') return a != null && b != null ? b > a : false;
+      if (w === 'down') return a != null && b != null ? b < a : false;
+      if (w === 'set') return to !== '' && to != null;
+      if (w === 'clear') return to === '' || to == null;
+      return w.split('|').indexOf(String(to)) >= 0;
+    },
+
+    timing: function (el) {
+      return { dur: ms(el, 'data-anim-dur', 500), delay: ms(el, 'data-anim-delay', 0), ease: el.getAttribute('data-anim-ease') || '' };
+    },
+
+    prep: function (el) {
+      if (el._cgxPrepped) return;
+      el._cgxPrepped = true;
+      if (getComputedStyle(el).display === 'inline') el.style.display = 'inline-block';
+    },
+
+    /** Class-based animation: add cls for dur ms (restarts if already running). */
+    cls: function (el, cls, dur, ease, delay, done) {
+      Anim.prep(el);
+      el.classList.remove(cls); void el.offsetWidth;
+      el.style.setProperty('--cgx-dur', dur + 'ms');
+      el.style.setProperty('--cgx-delay', (delay || 0) + 'ms');
+      if (ease) el.style.setProperty('--cgx-ease', ease);
+      el.classList.add(cls);
+      clearTimeout(el['_cgxT_' + cls]);
+      el['_cgxT_' + cls] = setTimeout(function () { el.classList.remove(cls); if (done) done(); }, dur + (delay || 0) + 30);
+    },
+
+    accents: function (el, names) {
+      var t = Anim.timing(el);
+      names.forEach(function (n) {
+        var def = Anim.defs[n];
+        if (def && def.type !== 'accent') return;
+        if (def && def.run) { setTimeout(function () { def.run(el, t); }, t.delay); return; }
+        Anim.cls(el, def ? 'cgx-a-' + n : n, t.dur, t.ease, t.delay);
+      });
+    },
+
+    /** Apply a new value to an element, animating if asked. set(v) writes the value. */
+    apply: function (el, animate, from, to, set, isImage) {
+      var tok = (el._cgxTok || 0) + 1; el._cgxTok = tok;
+      if (!animate) { set(to); return; }
+      var names = Anim.names(el), t = Anim.timing(el), main = null;
+      names.forEach(function (n) { var dd = Anim.defs[n]; if (dd && dd.type !== 'accent' && !main) main = n; });
+      var def = main && Anim.defs[main];
+      var accentsAfter = function () { if (tok === el._cgxTok) Anim.accents(el, names.filter(function (n) { return n !== main; })); };
+
+      if (def && def.type === 'count' && !isImage) {
+        var a = num(from), b = num(to);
+        if (a == null || b == null) { set(to); accentsAfter(); return; }
+        var dec = (String(to).split('.')[1] || '').length, start = 0;
+        setTimeout(function () {
+          var step = function (now) {
+            if (tok !== el._cgxTok) return;
+            if (!start) start = now;
+            var k = Math.min(1, (now - start) / t.dur), e = 1 - Math.pow(1 - k, 3);
+            set(k >= 1 ? to : (a + (b - a) * e).toFixed(dec));
+            if (k < 1) requestAnimationFrame(step); else accentsAfter();
+          };
+          requestAnimationFrame(step);
+        }, t.delay);
+        return;
+      }
+      if (def && def.type === 'type' && !isImage) {
+        var s = String(to), i = 0, per = Math.max(15, t.dur / Math.max(1, s.length));
+        set('');
+        var tick = function () {
+          if (tok !== el._cgxTok) return;
+          i++; set(s.slice(0, i));
+          if (i < s.length) setTimeout(tick, per); else accentsAfter();
+        };
+        setTimeout(tick, t.delay);
+        return;
+      }
+      if (def && def.type === 'swap') {
+        var half = Math.round(t.dur / 2);
+        if (from === '' || from == null) {          // nothing to animate out
+          set(to);
+          Anim.cls(el, 'cgx-in-' + main, half, t.ease, t.delay, accentsAfter);
+          return;
+        }
+        Anim.cls(el, 'cgx-out-' + main, half, t.ease, t.delay, function () {
+          if (tok !== el._cgxTok) return;
+          set(to);
+          Anim.cls(el, 'cgx-in-' + main, half, t.ease, 0, accentsAfter);
+        });
+        return;
+      }
+      if (def && def.run) { set(to); def.run(el, t, from, to); accentsAfter(); return; }
+      set(to);
+      accentsAfter();
+    },
+  };
+  ['roll-up', 'roll-down', 'flip', 'fade', 'slide-left', 'slide-right', 'wipe', 'blur', 'zoom'].forEach(function (n) { Anim.register(n, { type: 'swap' }); });
+  ['pop', 'pulse', 'flash', 'glow', 'shake', 'bounce', 'highlight', 'tada'].forEach(function (n) { Anim.register(n, { type: 'accent' }); });
+  Anim.register('count', { type: 'count' });
+  Anim.register('type', { type: 'type' });
+
+  CGX.anim = Anim;
+  /** True inside update/change handlers when update animations are allowed for this update. */
+  CGX.canAnimate = function () { return !!CGX._animOn; };
+  /** Run an animation on demand: CGX.animate('#score', 'pop') */
+  CGX.animate = function (target, name, opts) {
+    var els = typeof target === 'string' ? document.querySelectorAll(target) : (target && target.length !== undefined ? target : [target]);
+    opts = opts || {};
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      var def = Anim.defs[name], dur = opts.dur || ms(el, 'data-anim-dur', 500);
+      if (def && def.type === 'swap') Anim.cls(el, 'cgx-in-' + name, dur, opts.ease, opts.delay || 0);
+      else if (def && def.run) def.run(el, { dur: dur, delay: 0, ease: opts.ease || '' });
+      else Anim.cls(el, def ? 'cgx-a-' + name : name, dur, opts.ease, opts.delay || 0);
+    }
+  };
+
+  function diff(prev, d) {
+    var out = {}, seen = {}, k;
+    for (k in d) { seen[k] = 1; var a = prev[k] == null ? '' : String(prev[k]), b = d[k] == null ? '' : String(d[k]); if (a !== b) out[k] = { from: a, to: b }; }
+    for (k in prev) if (!seen[k] && prev[k] != null && prev[k] !== '') out[k] = { from: String(prev[k]), to: '' };
+    return out;
+  }
+  var noAnimUrl = /[?&]noanim\b/.test(location.search);
+  var updates = 0;
+
   // ------------------------------------------------------------ CasparCG entry points
   window.update = function (raw) {
     var d = CGX.parse(raw);
+    var prev = CGX.data;
+    CGX.prev = prev;
+    CGX._changes = diff(prev, d);
+    CGX._animOn = CGX.playing && updates > 0 && !noAnimUrl && String(d._anim) !== '0' && String(d._anim).toLowerCase() !== 'false';
+    updates++;
     CGX.data = d;
     CGX.bind();
     CGX.fire('update', d);
+    if (Object.keys(CGX._changes).length) CGX.fire('change', CGX._changes);
+    CGX._animOn = false;
   };
   window.play = function () {
     CGX.playing = true;
