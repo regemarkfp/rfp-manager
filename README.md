@@ -33,6 +33,16 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.10
+
+- Live and coming streams with a match on them show as that **match's card** (the animated one that opens on hover) on Browse, the home page, search and channel pages, with the stream's title and channel under it. A stream and its match's own stream show once.
+- Match live streams are named **SPORT: TEAM A (AGE) VS TEAM B (AGE) - COMPETITION**, always in capitals, with no age group for Adults, 1st class or Pro sides (e.g. *CRICKET: PROTEAS VS BANGLADESH - BETWAY SA20*, *RUGBY: GREY (U16) VS SHIMLA (U16) - …*): every per-match stream, and a production's stream of one match when it has no title of its own.
+
+### 1.20.9
+
+- Player stats bars use tag icons like the player cards: the role as an icon (bat, ball, gloves, all-rounder), **C** for the captain and the player's own tags (Overseas as a plane) next to the name.
+- Phones: every stat now sits inside the slanted bar (narrower stats area and slightly smaller numbers).
+
 ### 1.20.8
 
 - Player stats bars: the dark bar is slanted at both ends like the design, with nothing behind it (no grey block around the slants).
