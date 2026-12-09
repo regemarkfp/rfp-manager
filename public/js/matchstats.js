@@ -58,7 +58,7 @@
   .ms .psb-ph.logo { height: calc(var(--u) * 7.4); bottom: calc(var(--u) * .9); left: calc(var(--u) * 4.6); width: calc(var(--u) * 8); }
   .ms .psb-nm { left: calc(var(--u) * 20.5); right: calc(var(--u) * 12); top: calc(var(--u) * 3.9); font-size: calc(var(--u) * 2.35); line-height: 1; color: var(--ms-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
   .ms .psb-nm i { font-weight: 300; } .ms .psb-nm b { font-weight: 800; } .ms .psb-nm small { font-size: .55em; color: var(--ms-dim); font-weight: 400; margin-left: .6em; }
-  .ms .psb-st { left: calc(var(--u) * 17.8); right: calc(var(--u) * 9.5); bottom: calc(var(--u) * .7); height: calc(var(--u) * 5.2); display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--u) * 7.74); align-items: center; overflow: hidden; }
+  .ms .psb-st { z-index: 1; left: calc(var(--u) * 17.8); width: calc(var(--u) * 77.4); bottom: calc(var(--u) * .7); height: calc(var(--u) * 5.2); display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--u) * 7.74); align-items: center; overflow: hidden; }
   .ms .psb-st > div { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .35); min-width: 0; }
   .ms .psb-st span { font-style: italic; font-weight: 300; font-size: calc(var(--u) * 1.6); letter-spacing: .02em; white-space: nowrap; }
   .ms .psb-st b { font-weight: 800; font-size: calc(var(--u) * 2.35); line-height: 1; font-variant-numeric: tabular-nums; }
@@ -160,6 +160,14 @@
       return el('div', {}, side('A', data.teams[0] || { name: 'Home' }), side('B', data.teams[1] || { name: 'Away' }));
     }
 
+    // before play (and as a tab after): both squads as stats bars with their career numbers (1.20.7)
+    function squads() {
+      const list = data.squads || [];
+      if (!list.length) return el('div', { class: 'empty' }, 'No squads yet.');
+      return el('div', {}, list.map((t) => el('div', {}, el('h4', {}, t.name),
+        el('div', { class: 'psbs' }, t.players.map((p) => statBar(p, t, p.career || [], { link: data.players_public ? '/player/' + encodeURIComponent(p.id) : '', note: [p.captain ? 'CAPTAIN' : '', p.position ? String(p.position).toUpperCase() : '', p.careerComp && (p.career || []).length ? p.careerComp.toUpperCase() + ' CAREER' : ''].filter(Boolean).join(' · ') }))))));
+    }
+
     // ---- cricket
     function scorecard() {
       const inns = data.innings || [];
@@ -182,10 +190,12 @@
 
     function paint() {
       if (!data) return;
-      const tabs = data.kind === 'cricket' ? [['card', 'Scorecard'], ['info', 'Match info']]
-        : data.timeline || data.teamStats ? [['tl', 'Match'], ['stats', 'Team stats'], ['players', 'Players'], ['info', 'Match info']] : [['info', 'Match info']];
+      const sq = (data.squads || []).length ? [['squads', 'Squads']] : [];
+      const started = data.kind === 'cricket' ? (data.innings || []).length > 0 : !!(data.timeline || data.teamStats);
+      const tabs = data.kind === 'cricket' && started ? [['card', 'Scorecard'], ...sq, ['info', 'Match info']]
+        : started ? [['tl', 'Match'], ['stats', 'Team stats'], ['players', 'Players'], ...sq, ['info', 'Match info']] : [...sq, ['info', 'Match info']];
       if (!tabs.some((t) => t[0] === tab)) tab = tabs[0][0];
-      const body = tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
+      const body = tab === 'squads' ? squads() : tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
       root.replaceChildren(board(), opts.noTabs ? null : el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { class: k === tab ? 'on' : '', role: 'tab', onclick: () => { tab = k; paint(); } }, l))), body);
     }
     // the game clock runs on between updates

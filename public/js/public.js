@@ -974,14 +974,6 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       : m ? el('div', { class: 'mc-banner' }, matchCard(m, { hero: true }),
         // no stream for this match (1.20.5): say so, so nobody waits for a picture
         el('p', { class: 'mc-nostream' }, m.status === 'Completed' ? 'There is no video of this match. The score, stats and comments are below.' : 'This match won\'t be streamed. Follow the live score, stats and comments here.')) : null;
-    // the squads as player cards (1.20.5), filled once the match data comes in (again only when they change)
-    const squads = el('div', { class: 'mc-squads' }); let squadKey = '';
-    const paintSquads = (x) => {
-      const k = JSON.stringify(x.squads || []); if (k === squadKey) return; squadKey = k;
-      squads.replaceChildren(...((x.squads || []).length ? [el('h2', { class: 'sec' }, 'Squads'), el('div', { class: 'mc-sq2' }, x.squads.map((t) => el('div', { class: 'mc-sq' },
-        el('a', { class: 'mc-sqh', href: t.id ? '/team/' + encodeURIComponent(t.id) : null, 'data-nav': t.id ? '' : null, style: `--c:${safeCol(t.color, '#3a3a3a')}` }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null, el('b', {}, t.name), el('span', { class: 'sub' }, t.players.length + ' players')),
-        el('div', { class: 'plc-grid' }, t.players.map((pl) => playerCard(pl, t))))))] : []));
-    };
     if (m && m.watch) (async () => {
       const slug = decodeURIComponent((/\/watch\/([^?#]+)/.exec(m.watch.href) || [])[1] || '');
       if (!slug) return;
@@ -1002,14 +994,13 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     if (centre) centre.stop();
     centre = window.MatchStats ? window.MatchStats.mount(box, id, { onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => {
       document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`;
-      paintSquads(x);
       // the banner follows the score (the stats come in every few seconds)
       const i = top && top.querySelector('.fxc-names i'); if (i && x.score) { i.textContent = x.kind === 'cricket' ? x.score.join(' · ') : x.score.join(' – '); i.className = 'sc'; }
     } }) : null;
     return [head, el('div', { class: 'mc' + (top ? '' : ' no-top') },
       top ? el('div', { class: 'mc-top' }, top) : null,
       el('div', { class: 'mc-fans' }, fanZone(id), fol),
-      el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, 'Stats'), box, squads),
+      el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, 'Stats'), box),   // the squads are a tab of the stats now, as stats bars (1.20.7)
       el('div', { class: 'mc-side' }, matchComments(id)))];
   }
 
