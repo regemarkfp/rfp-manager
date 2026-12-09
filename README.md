@@ -33,6 +33,20 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.17
+
+- Watch page: a stream with a match list no longer shows the **Full stream** section – **Finished matches** replaces it.
+
+### 1.20.16
+
+- Watch page in Ruan's new layout: **Matches on this stream** sits in the right-hand column under the live chat, as compact banners – both team panels with big logos, the short names stacked (*CHE / VS / GRIQ*) on the dark band and the status under them; MORE under the list. On phones and narrow screens the list stays under the channel. Matches on another day say **TOMORROW - 13:00** (or the day).
+
+### 1.20.15
+
+- A match with a stream now has the watch page as its own page: **/match/&lt;id&gt;** shows the stream (or, once played, the match's own video) with the matches on the stream, their stats, the fans' vote and the chat. Match cards, Watch buttons and the lineup all open /match/ addresses; picking another upcoming match on the page changes the address to that match's.
+- Matches on the stream: the match on now plus the **next three**, with **MORE** to show the rest (finished matches too: the last three, then MORE).
+- The score box above the stats is gone on the watch page and the match page (the match card and lineup already show the match).
+
 ### 1.20.14
 
 - Watch page for a production that streams several matches on **one stream**: **Matches on this stream** shows each match as a banner in the match-card look (team A's panel, *TEAM A VS TEAM B* on the dark band, team B's panel, 20° slants) with **CURRENT MATCH**, **NEXT MATCH - 17:00** or **LATER - 19:00** under the names. Click one to see that match's stats (and fans' vote) under the stream without leaving the page.
