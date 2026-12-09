@@ -53,6 +53,48 @@
     .slate .sbars i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: sb 1.2s infinite ease-in-out; }
     .slate .sbars i:nth-child(2) { animation-delay: .15s; } .slate .sbars i:nth-child(3) { animation-delay: .3s; }
     @keyframes sb { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.15); } }
+    /* the match card: holding slide and wipe between scenes (1.19.0); every slant 20° (16:9: 20.47% across the width) */
+    .wcard { position: absolute; inset: 0; z-index: 6; pointer-events: none; container-type: size; overflow: hidden; font-family: Barlow, 'Segoe UI', sans-serif; color: #fff; --ease: cubic-bezier(.65, 0, .25, 1); }
+    .wcard.gone { visibility: hidden; transition: visibility 0s .8s; }
+    .wc-side, .wc-mid { position: absolute; inset: 0; transition: clip-path .65s var(--ease), transform .75s var(--ease); }
+    .wc-side { overflow: hidden; }
+    .wc-side.a { background: var(--a); clip-path: polygon(0 0, 60.24% 0, 39.76% 100%, 0 100%); }
+    .wc-side.b { background: var(--b); clip-path: polygon(60.24% 0, 100% 0, 100% 100%, 39.76% 100%); }
+    .wc-mid { background: var(--m); clip-path: polygon(60.24% 0, 60.24% 0, 39.76% 100%, 39.76% 100%); }
+    .wc-side .wm { position: absolute; top: -12%; height: 124%; width: 62%; object-fit: contain; opacity: .2; }
+    .wc-side.a .wm { left: -6%; object-position: left center; } .wc-side.b .wm { right: -6%; object-position: right center; }
+    .wc-logo { position: absolute; object-fit: contain; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); transition: left .65s var(--ease), top .65s var(--ease), width .65s var(--ease), height .65s var(--ease); }
+    .wc-side.a .wc-logo { left: 8%; top: 24%; width: 26%; height: 52%; } .wc-side.b .wc-logo { left: 66%; top: 24%; width: 26%; height: 52%; }
+    .wc-logo.txt { display: grid; place-items: center; font-weight: 800; font-size: 12cqh; filter: none; text-shadow: 0 4px 16px rgba(0,0,0,.45); }
+    .wc-mid > * { position: absolute; left: 21%; right: 21%; text-align: center; opacity: 0; transform: translateY(1.5cqh); transition: opacity .2s, transform .35s var(--ease); }
+    .wc-mid .wc-cwm { left: 30%; right: auto; width: 40%; top: 10%; height: 80%; object-fit: contain; }
+    .wc-title { top: 7%; color: var(--mt); font-weight: 700; font-size: 5.4cqh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wc-when { top: 16%; color: var(--mt); font-weight: 600; font-size: 2.9cqh; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .wc-names { top: 29%; left: 16% !important; right: 16% !important; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 3%; }
+    .wc-names b { display: block; color: var(--accent); font-weight: 700; font-size: 7cqh; line-height: 1.02; }
+    .wc-names b.long { font-size: 5.4cqh; }
+    .wc-names i { font-style: normal; font-weight: 700; color: var(--mt); font-size: 4.6cqh; }
+    .wc-age { display: inline-block; background: var(--accent); color: #0b0b0b; font-weight: 800; font-style: italic; font-size: 2.4cqh; letter-spacing: .06em; padding: .2cqh 1.4cqh; margin-bottom: .8cqh; transform: skewX(-20deg); }
+    .wc-count { top: 55%; display: grid; justify-items: center; gap: .6cqh; }
+    .wc-count span { font-size: 2.8cqh; font-weight: 700; letter-spacing: .18em; color: var(--mt); opacity: .8; }
+    .wc-count b { font-size: 15cqh; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: .02em; color: #fff; }
+    .wc-count b.zero { font-size: 6cqh; color: var(--accent); }
+    .wc-count b.sport { color: var(--accent); font-size: 13cqh; }
+    .wc-comp { bottom: 6%; font-size: 2.6cqh; font-weight: 700; letter-spacing: .14em; color: var(--mt); opacity: .7; }
+    /* open: the holding slide */
+    .wcard.hold .wc-side.a { clip-path: polygon(0 0, 20.47% 0, 0 100%, 0 100%); }
+    .wcard.hold .wc-side.b { clip-path: polygon(100% 0, 100% 0, 100% 100%, 79.53% 100%); }
+    .wcard.hold .wc-mid { clip-path: polygon(20.47% 0, 100% 0, 79.53% 100%, 0 100%); }
+    .wcard.hold .wc-mid > * { opacity: 1; transform: none; transition-delay: .25s; }
+    .wcard.hold .wc-mid .wc-cwm { opacity: .12; }
+    .wcard.hold .wc-side.a .wc-logo { left: 1.2%; top: 2.5%; width: 15%; height: 20%; }
+    .wcard.hold .wc-side.b .wc-logo { left: 83.8%; top: 77.5%; width: 15%; height: 20%; }
+    /* gone: the two halves slid out to the sides */
+    .wcard.gone .wc-side.a { transform: translateX(-62%); } .wcard.gone .wc-side.b { transform: translateX(62%); }
+    .stage > .slate.wc-hold { background: none; z-index: 7; pointer-events: none; }
+    .stage > .slate.wc-hold::before, .stage > .slate.wc-hold::after { display: none; }
+    .slate.wc-hold .slatesnd { pointer-events: auto; }
+    .mclink { display: block; text-align: center; margin: 12px 0; white-space: normal; }
     /* master control: slates, ad breaks and graphics over the live picture (this player only) */
     /* master control: everything sits in the picture's frame (--fx/--fy/--fw/--fh, the incoming video's shape, set by watch.js) */
     .stage { --fx: 0px; --fy: 0px; --fw: 100%; --fh: 100%; }
