@@ -33,6 +33,24 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.19.2
+
+- Player cards on the website: the headshot on a 20° panel in the team's colour (no headshot: the team's logo), the first name over the surname in the team's secondary colour on a dark bar, and the team's logo in a slanted tag.
+- Tags for the shirt number, position and captain. These are per team: a player in two teams gets a card for each on their profile page.
+- Team pages list their players as cards, when the production team shows player profiles.
+
+### 1.19.1
+
+- Opening a match always goes to its live page (/match/…): the stream at the top, then the fan vote, stats and comments. The Watch button under match cards goes there too, instead of the bare stream page.
+- The stream page links to the match on it: "<match>: stats, fan vote & comments ›".
+
+### 1.19.0
+
+- Watch page: the match card is the holding slide. Before the stream it shows open, with a countdown to the start (and the stream's slate music).
+- When the picture arrives, the card closes (the two teams' colours meeting at the 20° slant), then the two halves slide away to show the video.
+- The same in reverse when something comes in: slates, advert breaks, technical difficulties and the end of the stream close the card over the picture, then open on what comes next.
+- The card shows the match running in the stream, else the next one not finished. Streams without matches keep the usual slates.
+
 ### 1.18.1
 
 - Live streams: add matches to a stream by hand (Production → "Matches in this stream" → + Add matches, or "Add to live stream" on a match), including matches at another venue; take one out with ✕.
