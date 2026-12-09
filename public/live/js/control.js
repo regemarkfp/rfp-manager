@@ -146,6 +146,10 @@
             <span class="grow"></span>
             <label class="chk"><input type="checkbox" id="auto-wipes" ${s.gfx.autoWipes ? 'checked' : ''}> Auto FOUR / SIX / WICKET wipes</label>
           </div>
+          <div class="row" style="margin-top:10px"><b class="small">Match in the stream</b>
+            <button class="btn" data-strm="on" title="Starts this match's part of the production's stream (one stream key for the whole production)">▶ MATCH STARTS</button>
+            <button class="btn" data-strm="off" title="Ends this match's part of the stream">■ MATCH ENDS</button>
+            <span class="small muted">also by itself when the scorer starts / finishes the match</span></div>
           <p class="small muted" style="margin:8px 0 0">The bug updates itself on every ball. Click it below to select it for preview / field edits.</p>
           <div class="gbtns" style="margin-top:8px">${gbtn('scorebug')}</div>
         </div>
@@ -191,6 +195,8 @@
       $('#strip-custom', el).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); setCustom(); } };
       $$('[data-bug]', el).forEach(b => b.onclick = () => CG.gfx(b.dataset.bug, { id: 'scorebug' }));
       // Ruan's score bar (1.20.5): MINI / LARGE invoke the template's own transition on the bug that is on air
+      // one stream key per production (1.20.13): the match on air starts / ends in the production's stream
+      $$('[data-strm]', el).forEach(b => b.onclick = () => CG.send('rfp', 'streamMatch', { on: b.dataset.strm === 'on' }).then(() => CG.toast(b.dataset.strm === 'on' ? 'The match has started in the stream' : 'The match has ended in the stream')).catch(err => CG.toast(err.message, 'err')));
       $$('[data-binv]', el).forEach(b => b.onclick = () => { const e = st().gfx.onAir.find(x => x.graphicId === 'scorebug' && !x.preview); if (e) CG.gfx('invoke', { key: e.key, method: b.dataset.binv }); });
       $('#auto-wipes', el).onchange = e => CG.gfx('autoWipes', { enabled: e.target.checked });
       return el;
