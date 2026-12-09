@@ -99,6 +99,18 @@
       if (!x || !x.started) continue;
       const A = row(f.team1, x.teams && x.teams[0]), B = row(f.team2, x.teams && x.teams[1]);
       A.P++; B.P++; A.PF += x.a; A.PA += x.b; B.PF += x.b; B.PA += x.a;
+      // cricket: runs and overs both ways for the net run rate (an innings bowled out counts its full overs) (1.20.0)
+      if (x.kind === 'cricket' && f.live && f.live.match) {
+        try {
+          const s = Cricket.compute(f.live.match), bpo = Number(f.live.match.ballsPerOver) || 6;
+          for (const i of s.innings) {
+            if (i.superOver) continue;
+            const bat = i.battingTeam === 'A' ? A : B, bowl = i.battingTeam === 'A' ? B : A;
+            const balls = i.maxBalls && i.maxWickets && i.wickets >= i.maxWickets ? i.maxBalls : i.legalBalls;
+            bat.RF = (bat.RF || 0) + i.runs; bat.BF = (bat.BF || 0) + balls / bpo; bowl.RA = (bowl.RA || 0) + i.runs; bowl.BB = (bowl.BB || 0) + balls / bpo;
+          }
+        } catch (e) { /* no run rate for this match */ }
+      }
       const w = x.winner >= 0 ? x.winner : x.a === x.b ? -1 : x.a > x.b ? 0 : 1;
       if (w === -1) { A.D++; B.D++; A.Pts += r.draw; B.Pts += r.draw; }
       else { const [W, Lo] = w === 0 ? [A, B] : [B, A]; W.W++; Lo.L++; W.Pts += r.win; Lo.Pts += r.loss; }
@@ -108,7 +120,9 @@
     for (const f of fixtures) { if (f.status === 'Cancelled') continue; for (const id of [f.team1, f.team2]) if (id) row(id); }
     for (const id of r.teams || []) if (id) row(id);
     if (typeof r.name === 'function') for (const x of Object.values(rows)) if (!x.name) { try { x.name = r.name(x.id) || ''; } catch (e) { x.name = ''; } }
-    return Object.values(rows).map((x) => Object.assign(x, { PD: x.PF - x.PA })).sort((x, y) => (y.Pts - x.Pts) || (y.PD - x.PD) || (y.PF - x.PF) || String(x.name).localeCompare(String(y.name)));
+    const out = Object.values(rows).map((x) => Object.assign(x, { PD: x.PF - x.PA }, x.BF && x.BB ? { NRR: x.RF / x.BF - x.RA / x.BB } : {}));
+    const nrr = (x) => (Number.isFinite(x.NRR) ? x.NRR : 0);
+    return out.sort((x, y) => (y.Pts - x.Pts) || (nrr(y) - nrr(x)) || (y.PD - x.PD) || (y.PF - x.PF) || String(x.name).localeCompare(String(y.name)));
   }
 
   return { sportFor, sportNames, formats, formatFor, summary, playerStats, standings, keyOf: key };
