@@ -118,13 +118,14 @@
     $('chrow').replaceChildren(el('a', { href: '/c/' + ch.slug }, ch.logo ? el('img', { class: 'logo', src: imgUrl(ch.logo), alt: '' }) : null, el('div', {}, el('b', {}, ch.name || ''), el('div', { class: 'dim small' }, pub ? `${pub.subscribers} subscriber${pub.subscribers === 1 ? '' : 's'}` : ''))),
       el('span', { class: 'sp' }), pub ? el('button', { class: 'sub' + (subOn ? ' on' : ''), onclick: subscribe }, subOn ? 'Subscribed ✓' : 'Subscribe') : null);
     const vids = info.videos || [], mts = info.matches || [];
-    const mList = mts.length ? [el('h3', {}, 'Matches'), el('div', { class: 'vids' }, mts.map((m) => el('a', { href: '?m=' + encodeURIComponent(m.fixture), class: m.fixture === matchId ? 'on' : '' }, el('b', {}, m.title), el('small', {}, (m.live ? 'so far · ' : '') + dur(m.duration)))))] : [];
+    const mList = mts.length && !hasLineup() ? [el('h3', {}, 'Matches'), el('div', { class: 'vids' }, mts.map((m) => el('a', { href: '?m=' + encodeURIComponent(m.fixture), class: m.fixture === matchId ? 'on' : '' }, el('b', {}, m.title), el('small', {}, (m.live ? 'so far · ' : '') + dur(m.duration)))))] : [];
     // the match being streamed: live score and stats under the picture (the picture covers them in full screen)
     // the match's own live page: this stream with its stats, the fan vote and comments (1.19.1)
     const mp = !info.needs && info.card && info.card.page && !document.documentElement.classList.contains('embed') ? info.card.page : '';
     let mpl = document.getElementById('mclink');
     if (mp) { if (!mpl) { mpl = el('a', { id: 'mclink', class: 'btn primary mclink' }); $('mstats').before(mpl); } mpl.href = mp; mpl.textContent = (info.card.name || 'Match') + ': match page – stats, squads & comments ›'; } else if (mpl) mpl.remove();
-    const sm = !info.needs && info.statsMatch && window.MatchStats ? info.statsMatch : '';
+    lineup();
+    const sm = !info.needs && window.MatchStats ? pickStats || (!vodStart && info.card && info.card.id) || info.statsMatch || '' : '';
     fans(sm);   // the fan vote for that match, on this page too (1.20.12)
     if (sm !== statsFor) { if (statsBox) statsBox.stop(); statsBox = null; statsFor = sm; $('mstats').replaceChildren(); if (sm) statsBox = window.MatchStats.mount($('mstats'), sm, { onMissing: () => { $('mstats').replaceChildren(); } }); }
     $('vids').replaceChildren(...mList, ...(vids.length ? [el('h3', {}, mts.length ? 'Full stream' : 'Recordings'), el('div', { class: 'vids' }, info.live ? el('a', { href: location.pathname, class: vodStart ? '' : 'on' }, el('b', {}, '● Live now'), el('small', {}, `${info.viewers || 0} watching`)) : null,
@@ -282,6 +283,95 @@
         soon ? el('div', { class: 'wc-count' }, el('span', {}, 'STARTS IN'), el('b', { 'data-count-to': at })) : el('div', { class: 'wc-count' }, el('span', {}, m.status === 'Live' ? 'LIVE' : 'STARTING SOON'), el('b', { class: 'sport' }, UP(m.sport))),
         comp.title || comp.name ? el('div', { class: 'wc-comp' }, UP(comp.title || comp.name)) : null)];
   }
+  // ---- the matches on this stream (1.20.14): one stream, a video per match. Above the stats: the match on now and the
+  // ones still to come (a click shows that match's stats); below them: the finished ones, last finished first, with
+  // their length – a click plays that match here, behind a stinger (the two teams' slanted wipe).
+  let pickStats = '';
+  const hasLineup = () => !!(info && !info.needs && (info.lineup || []).length > 1);
+  const hm = (m) => (m.time ? String(m.time).slice(0, 5) : '');
+  const today = () => new Date().toISOString().slice(0, 10);
+  function luRow(m, label, extra = {}) {
+    const A = m.teams[0] || { name: 'Home' }, B = m.teams[1] || { name: 'Away' };
+    const side = (t, k) => el('div', { class: 'lu-t ' + k, style: `--c:${colour(t.color, '#e9e9ea')}` },
+      t.logo ? el('img', { src: imgUrl(t.logo), alt: t.name || '' }) : el('span', {}, UP(t.short || t.name || '').slice(0, 3)));
+    const nm = (t) => UP(t.long || t.name);
+    const long = (nm(A) + nm(B)).length > 26;
+    return el('button', { type: 'button', class: 'lu' + (extra.on ? ' on' : '') + (m.current ? ' now' : ''), onclick: extra.onclick, title: extra.title || '' },
+      side(A, 'a'),
+      el('div', { class: 'lu-m' + (long ? ' long' : '') }, el('div', { class: 'lu-n' }, el('b', {}, nm(A)), el('i', {}, 'VS'), el('b', {}, nm(B))), el('div', { class: 'lu-s' }, label, extra.dur ? el('span', { class: 'lu-sd' }, ' · ' + extra.dur) : null)),
+      side(B, 'b'));
+  }
+  function lineup() {
+    let top = document.getElementById('wlu'), bot = document.getElementById('wdone');
+    if (!hasLineup()) { if (top) top.replaceChildren(); if (bot) bot.replaceChildren(); return; }
+    if (!top) { top = el('div', { id: 'wlu', class: 'wlu' }); $('mstats').before(top); const mc = document.getElementById('mclink'); if (mc) top.after(mc); }
+    if (!bot) { bot = el('div', { id: 'wdone', class: 'wlu' }); $('mstats').after(bot); }
+    const lu = info.lineup, vid = new Map((info.matches || []).map((v) => [v.fixture, v]));
+    const shown = pickStats || (vodStart ? matchId || info.statsMatch : (info.card && info.card.id) || info.statsMatch);
+    const pick = (m) => () => { pickStats = m.id; header(); };
+    const ahead = lu.filter((m) => !m.done);
+    let nextSeen = false;
+    const rows = ahead.map((m) => {
+      let label;
+      const day = m.date && m.date !== today() ? new Date(m.date + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).toUpperCase() + ' ' : '';
+      if (m.current && (m.status === 'Live' || info.live || (info.card && info.card.running))) label = (m.status === 'Live' || info.live ? 'CURRENT MATCH' : 'UP NEXT') + (m.score && m.status === 'Live' ? ' · ' + m.score : '');
+      else if (!nextSeen) { nextSeen = true; label = 'NEXT MATCH' + (hm(m) ? ' - ' + day + hm(m) : ''); }
+      else label = 'LATER' + (hm(m) ? ' - ' + day + hm(m) : '');
+      if (m.current && label.startsWith('NEXT')) nextSeen = true;
+      // watching a finished match: the one on now takes you back to the live stream
+      const back = vodStart && m.current && info.live;
+      return luRow(m, label, { on: m.id === shown, onclick: back ? () => sting(m, location.pathname) : pick(m), title: back ? 'Back to the live stream' : 'Show this match’s stats' });
+    });
+    top.replaceChildren(rows.length ? el('h3', {}, 'Matches on this stream') : null, rows);
+    const done = lu.filter((m) => m.done).map((m, i) => ({ m, i, at: Date.parse(m.endedAt || '') || 0 }))
+      .sort((x, y) => y.at - x.at || y.i - x.i).map((x) => x.m);
+    bot.replaceChildren(done.length ? el('h3', {}, 'Finished matches') : null, done.map((m) => {
+      const v = vid.get(m.id);
+      const label = ['FULL TIME', m.score].filter(Boolean).join(' · ');
+      const play = v && v.duration > 0 ? () => (m.id === matchId ? pick(m)() : sting(m, '?m=' + encodeURIComponent(m.id))) : pick(m);
+      return el('div', { class: 'lu-done' + (m.id === matchId ? ' playing' : '') }, luRow(m, label, { on: m.id === shown, onclick: play, title: v ? 'Watch this match' : 'Show this match’s stats', dur: v && v.duration > 0 ? (m.id === matchId ? '● NOW ' : '▶ ') + dur(v.duration) : '' }),
+        el('button', { type: 'button', class: 'lu-dur', onclick: play, disabled: v && v.duration > 0 ? null : '' }, el('span', {}, m.id === matchId ? '● NOW' : '▶'), el('b', {}, v && v.duration > 0 ? dur(v.duration) : '–:––')));
+    }));
+  }
+  // the stinger: the two teams wipe in over the picture, the next page opens them again once its video plays
+  const SKEY = 'rfp-sting';
+  function stingEl(m) {
+    const A = m.teams[0] || {}, B = m.teams[1] || {}, comp = m.competition || {};
+    return el('div', { class: 'wcard sting gone', 'aria-hidden': 'true', style: `--a:${colour(A.color, '#3a3a3a')};--b:${colour(B.color, '#2a2a2a')};--m:${colour(comp.color, '#1d1d1d')};--mt:${colour(comp.text, '#ffffff')}` }, ...cardParts(m));
+  }
+  async function sting(m, href) {
+    if (document.querySelector('.wcard.sting')) return;
+    const s = stingEl(m);
+    $('stage').append(s);
+    $('player').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    void s.offsetWidth;
+    s.className = 'wcard sting';
+    try { sessionStorage.setItem(SKEY, JSON.stringify({ m, at: Date.now() })); } catch (e) { /* private window: no stinger on arrival */ }
+    await sleep(800);
+    location.href = href;
+  }
+  // arriving behind a stinger: it stays closed until the picture moves, then opens
+  let arrived = null;
+  try { const x = JSON.parse(sessionStorage.getItem(SKEY) || 'null'); sessionStorage.removeItem(SKEY); if (x && x.m && Date.now() - x.at < 20000) arrived = x.m; } catch (e) { /* none */ }
+  function stingIn() {
+    if (!arrived) return null;
+    const s = stingEl(arrived);
+    s.className = 'wcard sting';
+    $('stage').append(s);
+    let open = false;
+    const go = async () => { if (open) return; open = true; await sleep(250); s.className = 'wcard sting gone'; await sleep(900); s.remove(); };
+    setTimeout(go, 9000);
+    // the player swaps what is on the stage: the stinger stays on top, and opens once a picture moves
+    const ob = new MutationObserver(() => {
+      if (open) { ob.disconnect(); return; }
+      if (!s.isConnected) $('stage').append(s);
+      const v = $('stage').querySelector('video');
+      if (v && !v.dataset.stung) { v.dataset.stung = '1'; moving(v).then(go); }
+    });
+    ob.observe($('stage'), { childList: true });
+    return { el: s, go };
+  }
+  let STING = null;
   function cardKey(m) { return JSON.stringify([m.id, m.name, m.score, m.status, m.startsAt, m.teams, m.competition]); }
   // the card on the stage (made when first needed), its content kept up to date
   function ensureCard(first = 'gone') {
@@ -760,8 +850,9 @@
     }
   }, 250);
   // while the picture plays: which match the card shows (the next one once a match ends)
-  if (!vodStart) setInterval(async () => { if (!playing || password !== null || !info || !info.card) return; try { const x = await api('GET'); if (x && x.card) info.card = x.card; } catch (e) { /* next time */ } }, 30000);
+  if (!vodStart) setInterval(async () => { if (!playing || password !== null || !info || !info.card) return; try { const x = await api('GET'); if (x && x.card) info.card = x.card; if (x && x.lineup) info.lineup = x.lineup; } catch (e) { /* next time */ } }, 30000);
   if (!vodStart) { setInterval(mcrPoll, 3000); setInterval(mcrTick, 500); setTimeout(mcrPoll, 800); }
 
+  STING = stingIn();
   load();
 })();
