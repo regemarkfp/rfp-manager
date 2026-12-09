@@ -26,6 +26,7 @@
     .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
     .tile { background: #111; border: 1px solid #262626; border-radius: 3px; padding: 10px 14px; }
     .tile b { display: block; font-size: 26px; font-weight: 300; font-variant-numeric: tabular-nums; } .tile span { color: var(--dim); font-size: 12px; }
+    .card.nasalert { border: 2px solid var(--bad); background: #2a1212; color: var(--txt); } .card.nasalert h2 { color: var(--bad); } .card.nasalert .row { flex-wrap: wrap; gap: 8px; margin: 10px 0 6px; }
     .ok { color: var(--acc); } .bad { color: var(--bad); } .warn { color: var(--warn); } .dim { color: var(--dim); } .small { font-size: 13px; }
     input { width: 100%; padding: 10px 12px; margin: 4px 0 12px; background: #111; color: var(--txt); border: 1px solid var(--line); font: inherit; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
     button, .btn { display: inline-block; padding: 9px 20px; background: var(--acc); color: #000; border: 0; font: inherit; font-weight: 600; cursor: pointer; text-decoration: none; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
