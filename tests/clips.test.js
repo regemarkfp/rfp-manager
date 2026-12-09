@@ -137,6 +137,12 @@ test('matches added to a stream by hand (another venue too) and cut one after an
   const c1 = clips.find((c) => c.fixture === 'fixture_m1'), c2 = clips.find((c) => c.fixture === 'fixture_m2');
   assert.equal(c1.end, c2.start, 'match 1 ends where match 2 starts');
   assert.ok(!c2.end);
+  // the watch page's holding card shows the match running in the stream (1.19.0)
+  const slug = (await cloud.store.get(prod.id)).data.streamSlug;
+  const card = (await client(cloud.url).get('/api/watch/' + slug)).data.card;
+  assert.equal(card.id, 'fixture_m2');
+  assert.equal(card.running, true);
+  assert.equal(card.teams.length, 2);
   // taking a match out removes its marks
   assert.equal((await web.post(url, { remove: ['fixture_m2'] })).status, 200);
   clips = (await web.get(clipUrl)).data.clips;
