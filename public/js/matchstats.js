@@ -41,6 +41,8 @@
   .ms .lvt { display: flex; align-items: center; gap: 10px; min-width: 0; } .ms .lvt.B { flex-direction: row-reverse; text-align: right; }
   .ms .lvt img { width: 40px; height: 40px; object-fit: contain; } .ms .lvt b { font-family: Saira, Barlow, sans-serif; font-size: 18px; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ms .lvt span { font: 800 26px Saira, Barlow, sans-serif; margin: 0 6px; } .ms .lvh .clock { font: 700 18px Saira, Barlow, sans-serif; color: var(--ms-dim); font-variant-numeric: tabular-nums; }
+  @media (min-width: 1001px) { .ms .sq2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; } }
+  .ms .sq2c { min-width: 0; }
   .ms .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .ms h4 { margin: 14px 0 6px; font-size: 14px; }
   .ms .empty { color: var(--ms-dim); padding: 14px 4px; }
@@ -203,7 +205,8 @@
     function squads() {
       const list = data.squads || [];
       if (!list.length) return el('div', { class: 'empty' }, 'No squads yet.');
-      return el('div', {}, list.map((t) => el('div', {}, el('h4', {}, t.name),
+      // 1.20.19: the two squads side by side on a computer
+      return el('div', { class: 'sq2' }, list.map((t) => el('div', { class: 'sq2c' }, el('h4', {}, t.name),
         el('div', { class: 'psbs' }, t.players.map((p) => statBar(p, t, p.career || [], { link: data.players_public ? '/player/' + encodeURIComponent(p.id) : '', tags: tagsOf(p), note: p.careerComp && (p.career || []).length ? p.careerComp.toUpperCase() + ' CAREER' : '' }))))));
     }
 

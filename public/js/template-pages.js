@@ -52,11 +52,141 @@
     return out.map(({ missing, ...f }) => (missing ? { ...f, missing: true } : f));
   }
 
+  // ---- theme folders (1.21.0) ---------------------------------------------------------------------
+  // A theme is a folder of HTML templates loaded here and kept on the website. The production PC copies the files of the
+  // theme it uses (Graphics control, the competition's theme, or the team's default) and makes a graphic for each template.
+  // Archived themes and templates are out of sight (Archived tab); Delete removes them for good.
+  const TPL_LIB = /(^|\/)(lib|js|css|fonts?|img|images|assets|node_modules)\//i;
+  const themeTpls = (th) => (th.data.files || []).filter((f) => /\.html?$/i.test(f.path) && !TPL_LIB.test(f.path)).map((f) => f.path.replace(/\.html?$/i, ''));
+  const themesAll = () => App.list('theme').filter((d) => !d.deleted).sort((a, b) => String(a.data.name).localeCompare(String(b.data.name)));
+  const graphicsOf = (th, t) => loaded().filter((g) => !g.deleted && g.data.theme === th.id && (t === undefined || g.data.template === th.data.templateFolder + '/' + t));
+  const fmtSize = (n) => (n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB');
+  let thTab = 'themes';
+
+  // the files of a dropped folder (input with webkitdirectory, or drag and drop of a folder)
+  async function filesOfDrop(items) {
+    const out = [];
+    const walk = (entry, pre) => new Promise((res) => {
+      if (entry.isFile) entry.file((f) => { out.push({ file: f, path: pre + f.name }); res(); }, () => res());
+      else if (entry.isDirectory) { const rd = entry.createReader(), all = []; const more = () => rd.readEntries(async (list) => { if (!list.length) { for (const e of all) await walk(e, pre + entry.name + '/'); res(); } else { all.push(...list); more(); } }, () => res()); more(); }
+      else res();
+    });
+    for (const it of items) { const e = it.webkitGetAsEntry && it.webkitGetAsEntry(); if (e) await walk(e, ''); }
+    return out;
+  }
+  async function uploadTheme(list, { themeId = '', name = '' } = {}, progress) {
+    const files = list.filter((x) => !/(^|\/)(\.|__MACOSX\/|Thumbs\.db$|desktop\.ini$)/i.test(x.path));
+    if (!files.length) throw new Error('That folder has no files');
+    if (!files.some((x) => /\.html?$/i.test(x.path))) throw new Error('That folder has no HTML templates');
+    const team = encodeURIComponent(App.team);
+    const st = await api('POST', '/api/themes/upload?team=' + team, { themeId, name, replace: true });
+    let done = 0, bytes = 0;
+    const total = files.reduce((n, x) => n + x.file.size, 0) || 1;
+    for (const x of files) {
+      for (let tries = 0; ; tries++) {
+        try { await api('PUT', `/api/themes/upload/${st.upload}?team=${team}&path=${encodeURIComponent(x.path)}`, x.file); break; } catch (e) { if (tries >= 2 || (e.status && e.status < 500)) throw e; await new Promise((r) => setTimeout(r, 1500)); }
+      }
+      done++; bytes += x.file.size;
+      if (progress) progress(bytes / total, `${done} of ${files.length} files`);
+    }
+    return api('POST', `/api/themes/upload/${st.upload}/done?team=${team}`);
+  }
+
+  function themesManager(onWebsite) {
+    const card = h('div', {});
+    const canEdit = App.can('edit');
+    const paint = () => {
+      const all = themesAll();
+      const live = all.filter((t) => !t.data.archived), gone = all.filter((t) => t.data.archived);
+      const archivedTpl = loaded().filter((g) => g.data.archived && !(App.get(g.data.theme) || {}).archived);
+      const tabs = h('div', { class: 'tabs' }, [['themes', `Themes (${live.length})`], ['archived', `Archived (${gone.length + archivedTpl.length})`]].map(([k, l]) => h('button', { class: thTab === k ? 'on' : '', onclick: () => { thTab = k; paint(); } }, l)));
+      card.replaceChildren(tabs, thTab === 'themes' ? [onWebsite && canEdit ? loader() : !onWebsite ? pcNote() : null, live.length ? live.map((th) => themeCard(th)) : h('div', { class: 'card' }, h('div', { class: 'empty' }, onWebsite ? 'No themes yet. Load a folder of HTML templates above.' : 'No themes yet. Load theme folders in the Studio on the website.'))]
+        : [gone.length || archivedTpl.length ? null : h('div', { class: 'card' }, h('div', { class: 'empty' }, 'Nothing archived.')), gone.map((th) => themeCard(th)), archivedTpl.length ? h('div', { class: 'card' }, h('h2', {}, 'Archived templates'),
+          h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {}, archivedTpl.map((g) => h('tr', {}, h('td', {}, h('b', {}, g.data.name), h('div', { class: 'dim small' }, (App.get(g.data.theme) || {}).name || g.data.template)),
+            h('td', { class: 'right nowrap' }, canEdit ? [h('button', { class: 'sm', onclick: () => setArchived(g, false) }, 'Bring back'), ' ', h('button', { class: 'sm danger', onclick: () => deleteGraphic(g) }, 'Delete')] : null))))))) : null]);
+    };
+    const setArchived = async (g, on) => { try { await App.save('graphic', g.id, { ...g.data, archived: on }); toast(on ? `"${g.data.name}" archived` : `"${g.data.name}" is back`); paint(); } catch (e) { oops(e); } };
+    const deleteGraphic = async (g) => { if (!(await UI.confirmBox(`Delete the graphic "${g.data.name}"? Its template stays in the theme.`))) return; try { await api('DELETE', `/api/docs/graphic/${g.id}?team=${encodeURIComponent(App.team)}`); toast('Deleted'); paint(); } catch (e) { oops(e); } };
+    function pcNote() {
+      const box = h('div', { class: 'card' }, h('h2', {}, 'This PC'), h('p', { class: 'dim' }, 'Themes are loaded in the Studio on the website. This PC copies the theme in use into its template folder and makes its graphics.'));
+      api('GET', '/api/themes/sync').then((s) => {
+        const th = s.theme && App.get(s.theme);
+        box.append(h('div', { class: 'row' }, h('span', { class: 'grow' }, th ? `Theme in use: ${th.name}` + (s.files ? ` · ${s.files} files in ${s.folder}` : ' · not copied yet') : 'No theme in use (choose one in Graphics control, on the competition, or as the team default).'),
+          s.error ? h('span', { class: 'pill bad' }, s.error) : null,
+          h('button', { class: 'sm', onclick: async () => { try { await api('POST', '/api/themes/sync'); toast('Theme copied'); paint(); } catch (e) { oops(e); } } }, 'Copy now')));
+      }).catch(() => {});
+      return box;
+    }
+    function loader() {
+      const nameIn = h('input', { type: 'text', placeholder: 'Theme name (the folder name when empty)' });
+      const bar = h('div', { class: 'thbar' }, h('i', {})), note = h('div', { class: 'dim small' });
+      const pick = h('input', { type: 'file', webkitdirectory: '', multiple: '', style: { display: 'none' }, onchange: () => go([...pick.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name }))) });
+      const drop = h('div', { class: 'thdrop', onclick: () => pick.click(), ondragover: (e) => { e.preventDefault(); drop.classList.add('on'); }, ondragleave: () => drop.classList.remove('on'),
+        ondrop: async (e) => { e.preventDefault(); drop.classList.remove('on'); go(await filesOfDrop([...e.dataTransfer.items])); } },
+        h('b', {}, 'Drop a theme folder here'), h('span', { class: 'dim' }, 'or click to choose one – a folder of HTML templates with their lib, fonts and images'));
+      const go = async (list) => {
+        if (!list.length) return;
+        const folder = (list[0].path.split('/').length > 1 ? list[0].path.split('/')[0] : '') || 'Theme';
+        bar.firstChild.style.width = '0%'; card.classList.add('busy');
+        try {
+          const r = await uploadTheme(list, { name: nameIn.value.trim() || folder }, (f, t) => { bar.firstChild.style.width = Math.round(f * 100) + '%'; note.textContent = t; });
+          toast(`Theme "${r.theme.data.name}": ${r.templates.length} template${r.templates.length === 1 ? '' : 's'} loaded`);
+          nameIn.value = ''; note.textContent = '';
+        } catch (e) { oops(e); note.textContent = e.message; }
+        card.classList.remove('busy'); pick.value = ''; paint();
+      };
+      return h('div', { class: 'card' }, h('h2', {}, 'Load a theme'), h('p', { class: 'dim', style: { marginTop: 0 } }, 'A theme is a folder of graphic templates. It is kept on the website; each production PC copies the theme it uses (chosen in Graphics control, on the competition, or as the team\'s default theme) into its CasparCG template folder.'),
+        nameIn, drop, pick, bar, note);
+    }
+    function themeCard(th) {
+      const tpls = themeTpls(th), comps = App.list('competition').filter((c) => !c.deleted && c.data.theme === th.id), def = App.teams && (App.get(App.team) || {}).defaultTheme === th.id;
+      const size = (th.data.files || []).reduce((n, f) => n + (f.size || 0), 0);
+      const again = h('input', { type: 'file', webkitdirectory: '', multiple: '', style: { display: 'none' }, onchange: async () => {
+        try { const r = await uploadTheme([...again.files].map((f) => ({ file: f, path: f.webkitRelativePath || f.name })), { themeId: th.id }); toast(`"${th.data.name}" updated: ${r.templates.length} templates`); } catch (e) { oops(e); } again.value = ''; paint(); } });
+      const archiveTheme = async (on) => { try { await App.save('theme', th.id, { ...th.data, archived: on }); toast(on ? `"${th.data.name}" archived` : `"${th.data.name}" is back`); paint(); } catch (e) { oops(e); } };
+      const delTheme = async () => {
+        if (!(await UI.confirmBox(`Delete the theme "${th.data.name}" for good? Its ${tpls.length} templates, their graphics and its files on the website go, and the production PCs remove their copy. This cannot be undone.`, 'Delete theme'))) return;
+        try { await api('DELETE', `/api/themes/${th.id}?team=${encodeURIComponent(App.team)}`); toast('Theme deleted'); paint(); } catch (e) { oops(e); }
+      };
+      const tplArchived = (t) => { const gs = graphicsOf(th, t); return gs.length ? gs.every((g) => g.data.archived) : (th.data.archivedTemplates || []).includes(t); };
+      const archiveTpl = async (t, on) => {
+        try {
+          for (const g of graphicsOf(th, t)) await App.save('graphic', g.id, { ...g.data, archived: on });
+          const list = new Set(th.data.archivedTemplates || []); if (on) list.add(t); else list.delete(t);
+          await App.save('theme', th.id, { ...th.data, archivedTemplates: [...list] }); paint();
+        } catch (e) { oops(e); }
+      };
+      const delTpl = async (t) => {
+        if (!(await UI.confirmBox(`Delete the template "${t}" from "${th.data.name}"? Its file and its graphics go for good.`))) return;
+        try { await api('DELETE', `/api/themes/${th.id}/file?team=${encodeURIComponent(App.team)}&path=${encodeURIComponent(t)}`); toast('Template deleted'); paint(); } catch (e) { oops(e); }
+      };
+      const shown = tpls.filter((t) => th.data.archived || !tplArchived(t)), hiddenN = tpls.length - shown.length;
+      return h('div', { class: 'card' + (th.data.archived ? ' dimmed' : '') },
+        h('div', { class: 'spread' }, h('div', {}, h('h2', { style: { margin: 0 } }, th.data.name, def ? h('span', { class: 'pill ok', style: { marginLeft: '8px' } }, 'Default') : null),
+          h('div', { class: 'dim small' }, [`${tpls.length} template${tpls.length === 1 ? '' : 's'}`, size ? fmtSize(size) : '', th.data.templateFolder ? 'folder ' + th.data.templateFolder : '', th.data.filesAt ? 'loaded ' + UI.fmtDate(String(th.data.filesAt).slice(0, 10)) : 'no files loaded',
+            comps.length ? 'used by ' + comps.map((c) => App.title('competition', c.data)).join(', ') : '', hiddenN ? `${hiddenN} archived` : ''].filter(Boolean).join(' · '))),
+          canEdit ? h('div', { class: 'row nowrap' }, onWebsite && !th.data.archived ? [again, h('button', { class: 'sm', onclick: () => again.click(), title: 'Replaces every file of the theme' }, 'Load folder again')] : null,
+            h('button', { class: 'sm', onclick: () => archiveTheme(!th.data.archived) }, th.data.archived ? 'Bring back' : 'Archive'),
+            onWebsite ? h('button', { class: 'sm danger', onclick: delTheme }, 'Delete') : null) : null),
+        shown.length ? h('div', { class: 'tablewrap', style: { marginTop: '10px' } }, h('table', { class: 't' }, h('tbody', {}, shown.map((t) => {
+          const gs = graphicsOf(th, t);
+          return h('tr', {}, h('td', {}, h('b', {}, t.split('/').pop()), t.includes('/') ? h('div', { class: 'dim small' }, t.slice(0, t.lastIndexOf('/') + 1)) : null),
+            h('td', {}, gs.length ? gs.map((g) => h('a', { class: 'pill', href: '#/templates/' + g.id, style: { marginRight: '4px' } }, g.data.name)) : h('span', { class: 'dim small' }, 'Made on the PC that uses the theme')),
+            h('td', { class: 'right nowrap' }, onWebsite ? h('a', { class: 'btn sm', href: '/themefiles/' + th.id + '/' + t.split('/').map(encodeURIComponent).join('/') + '.html', target: '_blank', rel: 'noopener' }, 'Open ↗') : null, ' ',
+              canEdit && !th.data.archived ? [h('button', { class: 'sm', onclick: () => archiveTpl(t, !tplArchived(t)) }, tplArchived(t) ? 'Bring back' : 'Archive'), ' ', onWebsite ? h('button', { class: 'sm danger', onclick: () => delTpl(t) }, 'Delete') : null] : null));
+        })))) : th.data.archived ? null : h('p', { class: 'dim', style: { marginBottom: 0 } }, tpls.length ? 'Every template of this theme is archived (Archived tab).' : 'No templates in this theme yet.'),
+        hiddenN && !th.data.archived ? h('div', { class: 'row', style: { marginTop: '8px' } }, tpls.filter(tplArchived).map((t) => h('button', { class: 'sm', onclick: () => archiveTpl(t, false) }, '↺ ' + t.split('/').pop()))) : null);
+    }
+    paint();
+    card.repaint = paint;
+    return card;
+  }
+
   // ---- list: the folder, what is in it, what has been loaded ------------------------------------
   App.pages.templates = (id) => {
     if (id) return editor(id);
     const body = h('div', {});
-    if (!local()) return { el: h('div', {}, head('Templates'), h('div', { class: 'card' }, h('h2', {}, 'Templates are read from the production PC'), h('p', { class: 'dim', style: { marginBottom: 0 } }, 'Open RFP Manager on the PC that runs CasparCG. Graphics you load there appear here and can be edited from anywhere.')), loadedCard()) };
+    if (!local()) { const tm = themesManager(true); return { el: h('div', {}, head('Templates', h('span', { class: 'dim small' }, 'Theme folders for every production PC')), tm), keepScroll: true, onMessage: UI.debounce((m) => { if (m.type === 'doc' && ['graphic', 'theme', 'competition'].includes(m.doc.type)) tm.repaint(); }, 300) }; }
     let q = '';
     const load = async () => {
       let r;
@@ -119,6 +249,7 @@
             h('button', { class: 'primary', disabled: !App.machine.admin, title: App.machine.admin ? '' : 'Only an Admin can change this machine', onclick: async () => { try { await api('PUT', '/api/templates/folder', { folder: folderIn.value }); toast('Template folder saved'); load(); } catch (e) { oops(e); } } }, 'Save'),
             h('button', { onclick: load }, 'Read again')),
           h('div', { class: 'dim small', style: { marginTop: '8px' } }, r.exists ? `${r.templates.length} templates in ${r.folder}` : `Not found: ${r.folder}`)),
+        themesManager(false),
         themesCard(),
         loadedCard(),
         h('div', { class: 'card' }, h('div', { class: 'spread' }, h('h2', {}, 'In the folder'), h('input', { type: 'search', placeholder: 'Search…', style: { width: '220px' }, oninput: (e) => { q = e.target.value; paint(); } })), table));
