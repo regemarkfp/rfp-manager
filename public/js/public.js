@@ -1014,11 +1014,13 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       // the banner follows the score (the stats come in every few seconds)
       const i = top && top.querySelector('.fxc-names i'); if (i && x.score) { i.textContent = x.kind === 'cricket' ? x.score.join(' · ') : x.score.join(' – '); i.className = 'sc'; }
     } }) : null;
-    return [head, el('div', { class: 'mc' + (top ? '' : ' no-top') },
-      top ? el('div', { class: 'mc-top' }, top) : null,
-      el('div', { class: 'mc-fans' }, fanZone(id), fol),
-      el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, 'Stats'), box),   // the squads are a tab of the stats now, as stats bars (1.20.7)
-      el('div', { class: 'mc-side' }, matchComments(id)))];
+    // the watch page's look (1.20.12): the picture, the stream and its channel, the fans' vote and the stats in one column,
+    // the comments in a panel beside it (where the watch page has its chat)
+    return [head, el('div', { class: 'mc wlook' + (top ? '' : ' no-top') },
+      el('div', { class: 'mc-main' }, top ? el('div', { class: 'mc-top' }, top) : null,
+        el('div', { class: 'mc-fans' }, fanZone(id), fol),
+        el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, 'Stats'), box)),
+      el('aside', { class: 'mc-side' }, matchComments(id)))];
   }
 
   // the channel's next stream (live now, or the next one coming up)
@@ -1080,7 +1082,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     if (x.kind === 'channel') return chanChip(x);
     return streamCard(x);
   }
-  const resultBox = (kind, items) => (kind === 'match' ? el('div', { class: 'matches' }, items.map(matchCard)) : kind === 'channel' ? el('div', { class: 'chans', style: { flexWrap: 'wrap' } }, items.map(chanChip)) : el('div', { class: 'grid' }, items.map(resultCard)));
+  // search results: a stream and its match's own stream are one card here too (1.20.11)
+  const uniqResults = (items) => { const st = uniqStreams(items.filter((x) => x.kind === 'live' || x.kind === 'upcoming')); return items.filter((x) => (x.kind !== 'live' && x.kind !== 'upcoming') || st.includes(x)); };
+  const resultBox = (kind, items) => (items = uniqResults(items), kind === 'match' ? el('div', { class: 'matches' }, items.map(matchCard)) : kind === 'channel' ? el('div', { class: 'chans', style: { flexWrap: 'wrap' } }, items.map(chanChip)) : el('div', { class: 'grid' }, items.map(resultCard)));
   async function browsePage(opts = {}) {
     const f = { ...browseState(), ...(opts.kind && !new URLSearchParams(location.search).has('kind') ? { kind: opts.kind } : {}) };
     const filtered = BROWSE_KEYS.some((k) => f[k]);
