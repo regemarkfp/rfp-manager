@@ -1,0 +1,29 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { boot, client } = require('./helpers');
+const fakeMongo = require('./fake-mongo');
+
+test('player cards: a team page lists its players (number, position, captain per team) only when player profiles are on', async (t) => {
+  const app = await boot({ mode: 'cloud', allowSignup: true, mongo: { uri: 'mongodb://fake-' + Math.random(), db: 'rfp' } }, { mongoDriver: fakeMongo });
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Demo Admin', email: 'admin@example.com', password: 'correct horse' });
+  const team = (await c.post('/api/orgs', { name: 'Demo Sport' })).data.id;
+  const put = (type, id, data) => c.put(`/api/docs/${type}/${id}?team=${team}`, { data });
+  await put('club', 'club_a', { name: 'Eagles', primaryColor: '#f2c200', secondaryColor: '#2fa84f' });
+  await put('player', 'player_1', { name: 'Alex', surname: 'Demo', position: 'Batter' });
+  await put('squad', 'squad_a', { club: 'club_a', sport: 'Cricket', players: [{ number: '18', player: 'player_1', captain: true }] });
+  await put('squad', 'squad_b', { club: 'club_a', sport: 'Cricket', name: 'Eagles B', players: [{ number: '3', player: 'player_1', position: 'Bowler' }] });
+  const org = await app.store.get(team);
+  await app.save(team, 'org', team, { ...org.data, publicMatches: true });
+  const viewer = client(app.url);
+  assert.equal((await viewer.get('/api/public/team/squad_a')).data.players, undefined, 'not without player profiles');
+  await app.save(team, 'org', team, { ...(await app.store.get(team)).data, publicPlayers: true });
+  const page = (await viewer.get('/api/public/team/squad_a')).data;
+  assert.equal(page.color2, '#2fa84f');
+  assert.deepEqual(page.players.map((p) => [p.first, p.last, p.number, p.position, p.captain]), [['Alex', 'Demo', '18', 'Batter', true]]);
+  const p = (await viewer.get('/api/public/player/player_1')).data;
+  assert.equal(p.last, 'Demo');
+  assert.deepEqual(p.teams.map((x) => [x.number, x.position, x.captain, x.color2]).sort(), [['18', 'Batter', true, '#2fa84f'], ['3', 'Bowler', false, '#2fa84f']]);
+});
