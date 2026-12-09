@@ -24,6 +24,8 @@ test('stream visibility and days public after the stream', async (t) => {
   const prv = await put('prod_prv', { streamVisibility: 'Private' });
   let L = await listed();
   assert.ok(L.includes(pub)); assert.ok(!L.includes(unl), 'unlisted is not listed'); assert.ok(!L.includes(prv));
+  const open = (await app.streaming.publicStreams({ open: true })).map((s) => s.slug);   // for match pages (1.20.13)
+  assert.ok(open.includes(pub) && open.includes(unl) && !open.includes(prv), 'an unlisted stream still plays on its match page');
   assert.equal((await watch(guest, pub)).needs, null);
   assert.equal((await watch(guest, unl)).needs, null, 'unlisted: anyone with the link');
   assert.equal(await allow(unl), true);
