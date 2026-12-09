@@ -66,6 +66,14 @@ install_helpers() {
     if visudo -cf /etc/sudoers.d/rfp-nas.tmp >/dev/null; then mv /etc/sudoers.d/rfp-nas.tmp /etc/sudoers.d/rfp-nas; else rm -f /etc/sudoers.d/rfp-nas.tmp; fi
   fi
 
+  # keeping the NAS mirror mounted (1.21.0): the Universe page and the website's watchdog mount it when it is missing
+  if [ -f "$APP/tools/server/nas-mount.sh" ] && { [ -f "$ETC/nas" ] || [ -d /srv/nas ]; }; then
+    install -m 755 -o root -g root "$APP/tools/server/nas-mount.sh" /usr/local/sbin/rfp-nas-mount
+    echo "$SVC ALL=(root) NOPASSWD: /usr/local/sbin/rfp-nas-mount" > /etc/sudoers.d/rfp-nas-mount.tmp
+    chmod 440 /etc/sudoers.d/rfp-nas-mount.tmp
+    if visudo -cf /etc/sudoers.d/rfp-nas-mount.tmp >/dev/null; then mv /etc/sudoers.d/rfp-nas-mount.tmp /etc/sudoers.d/rfp-nas-mount; else rm -f /etc/sudoers.d/rfp-nas-mount.tmp; fi
+  fi
+
   # updates from the Universe page (check, install now, schedule): a small root helper the website may run, and nothing else
   if [ -f "$APP/tools/server/update-ctl.sh" ]; then
     install -m 755 -o root -g root "$APP/tools/server/update-ctl.sh" /usr/local/sbin/rfp-update-ctl
