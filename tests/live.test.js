@@ -141,6 +141,11 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   assert.deepEqual([d.line1, d.line2, d.player_runs], ['PLAYER1', 'FIFTY!', '6']);
   const dataMsg = await ctl.send('gfx', 'data', { id: 'batting_card', params: {} });
   assert.deepEqual([dataMsg.data.b1_name, dataMsg.data.b1_runs, dataMsg.data.rows], ['PLAYER1', '6', '2']);
+  // Ruan's score bar (1.20.1): the bug's data plus the last wicket; Mini / Large are invoke buttons on the one graphic
+  const bar = (await ctl.send('gfx', 'data', { id: 'scorebar', params: {} })).data;
+  assert.deepEqual([bar.score_dash, bar.overs, bar.bat1_name, bar.bat1_runs, bar.bat_short, bar.lw_name], ['6-0', '0.1', 'PLAYER1', '6', 'CHE', '']);
+  const sbar = ctl.catalog.find((g) => g.id === 'scorebar');
+  assert.deepEqual([sbar.template, sbar.invokes.map((v) => v.method)], ['rfp/scorebar', ['mini', 'large', 'toggle']]);
   await ctl.send('gfx', 'strip', { text: 'LIVE FROM BLOEMFONTEIN' });
   await until(() => cg.got.some((l) => l.startsWith('CG 1-20 UPDATE 1 ') && payload(l).strip_text === 'LIVE FROM BLOEMFONTEIN'));
   await ctl.send('gfx', 'hide', { id: 'scorebug' });
