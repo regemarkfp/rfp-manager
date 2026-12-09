@@ -63,10 +63,14 @@
   }
   function showSlate(kind) {
     if (slateKind === kind && $('stage').querySelector(':scope > .slate')) return;      // already up (its music keeps playing)
-    stop();
-    slateKind = kind;
-    $('ctrl').replaceChildren(); $('player').classList.remove('has-bar');
-    $('stage').replaceChildren(withMusic(slateEl(kind), kind));
+    const put = () => {
+      stop();
+      slateKind = kind;
+      $('ctrl').replaceChildren(); $('player').classList.remove('has-bar');
+      $('stage').replaceChildren(withMusic(slateEl(kind), kind));
+    };
+    // the picture (or the holding card) was on: the card closes over it and opens on the slate (1.19.0)
+    if (cardOn() && !W.busy && ((W.el && W.el.isConnected) || $('stage').querySelector('video'))) { slateKind = kind; wipe(put); } else put();
   }
   // the stream's slate music under the slates this page shows by itself (countdown, technical difficulties); not when it has ended
   function withMusic(slate, kind) {
@@ -116,6 +120,10 @@
     const vids = info.videos || [], mts = info.matches || [];
     const mList = mts.length ? [el('h3', {}, 'Matches'), el('div', { class: 'vids' }, mts.map((m) => el('a', { href: '?m=' + encodeURIComponent(m.fixture), class: m.fixture === matchId ? 'on' : '' }, el('b', {}, m.title), el('small', {}, (m.live ? 'so far · ' : '') + dur(m.duration)))))] : [];
     // the match being streamed: live score and stats under the picture (the picture covers them in full screen)
+    // the match's own live page: this stream with its stats, the fan vote and comments (1.19.1)
+    const mp = !info.needs && info.card && info.card.page && !document.documentElement.classList.contains('embed') ? info.card.page : '';
+    let mpl = document.getElementById('mclink');
+    if (mp) { if (!mpl) { mpl = el('a', { id: 'mclink', class: 'btn primary mclink' }); $('mstats').before(mpl); } mpl.href = mp; mpl.textContent = (info.card.name || 'Match') + ': stats, fan vote & comments ›'; } else if (mpl) mpl.remove();
     const sm = !info.needs && info.statsMatch && window.MatchStats ? info.statsMatch : '';
     if (sm !== statsFor) { if (statsBox) statsBox.stop(); statsBox = null; statsFor = sm; $('mstats').replaceChildren(); if (sm) statsBox = window.MatchStats.mount($('mstats'), sm, { onMissing: () => { $('mstats').replaceChildren(); } }); }
     $('vids').replaceChildren(...mList, ...(vids.length ? [el('h3', {}, mts.length ? 'Full stream' : 'Recordings'), el('div', { class: 'vids' }, info.live ? el('a', { href: location.pathname, class: vodStart ? '' : 'on' }, el('b', {}, '● Live now'), el('small', {}, `${info.viewers || 0} watching`)) : null,
@@ -217,6 +225,91 @@
     if (tracks && hls) hls.on(window.Hls.Events.AUDIO_TRACKS_UPDATED, () => current && current.paint());
     if (tracks && video.audioTracks) video.audioTracks.addEventListener && video.audioTracks.addEventListener('addtrack', () => current && current.paint());
   }
+
+  // ---- the match card as the holding slide and the wipe between scenes (1.19.0). Before the stream: the card, open, with a
+  // countdown. When the picture comes: it closes (the two teams' colours meet at the 20° slant), then the two halves
+  // slide away to show the picture. When something comes in (a slate, an advert break, technical difficulties, the
+  // end): the halves slide in and close over the picture, then open again on what comes next.
+  const W = { el: null, state: 'none', busy: false, key: '' };
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const cardOn = () => !!(info && info.card && !vodStart);
+  const colour = (v, d) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : d);
+  const UP = (x) => String(x || '').toUpperCase();
+  function cardParts(m) {
+    const A = m.teams[0] || { name: 'Home' }, B = m.teams[1] || { name: 'Away' }, comp = m.competition || {};
+    const tname = (t) => UP(t.long || t.name);
+    const side = (t, k) => el('div', { class: 'wc-side ' + k },
+      t.logo ? el('img', { class: 'wm', src: imgUrl(t.logo), alt: '' }) : null,
+      t.logo ? el('img', { class: 'wc-logo', src: imgUrl(t.logo), alt: t.name || '' }) : m.sportIcon ? el('img', { class: 'wc-logo ph', src: imgUrl(m.sportIcon), alt: '' }) : el('span', { class: 'wc-logo txt' }, UP(t.short || t.name || '').slice(0, 4)));
+    const team = (t, k) => el('div', { class: 'wc-team ' + k }, t.ageGroup ? el('span', { class: 'wc-age' }, UP(t.ageGroup)) : null, el('b', { class: tname(t).length > 16 ? 'long' : '' }, tname(t)));
+    const at = m.startsAt || (info && info.startsAt) || '';
+    const when = m.date ? new Date((m.date || '') + 'T' + (m.time || '12:00')).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(m.time ? { hour: '2-digit', minute: '2-digit' } : {}) }) : '';
+    const soon = at && Date.parse(at) > Date.now() - 60e3;
+    return [side(A, 'a'), side(B, 'b'),
+      el('div', { class: 'wc-mid' },
+        comp.logo ? el('img', { class: 'wc-cwm', src: imgUrl(comp.logo), alt: '' }) : null,
+        el('div', { class: 'wc-title' }, UP(m.name || comp.title || comp.name || m.sport || 'Match')),
+        el('div', { class: 'wc-when' }, [UP(when).replace(',', ' ·'), UP(m.venue)].filter(Boolean).join('  ·  ')),
+        el('div', { class: 'wc-names' }, team(A, 'a'), el('i', {}, m.score || 'v'), team(B, 'b')),
+        soon ? el('div', { class: 'wc-count' }, el('span', {}, 'STARTS IN'), el('b', { 'data-count-to': at })) : el('div', { class: 'wc-count' }, el('span', {}, m.status === 'Live' ? 'LIVE' : 'STARTING SOON'), el('b', { class: 'sport' }, UP(m.sport))),
+        comp.title || comp.name ? el('div', { class: 'wc-comp' }, UP(comp.title || comp.name)) : null)];
+  }
+  function cardKey(m) { return JSON.stringify([m.id, m.name, m.score, m.status, m.startsAt, m.teams, m.competition]); }
+  // the card on the stage (made when first needed), its content kept up to date
+  function ensureCard(first = 'gone') {
+    if (!cardOn()) return null;
+    const m = info.card;
+    if (!W.el) {
+      W.el = el('div', { class: 'wcard ' + first, 'aria-hidden': 'true' });
+      W.state = first;
+    }
+    const k = cardKey(m);
+    if (k !== W.key) {
+      W.key = k;
+      const A = m.teams[0] || {}, B = m.teams[1] || {}, comp = m.competition || {};
+      W.el.setAttribute('style', `--a:${colour(A.color, '#3a3a3a')};--b:${colour(B.color, '#2a2a2a')};--m:${colour(comp.color, '#1d1d1d')};--mt:${colour(comp.text, '#ffffff')}`);
+      W.el.replaceChildren(...cardParts(m));
+    }
+    if (!W.el.isConnected) $('stage').append(W.el);
+    return W.el;
+  }
+  function wSet(state) { W.state = state; if (W.el) W.el.className = 'wcard ' + state; }
+  // the picture is moving (or gave up waiting)
+  const moving = (video, max = 8000) => new Promise((res) => {
+    if (!video || (!video.paused && video.readyState >= 3)) return res();
+    video.addEventListener('playing', () => res(), { once: true });
+    setTimeout(res, max);
+  });
+  // close the card over what is on, change it underneath, open again (to nothing: 'gone', or to the card: 'hold')
+  async function wipe(swap, { to = 'gone', ready = null } = {}) {
+    if (!ensureCard()) { await swap(); return; }
+    if (W.busy) { await swap(); ensureCard(); return; }
+    W.busy = true;
+    try {
+      void W.el.offsetWidth;                                       // from where it is now
+      if (W.state !== 'closed') { wSet('closed'); await sleep(700); }
+      await swap();
+      ensureCard();
+      if (ready) await ready();
+      await sleep(450);
+      wSet(to);
+      await sleep(800);
+    } finally { W.busy = false; }
+  }
+  // before the stream (or between): the open card with its countdown, and the stream's slate music under it
+  function holdOn() {
+    if (!ensureCard('hold')) return false;
+    if (W.busy) return true;
+    if (W.state === 'hold' && !$('stage').querySelector('video')) return true;
+    const clear = () => {
+      stop(); slateKind = 'hold';
+      $('ctrl').replaceChildren(); $('player').classList.remove('has-bar');
+      $('stage').replaceChildren(withMusic(el('div', { class: 'slate wc-hold' }), 'countdown'));
+    };
+    if (W.state === 'hold' || W.state === 'none') { clear(); wSet('hold'); ensureCard(); return true; }
+    wipe(clear, { to: 'hold' });
+    return true;
+  }
   const canHLS = () => !!document.createElement('video').canPlayType('application/vnd.apple.mpegurl');
   // WebRTC is quickest, but carries no AAC sound (what OBS and vMix send): then the stream plays as HLS
   const webrtcFits = () => !hlsOnly && !info.audio && typeof RTCPeerConnection === 'function' && !(info.tracks || []).some((t) => /MPEG-4 Audio|AAC/i.test(t));
@@ -225,14 +318,25 @@
   function show(video, tracks) {
     playing = true;
     const unmute = el('button', { class: 'unmute', onclick: (e) => { e.stopPropagation(); video.muted = false; window.RFPPlayer.saveSound(video); video.play().catch(() => {}); unmute.remove(); } }, '🔊 Tap for sound');
-    $('stage').replaceChildren(video);
+    const stage = $('stage'), held = W.el && W.el.isConnected && (W.state === 'hold' || W.state === 'closed') && cardOn();
+    const covered = !held && cardOn() && W.state !== 'hold' && stage.querySelector(':scope > .slate, :scope > .msg');
+    if (held) {                                                   // the holding card: closes, then opens on the picture
+      stage.replaceChildren(video, W.el);
+      if (!W.busy) {
+        W.busy = true;
+        (async () => { try { wSet('closed'); await sleep(700); await moving(video); await sleep(450); wSet('gone'); await sleep(800); } finally { W.busy = false; } })();
+      }
+    } else if (covered) {                                         // a slate was up: the card closes over it, opens on the picture
+      stage.prepend(video);
+      wipe(() => { for (const k of [...stage.children]) if (k !== video && k !== W.el && !(M.layer && k === M.layer)) k.remove(); }, { ready: () => moving(video) });
+    } else stage.replaceChildren(video, W.el && cardOn() && W.state === 'gone' ? W.el : null);   // kept, ready for the next wipe
     current = bar(video, { live: true, tracks, onUnmute: () => unmute.remove() });
     window.RFPPlayer.playWithSound(video, () => blocked(video));
     slateKind = '';
     // the picture stops coming for a while: the slate over it, gone again as soon as it plays
     let stallT = null, over = null;
-    const stalled = () => { clearTimeout(stallT); stallT = setTimeout(() => { if (video.isConnected && !over) { over = withMusic(slateEl('difficulties'), 'difficulties'); $('stage').append(over); } }, 8000); };
-    const fine = () => { clearTimeout(stallT); if (over) { over.remove(); over = null; } };
+    const stalled = () => { clearTimeout(stallT); stallT = setTimeout(() => { if (video.isConnected && !over) { const o = over = withMusic(slateEl('difficulties'), 'difficulties'); wipe(() => { $('stage').insertBefore(o, W.el && W.el.isConnected ? W.el : null); }); } }, 8000); };
+    const fine = () => { clearTimeout(stallT); if (over) { const o = over; over = null; wipe(() => o.remove()); } };
     for (const ev of ['waiting', 'stalled']) video.addEventListener(ev, stalled);
     for (const ev of ['playing', 'timeupdate']) video.addEventListener(ev, () => { if (!video.paused && video.readyState >= 3) fine(); });
     beats(video, { kind: 'live' });
@@ -260,12 +364,13 @@
     if (!info.streaming) return message('Streaming is not set up on this website yet', '');
     if (!info.live && info.ended) { showSlate('ended'); return; }
     if (!info.live && (info.dropped || slateKind === 'difficulties')) { showSlate('difficulties'); return again(5000); }
+    if (!info.live && cardOn() && !info.dropped && holdOn()) return again(5000);     // the match card, open, counting down
     if (!info.live && info.startsAt && Date.parse(info.startsAt) > Date.now() - 30 * 60e3) {
       showSlate('countdown');
       return again(5000);
     }
     if (!info.live) { message('Not live yet', (info.videos || []).length ? 'Watch a recording below, or stay here: it starts playing by itself when the stream begins.' : 'This page starts playing by itself when the stream begins.'); return again(5000); }
-    if (playing) { if (!vodStart && info.audio && !withTracks && !tracksBroken) { stop(); playHLS(); } return; }   // the audio tracks became ready: switch to them
+    if (playing) { if (W.el && !W.busy && W.state === 'gone') ensureCard(); if (!vodStart && info.audio && !withTracks && !tracksBroken) { stop(); playHLS(); } return; }   // the audio tracks became ready: switch to them
     if (!webrtcFits()) return playHLS();
     try { await playWebRTC(); }
     catch (e) { stop(); playHLS(); }
@@ -581,8 +686,12 @@
     const sq = st && st.squeeze && Date.parse(st.squeeze.endsAt) > now ? st.squeeze : null;
     const on = !!(info && info.live && !info.needs) && !vodStart && !!liveVideo();
     if (on && M.layer && !M.layer.isConnected) $('stage').append(M.layer);        // the picture was started again
-    mcrAd(on ? ad : null);
-    mcrSlate(on && !ad ? sl : null);
+    // a slate or an advert break coming or going: the card closes over the picture and opens on the next thing (1.19.0)
+    const scene = (on && ad ? 'ad:' + ad.startedAt : '') + '|' + (on && !ad && sl ? [sl.kind, sl.title, sl.text].join('/') : '');
+    if (M.scene === undefined || !on) M.scene = scene;
+    if (scene !== M.scene && cardOn()) {
+      if (!W.busy) { M.scene = scene; const a = on ? ad : null, s = on && !ad ? sl : null; wipe(() => { mcrAd(a); mcrSlate(s); }); }
+    } else if (!W.busy || scene === M.scene) { mcrAd(on ? ad : null); mcrSlate(on && !ad ? sl : null); }
     mcrSqueeze(on && !ad && !sl ? sq : null);
     const squeezing = !!(sq && !sl && !ad);
     if (M.wasSq && !squeezing) M.ovHold = Date.now() + 1400 + 3000;
@@ -622,6 +731,8 @@
       c.classList.remove('zero');
     }
   }, 250);
+  // while the picture plays: which match the card shows (the next one once a match ends)
+  if (!vodStart) setInterval(async () => { if (!playing || password !== null || !info || !info.card) return; try { const x = await api('GET'); if (x && x.card) info.card = x.card; } catch (e) { /* next time */ } }, 30000);
   if (!vodStart) { setInterval(mcrPoll, 3000); setInterval(mcrTick, 500); setTimeout(mcrPoll, 800); }
 
   load();
