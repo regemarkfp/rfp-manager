@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.6
+
+- Match stats under streams and on match pages use Ruan's **player stats bars** (PLAYER_STATS): the headshot on a 20° panel in the team colour (stepping out over the top; the team logo when there is no headshot), FIRST SURNAME in the accent, up to ten stats as label over value, and the shirt number in a flag on the right (a thin slant when there is none). Cricket: the scorecard's batters (R, B, 4s, 6s, SR, with how out / on strike / not out) and bowlers (O, M, R, W, Econ) are bars; other sports: the Players tab shows each player's stats for that sport the same way. A bar opens the player's page when player profiles are on. On phones the bars grow and the stats scroll sideways.
+
+- Match pages show only the stream's picture (no second page header, no second chat – the match page has its comments), with the stream's title, LIVE / OFFLINE and its channel (logo, subscribers, Subscribe) under it, like the watch page.
+- Before a match has been played its page plays the stream itself, with the countdown card; the match's part of the recording (?m=) only once the match is over (it showed *This match video is not ready yet*).
+- Player pages: the team logo sits in the middle of the right-hand panel.
+
 ### 1.20.5
 
 - **Ruan's graphics are the defaults** – on CasparCG and in the browser overlay (output link) alike:
