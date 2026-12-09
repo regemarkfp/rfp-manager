@@ -82,6 +82,7 @@
           lab('Template data', pick('defaultFormat', [['json', 'JSON'], ['xml', 'XML (templateData)']])),
           lab('Images in templates', pick('images', [['file', 'File path from the image folder'], ['http', 'Web address from this app']]), 'Web address when CasparCG runs on another PC.'),
           lab('Default template folder', inp('templateFolder')),
+          lab('Update animations', pick('updateAnimations', [['true', 'On'], ['false', 'Off']]), 'Templates animate values that change on air: the score rolls, figures flip, a new ball pops in.'),
           lab('Clear layer after OUT (ms)', inp('clearAfterStopMs', { type: 'number' }), '0 = never: OUT sends STOP so the template plays its out animation.')),
         h('div', { class: 'row', style: { marginTop: '12px' } },
           h('button', { class: 'primary', onclick: () => api('PUT', '/api/connections/caspar', { ...f, enabled: String(f.enabled) !== 'false' }).then((r) => { C = r; toast('CasparCG saved – reconnecting'); paint(); }).catch(oops) }, 'Save & reconnect'),
