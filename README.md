@@ -33,6 +33,17 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.5
+
+- **Ruan's graphics are the defaults** – on CasparCG and in the browser overlay (output link) alike:
+  - *Score Bug* is now the large ⇄ mini score bar (template rfp/scorebar). Graphics control's score bug panel has **MINI** and **LARGE** next to TAKE / UPDATE / OUT; the old bug stays as *Score Bug – classic*.
+  - *Squad* (per team) is the squad-with-pictures design; the old team sheet is *Squad / Team Sheet – classic*.
+  - *Standings / log (FS)* is the standings design; the old table is *Log table – classic (FS)*. *Both squads (FS)* is the two-team squads design.
+- Match pages:
+  - the match's stream (with its countdown before kick-off) is at the top when the match is on a public stream – a match whose own match stream is not public now falls back to the production's stream, so these matches no longer show only the banner;
+  - a match without a stream says so under the banner (*This match won't be streamed …*);
+  - the stats (by sport) and the **squads** as player cards sit straight under the picture, Fans and Comments beside it; the picture is smaller on desktop.
+
 ### 1.20.4
 
 - Competition pages get a **Teams** tab: every team that has a match in the competition, as team cards (A–Z), next to Fixtures, Results and Log.
