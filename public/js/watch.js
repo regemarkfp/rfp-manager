@@ -123,11 +123,39 @@
     // the match's own live page: this stream with its stats, the fan vote and comments (1.19.1)
     const mp = !info.needs && info.card && info.card.page && !document.documentElement.classList.contains('embed') ? info.card.page : '';
     let mpl = document.getElementById('mclink');
-    if (mp) { if (!mpl) { mpl = el('a', { id: 'mclink', class: 'btn primary mclink' }); $('mstats').before(mpl); } mpl.href = mp; mpl.textContent = (info.card.name || 'Match') + ': stats, fan vote & comments ›'; } else if (mpl) mpl.remove();
+    if (mp) { if (!mpl) { mpl = el('a', { id: 'mclink', class: 'btn primary mclink' }); $('mstats').before(mpl); } mpl.href = mp; mpl.textContent = (info.card.name || 'Match') + ': match page – stats, squads & comments ›'; } else if (mpl) mpl.remove();
     const sm = !info.needs && info.statsMatch && window.MatchStats ? info.statsMatch : '';
+    fans(sm);   // the fan vote for that match, on this page too (1.20.12)
     if (sm !== statsFor) { if (statsBox) statsBox.stop(); statsBox = null; statsFor = sm; $('mstats').replaceChildren(); if (sm) statsBox = window.MatchStats.mount($('mstats'), sm, { onMissing: () => { $('mstats').replaceChildren(); } }); }
     $('vids').replaceChildren(...mList, ...(vids.length ? [el('h3', {}, mts.length ? 'Full stream' : 'Recordings'), el('div', { class: 'vids' }, info.live ? el('a', { href: location.pathname, class: vodStart ? '' : 'on' }, el('b', {}, '● Live now'), el('small', {}, `${info.viewers || 0} watching`)) : null,
       vids.map((v) => el('a', { href: '?v=' + encodeURIComponent(v.start), class: v.start === vodStart ? 'on' : '' }, el('b', {}, v.title || new Date(v.start).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), el('small', {}, (v.title ? new Date(v.start).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ' · ' : '') + dur(v.duration)))))] : []));
+  }
+  // ---- the fans' corner (1.20.12): who wins (until kick-off) and player of the match, like the match page
+  let fansFor = '', fansTimer = null;
+  function fans(id) {
+    if (id === fansFor) return;
+    fansFor = id; clearInterval(fansTimer);
+    let box = document.getElementById('wfans');
+    if (!id) { if (box) box.remove(); return; }
+    if (!box) { box = el('div', { id: 'wfans', class: 'wfans' }); $('mstats').before(box); }
+    const pct = (n, t) => (t ? Math.round((n / t) * 100) : 0);
+    const url = '/api/public/match/' + encodeURIComponent(id) + '/fans';
+    const paint = (f) => {
+      const P = f.predict, Q = f.potm;
+      const opt = (k, label) => el('button', { class: 'vote' + (P.mine === k ? ' on' : ''), disabled: P.open ? null : '', onclick: () => vote({ predict: k }) }, el('b', {}, label), P.total ? el('span', { class: 'dim' }, ` ${pct(P.counts[k], P.total)}%`) : null);
+      box.replaceChildren(el('h3', {}, 'Fans'),
+        el('div', { class: 'dim small' }, P.open ? 'Who wins? (closes at kick-off)' : `Fans predicted (${P.total})`), el('div', { class: 'votes' }, opt('A', f.teams[0] || 'Home'), opt('D', 'Draw'), opt('B', f.teams[1] || 'Away')),
+        Q.open || Q.total ? el('div', { class: 'potm' }, el('div', { class: 'dim small' }, Q.open ? `Player of the match: your vote${Q.total ? ` · ${Q.total} so far` : ''}` : `Fans' player of the match (${Q.total} votes)`),
+          Q.leader ? el('p', {}, '🏅 ', el('b', {}, (Q.options.find((o) => o.key === Q.leader[0]) || {}).name || ''), ` · ${pct(Q.leader[1], Q.total)}%`) : null,
+          Q.open ? el('select', { onchange: (e) => { if (e.target.value) vote({ potm: e.target.value }); } }, el('option', { value: '' }, Q.mine ? 'Change your vote…' : 'Pick a player…'), Q.options.map((o) => el('option', { value: o.key, selected: o.key === Q.mine ? '' : null }, `${o.name} (${o.team})`))) : null) : null);
+    };
+    const load = () => fetch(url, { credentials: 'same-origin' }).then((r) => (r.ok ? r.json() : null)).then((f) => { if (f) paint(f); else box.replaceChildren(); }).catch(() => {});
+    const vote = async (b) => {
+      const r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify(b) });
+      if (r.status === 401) { location.href = '/?signin=1&next=' + encodeURIComponent(location.pathname + location.search); return; }
+      if (r.ok) paint(await r.json());
+    };
+    load(); fansTimer = setInterval(load, 30000);
   }
   async function loadPublic() {
     if (!info || !info.channel || info.access !== 'Public') return;
