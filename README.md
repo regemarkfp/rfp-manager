@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.14
+
+- Watch page for a production that streams several matches on **one stream**: **Matches on this stream** shows each match as a banner in the match-card look (team A's panel, *TEAM A VS TEAM B* on the dark band, team B's panel, 20° slants) with **CURRENT MATCH**, **NEXT MATCH - 17:00** or **LATER - 19:00** under the names. Click one to see that match's stats (and fans' vote) under the stream without leaving the page.
+- **Finished matches** below the stats, the last one to finish on top, each with its video's length. Click one to play that match in the same player behind a **stinger**: the two teams' colours and logos wipe in on the slant, and open again once the match video plays. While watching a finished match, the match on now takes you back to the live stream the same way.
+- On phones the banners keep both team names (on two lines when long) and the length sits under them.
+
 ### 1.20.13
 
 - An **Unlisted** stream still plays on the pages of its matches (match cards, match pages), so matches on an unlisted production stream no longer say *This match won't be streamed*. Unlisted streams stay off Browse, the home page and channel lists; Private streams stay for the team only.
