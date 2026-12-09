@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.7
+
+- Match pages: the squads are now a **Squads** tab of the stats (the first tab before play) in Ruan's single-line player stats bars instead of player cards: each player's career numbers in one line – batters MAT, RUNS, HS, AVG, SR, 100s, 50s, 4s, 6s, NO; bowlers MAT, WKTS, BEST, ECON, AVG, SR, 5W and their batting; all-rounders a mix – with captain, role and the competition the numbers are from, and the shirt number in the flag. After the start the scorecard (or the match tabs) comes first and Squads stays a tab.
+
 ### 1.20.6
 
 - Match stats under streams and on match pages use Ruan's **player stats bars** (PLAYER_STATS): the headshot on a 20° panel in the team colour (stepping out over the top; the team logo when there is no headshot), FIRST SURNAME in the accent, up to ten stats as label over value, and the shirt number in a flag on the right (a thin slant when there is none). Cricket: the scorecard's batters (R, B, 4s, 6s, SR, with how out / on strike / not out) and bowlers (O, M, R, W, Econ) are bars; other sports: the Players tab shows each player's stats for that sport the same way. A bar opens the player's page when player profiles are on. On phones the bars grow and the stats scroll sideways.
