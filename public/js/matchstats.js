@@ -50,10 +50,10 @@
   .ms .psb { container-type: inline-size; color: #fff; text-decoration: none; display: block; }
   .ms .psb-in { --u: 1cqw; position: relative; height: calc(var(--u) * 12.8); font-family: Barlow, 'Segoe UI', sans-serif; }
   .ms .psb-in > * { position: absolute; }
-  .ms .psb-band { left: 0; right: 0; bottom: 0; height: calc(var(--u) * 9.25); background: #1f1f1f; }
+  .ms .psb-band { left: calc(var(--u) * 15); width: calc(var(--u) * 84.1); bottom: 0; height: calc(var(--u) * 9.25); background: #1f1f1f; clip-path: polygon(3.88% 0, 100% 0, 96% 100%, 0 100%); }   /* slanted at both ends, nothing behind it (1.20.8) */
   .ms .psb-l { left: 0; bottom: 0; width: calc(var(--u) * 18.26); height: calc(var(--u) * 9.25); overflow: hidden; clip-path: polygon(18.3% 0, 100% 0, 81.7% 100%, 0 100%);
     background: linear-gradient(165deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 70%, #000)); }
-  .ms .psb-l img { position: absolute; left: 8%; top: -18%; width: 110%; height: 136%; object-fit: contain; opacity: .35; filter: blur(2px); }
+  .ms .psb-l img { position: absolute; left: 14%; top: 4%; width: 72%; height: 92%; object-fit: contain; opacity: .55; }   /* the club's logo behind the player (1.20.8) */
   .ms .psb-ph { left: calc(var(--u) * 3.4); bottom: 0; width: calc(var(--u) * 10.4); height: calc(var(--u) * 12.8); object-fit: contain; object-position: center bottom; }
   .ms .psb-ph.logo { height: calc(var(--u) * 7.4); bottom: calc(var(--u) * .9); left: calc(var(--u) * 4.6); width: calc(var(--u) * 8); }
   .ms .psb-nm { left: calc(var(--u) * 20.5); right: calc(var(--u) * 12); top: calc(var(--u) * 3.9); font-size: calc(var(--u) * 2.35); line-height: 1; color: var(--ms-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
@@ -66,7 +66,21 @@
   .ms .psb-r.num { clip-path: polygon(10.2% 0, 100% 0, 67.2% 100%, 58.2% 100%, 80.9% 31.5%, 0 31.5%); }
   .ms .psb-r b { position: absolute; left: 38%; width: 40%; top: 0; height: 31.5%; display: grid; place-items: center; font-weight: 900; font-size: calc(var(--u) * 2.3); color: var(--ct, #111); }
   .ms a.psb:hover .psb-ph { transform: scale(1.04); transform-origin: bottom center; transition: transform .3s; }
-  @container (max-width: 640px) { .ms .psb-in { --u: 1.75cqw; } .ms .psb-st { right: 0; overflow-x: auto; } .ms .psb-r { display: none; } .ms .psb-nm { right: 2%; } }
+  /* phones (1.20.8): a taller bar, the stats in two rows of five inside it, the number before the name */
+  @container (max-width: 640px) {
+    .ms .psb-in { --u: 1.6cqw; height: calc(var(--u) * 17.5); }
+    .ms .psb-band { left: calc(var(--u) * 15); width: calc(var(--u) * 47.5); height: calc(var(--u) * 14.2); clip-path: polygon(10.9% 0, 100% 0, 91% 100%, 0 100%); }
+    .ms .psb-l { width: calc(var(--u) * 20); height: calc(var(--u) * 14.2); clip-path: polygon(25.8% 0, 100% 0, 74.2% 100%, 0 100%); }
+    .ms .psb-ph { left: calc(var(--u) * 3.2); width: calc(var(--u) * 13.6); height: calc(var(--u) * 17.5); }
+    .ms .psb-ph.logo { width: calc(var(--u) * 11); height: calc(var(--u) * 10); left: calc(var(--u) * 4.4); bottom: calc(var(--u) * 2); }
+    .ms .psb-nm { left: calc(var(--u) * 21); right: calc(var(--u) * 3); top: calc(var(--u) * 4.1); font-size: calc(var(--u) * 2.5); }
+    .ms .psb-st { left: calc(var(--u) * 19.5); width: calc(var(--u) * 40); top: calc(var(--u) * 7.2); bottom: auto; height: auto; overflow: visible; grid-auto-flow: row; grid-template-columns: repeat(5, 1fr); grid-auto-columns: auto; row-gap: calc(var(--u) * .5); }
+    .ms .psb-st span { font-size: calc(var(--u) * 1.7); } .ms .psb-st b { font-size: calc(var(--u) * 2.5); }
+    .ms .psb-r { display: none; }
+    .ms .psb-nm .pno { font-weight: 800; font-style: normal; color: #fff; margin-right: .35em; }
+  }
+  .ms .psb-nm .pno { display: none; }
+  @container (max-width: 640px) { .ms .psb-nm .pno { display: inline; } }
 `;
   if (!document.getElementById('ms-css')) { const s = document.createElement('style'); s.id = 'ms-css'; s.textContent = CSS; document.head.append(s); }
 
@@ -93,7 +107,7 @@
         el('div', { class: 'psb-band' }),
         el('div', { class: 'psb-l' }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null),
         p.image ? el('img', { class: 'psb-ph', src: img(p.image), alt: '', loading: 'lazy' }) : t.logo ? el('img', { class: 'psb-ph logo', src: img(t.logo), alt: '' }) : null,
-        el('div', { class: 'psb-nm' }, first ? el('i', {}, first.toUpperCase() + ' ') : null, el('b', {}, last.toUpperCase()), note ? el('small', {}, note) : null),
+        el('div', { class: 'psb-nm' }, p.number ? el('span', { class: 'pno' }, '#' + p.number) : null, first ? el('i', {}, first.toUpperCase() + ' ') : null, el('b', {}, last.toUpperCase()), note ? el('small', {}, note) : null),
         el('div', { class: 'psb-st' }, stats.slice(0, 10).map(([k, v]) => el('div', {}, el('span', {}, String(k).toUpperCase()), el('b', {}, String(v))))),
         el('div', { class: 'psb-r' + (p.number ? ' num' : '') }, p.number ? el('b', {}, '#' + p.number) : null)));
   }
