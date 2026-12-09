@@ -1,0 +1,139 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP cricket score bars (Ruan's designs)</title>
+<!-- Ruan's cricket score bars (1.20.1), filled in from RFP Manager every ball. 1920×1080; every slant at 20° (dx = 0.364 × dy).
+     Designed at 2560×1440, placed here ×0.75. Areas outside the shapes stay transparent.
+     One graphic, two sizes. It comes in large; invoke mini() / large() / toggle() to animate from one to the other
+     (the bar wipes in to the middle, the other size opens out of it). Live data never changes the size.
+     large – CRICKET_SCOREBAR_LARGE: batting team (logo, both batters) · navy score box (team v opponent, score, overs,
+                  last wicket on a white strip) · bowling team (bowler, figures, logo), dark strip along the bottom (ticker text)
+     mini  – CRICKET_SCOREBAR_MINI: batting logo · score and overs · bowling logo
+     Test in a browser: scorebar.html?demo=large | mini -->
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-italic.woff) format('woff'); font-weight: 300 400; font-style: italic; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  :root { --a: #e5c100; --ac: #111; --b: #1f6a8c; --bc: #fff; --n: #221f4f; --hi: #3df25c; --ease: cubic-bezier(.65, 0, .25, 1); }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; color: #111; }
+  .abs { position: absolute; } .sz { position: absolute; inset: 0; }
+  .wm { position: absolute; object-fit: contain; opacity: .2; filter: blur(2px); pointer-events: none; }
+  .logo { position: absolute; object-fit: contain; }
+  img:not([src]) { display: none; }
+  .t { position: absolute; white-space: nowrap; line-height: 1; transform: translateY(-50%); }
+  .r { text-align: right; } .c { text-align: center; transform: translate(-50%, -50%); }
+  .it { font-style: italic; font-weight: 300; } .lt { font-weight: 300; } .bd { font-weight: 800; }
+  /* in and out: the middle opens first, the team sides wipe outwards from it. Only the size marked .on is in;
+     switching sizes closes the other one into the middle and opens this one (--x waits for that) */
+  .wl, .wr, .wc { transition: clip-path .55s var(--ease); transition-delay: calc((var(--d, 0) + var(--x, 0)) * 1s); }
+  .wl { clip-path: inset(0 0 0 100%); } .wr { clip-path: inset(0 100% 0 0); } .wc { clip-path: inset(0 50% 0 50%); }
+  body.cg-in .sz.on .wl, body.cg-in .sz.on .wr, body.cg-in .sz.on .wc { clip-path: inset(0 0 0 0); }
+  body.cg-out .wl, body.cg-out .wr, body.cg-out .wc, .sz:not(.on) .wl, .sz:not(.on) .wr, .sz:not(.on) .wc { transition-delay: calc(.3s - var(--d, 0) * 1s); transition-duration: .35s; }
+
+  /* ===== large (bar 970 → 1063.5, dark strip to 1080) ===== */
+  #lg .sa { left: 0; top: 970px; width: 812px; height: 94px; background: var(--a); color: var(--ac); clip-path: polygon(0 0, 812px 0, 778px 94px, 0 94px); overflow: hidden; }
+  #lg .sa.wl { clip-path: polygon(812px 0, 812px 0, 778px 94px, 778px 94px); } body.cg-in #lg.on .sa.wl { clip-path: polygon(0 0, 812px 0, 778px 94px, 0 94px); }
+  #lg .sb { left: 1182px; top: 970px; width: 738px; height: 94px; background: var(--b); color: var(--bc); overflow: hidden; }
+  #lg .sb.wr { clip-path: polygon(34px 0, 34px 0, 0 94px, 0 94px); } body.cg-in #lg.on .sb.wr { clip-path: polygon(34px 0, 738px 0, 738px 94px, 0 94px); }
+  #lg .nv { left: 778px; top: 970px; width: 438px; height: 94px; }
+  #lg .nv .box { position: absolute; left: 0; top: 0; width: 438px; height: 65px; background: var(--n); clip-path: polygon(34px 0, 438px 0, 414px 65px, 10px 65px); overflow: hidden; }
+  #lg .nv .lw { position: absolute; left: 0; top: 65px; width: 414px; height: 29px; background: #fff; clip-path: polygon(10px 0, 414px 0, 404px 29px, 0 29px); }
+  #lg .strip { left: 0; top: 1063px; width: 1920px; height: 17px; background: #262626; color: #fff; font-size: 13px; line-height: 17px; padding-left: 20px; overflow: hidden; white-space: nowrap; }
+  #lg .sa .wm { left: 0; top: -20px; width: 460px; height: 140px; object-position: left center; }
+  #lg .sb .wm { right: 40px; top: -20px; width: 420px; height: 140px; object-position: right center; }
+  #lg .nv .wm { opacity: .12; filter: blur(3px); }
+  .hi { color: var(--hi); }
+
+  /* ===== mini (778.5 → 1171.5, 988.5 → 1045) ===== */
+  #mn .box { left: 778px; top: 988px; width: 394px; height: 57px; }
+  #mn .ma { position: absolute; left: 0; top: 0; width: 88px; height: 57px; background: var(--a); clip-path: polygon(0 0, 88px 0, 67px 57px, 0 57px); }
+  #mn .mm { position: absolute; left: 67px; top: 0; width: 258px; height: 57px; background: var(--n); clip-path: polygon(21px 0, 258px 0, 237px 57px, 0 57px); }
+  #mn .mb { position: absolute; left: 304px; top: 0; width: 90px; height: 57px; background: var(--b); clip-path: polygon(21px 0, 90px 0, 90px 57px, 0 57px); }
+</style></head>
+<body>
+  <div class="sz on" id="lg">
+    <div class="abs sa wl" style="--d:.15"><img class="wm" data-k="bat_logo" alt=""><img class="logo" data-k="bat_logo" style="left:116px;top:20px;width:109px;height:68px" alt="">
+      <span class="t r it" data-k="n1" style="right:197px;top:27.5px;font-size:36px"></span><span class="t r bd" data-k="r1" style="right:112px;top:27.5px;font-size:36px"></span><span class="t lt" data-k="b1" style="left:712px;top:27.5px;font-size:26px"></span>
+      <span class="t r it" data-k="n2" style="right:197px;top:66px;font-size:36px"></span><span class="t r bd" data-k="r2" style="right:112px;top:66px;font-size:36px"></span><span class="t lt" data-k="b2" style="left:712px;top:66px;font-size:26px"></span>
+    </div>
+    <div class="abs sb wr" style="--d:.15"><img class="wm" data-k="bowl_logo" alt=""><img class="logo" data-k="bowl_logo" style="left:614px;top:14px;width:90px;height:66px" alt="">
+      <span class="t r it" data-k="bw" style="right:361px;top:27.5px;font-size:36px"></span><span class="t" data-k="bf" style="left:415px;top:27.5px;font-size:36px"></span>
+    </div>
+    <div class="abs nv wc" style="--d:0">
+      <div class="box"><img class="wm" data-k="bat_logo" style="left:30px;top:-30px;width:200px;height:125px" alt=""><img class="wm" data-k="bowl_logo" style="left:220px;top:-30px;width:200px;height:125px" alt="">
+        <span class="t c bd hi" data-k="short" style="left:99px;top:24px;font-size:38px"></span><span class="t c lt hi" data-k="vs" style="left:103px;top:52px;font-size:21px"></span>
+        <span class="t c bd hi" data-k="score" style="left:227px;top:33px;font-size:58px"></span>
+        <span class="t c lt hi" style="left:336px;top:14px;font-size:19.5px">OVERS</span><span class="t c bd hi" data-k="overs" style="left:336px;top:42.5px;font-size:39px"></span>
+      </div>
+      <div class="lw"><span class="t c" data-k="lw" style="left:208px;top:15px;font-size:21px"></span></div>
+    </div>
+    <div class="abs strip wc" style="--d:.3" data-k="strip"></div>
+  </div>
+  <div class="sz" id="mn">
+    <div class="abs box wc">
+      <div class="ma"><img class="logo" data-k="bat_logo" style="left:8px;top:4px;width:62px;height:49px" alt=""></div>
+      <div class="mm"><span class="t c bd hi" data-k="score" style="left:89px;top:28px;font-size:58px"></span>
+        <span class="t c lt hi" style="left:198px;top:9px;font-size:19.5px">OVERS</span><span class="t c bd hi" data-k="overs" style="left:198px;top:37.5px;font-size:39px"></span></div>
+      <div class="mb"><img class="logo" data-k="bowl_logo" style="left:20px;top:4px;width:64px;height:49px" alt=""></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var col = function (v, d) { v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + v.slice(1).replace(/./g, '$&$&') : d; };
+      var lin = function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+      var lum = function (h) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); return m ? 0.2126 * lin(parseInt(m[1], 16)) + 0.7152 * lin(parseInt(m[2], 16)) + 0.0722 * lin(parseInt(m[3], 16)) : 0; };
+      var on = function (h) { return lum(h) > 0.4 ? '#111111' : '#ffffff'; };
+      var s = function (v) { return v == null ? '' : String(v); };
+      var up = function (v) { return s(v).toUpperCase(); };
+      var root = document.documentElement.style;
+      // only what changed is touched, so a new ball never restarts the animation
+      function set(k, html, fit) {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-k="' + k + '"]'), function (el) {
+          if (el.tagName === 'IMG') { if (html) { if (el.getAttribute('src') !== html) el.setAttribute('src', html); } else el.removeAttribute('src'); return; }
+          if (el.getAttribute('data-h') === html) return;
+          el.innerHTML = html; el.setAttribute('data-h', html);
+          if (fit) { el.style.transform = ''; var w = el.getBoundingClientRect().width; el.style.transform = (el.classList.contains('c') ? 'translate(-50%,-50%)' : 'translateY(-50%)') + (w > fit ? ' scaleX(' + (fit / w).toFixed(3) + ')' : ''); el.style.transformOrigin = el.classList.contains('r') ? 'right center' : 'center'; }
+        });
+      }
+      // the size is the template's own state: live data comes every ball and must not undo an operator's switch
+      var size = '';
+      function show(to, animate) {
+        if (to !== 'mini') to = 'large';
+        if (to === size) return;
+        var on = document.getElementById(to === 'mini' ? 'mn' : 'lg'), off = document.getElementById(to === 'mini' ? 'lg' : 'mn');
+        on.style.setProperty('--x', animate ? '.45' : '0'); off.style.setProperty('--x', '0');
+        off.classList.remove('on'); on.classList.add('on'); size = to;
+        document.body.setAttribute('data-size', to);
+      }
+      var moving = function () { return document.body.classList.contains('cg-in'); };
+      window.mini = function () { show('mini', moving()); };
+      window.large = function () { show('large', moving()); };
+      window.toggle = function () { show(size === 'mini' ? 'large' : 'mini', moving()); };
+      window.onCgNext = window.toggle;     // NEXT switches size too
+      window.onCgData = function (d) {
+        if (!size) show(d.size, false);                  // the first data may ask to start small
+        var a = col(d.bat_color1, '#e5c100'), b = col(d.bowl_color1, '#1f6a8c');
+        root.setProperty('--a', a); root.setProperty('--ac', on(a)); root.setProperty('--b', b); root.setProperty('--bc', on(b));
+        root.setProperty('--n', col(d.color1, '#221f4f')); root.setProperty('--hi', col(d.accent, '#3df25c'));
+        set('bat_logo', s(d.bat_logo)); set('bowl_logo', s(d.bowl_logo));
+        set('score', esc(d.score_dash || d.score), 130); set('overs', esc(d.overs));
+        set('short', esc(up(d.bat_short)), 150); set('vs', d.bowl_short ? 'v ' + esc(up(d.bowl_short)) : '', 150);
+        for (var i = 1; i <= 2; i++) {
+          var n = up(d['bat' + i + '_name']);
+          set('n' + i, esc(n), 330); set('r' + i, esc(d['bat' + i + '_runs'])); set('b' + i, esc(d['bat' + i + '_balls']));
+        }
+        set('bw', esc(up(d.bowler_name)), 330);
+        set('bf', d.bowler_name ? '<b class="bd">' + esc(d.bowler_figures) + '</b> <span class="lt" style="font-size:.73em">' + esc(d.bowler_overs) + '</span>' : '');
+        set('lw', d.lw_name ? '<span class="lt">LAST WICKET: </span><b class="bd">' + esc(up(d.lw_name)) + ' ' + esc(d.lw_runs) + '</b> <span class="lt">' + esc(d.lw_balls) + '</span>'
+          : d.partnership ? '<span class="lt">PARTNERSHIP: </span><b class="bd">' + esc(d.partnership) + '</b>' : '', 380);
+        set('strip', esc(d.strip_text));
+      };
+      var demo = (location.search.match(/demo=(\w+)/) || [])[1] || 'large';
+      window.CG_DEMO = { size: demo === 'mini' ? 'mini' : 'large', bat_short: 'JSK', bowl_short: 'MICT', bat_color1: '#e5c100', bowl_color1: '#1f6a8c', score_dash: '98-3', overs: '14.2',
+        bat1_name: 'DU PLESSIS', bat1_runs: 20, bat1_balls: 10, bat2_name: 'FERREIRA', bat2_runs: 20, bat2_balls: 10,
+        bowler_name: 'DU PLESSIS', bowler_figures: '0-6', bowler_overs: '1.2', lw_name: 'CONWAY', lw_runs: 19, lw_balls: 24 };
+    })();
+  </script>
+  <script src="lib/rfx.js"></script>
+</body></html>
