@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.12
+
+- Watch page: the picture is a little smaller, and the **fans' vote** (who wins until kick-off, player of the match) sits right under the stream and its channel, above the stats. The green button opens the match page.
+- Match page in the watch page's look: one column with the picture, the stream and its channel, the fans' vote and the stats; the comments in a panel beside it (where the watch page has its chat). On phones everything stacks.
+
+### 1.20.11
+
+- Browse with a filter (Live / Coming up) and search results also show a stream and its match's own stream as one card.
+
 ### 1.20.10
 
 - Live and coming streams with a match on them show as that **match's card** (the animated one that opens on hover) on Browse, the home page, search and channel pages, with the stream's title and channel under it. A stream and its match's own stream show once.
