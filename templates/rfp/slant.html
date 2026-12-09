@@ -1,0 +1,148 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP full frames (Ruan's designs)</title>
+<!-- Ruan's full-frame designs (1.20.0), filled in from RFP Manager. 1920×1080; every slant at 20° (dx = 0.364 × dy).
+     Areas outside the shapes stay transparent (they show the picture).
+     standings  – FULLSCREEN_STANDINGS: white rows, today's two teams in their colours; POS · logo · TEAM · P W L DIF BP
+     squads     – FULLSCREEN_CRICKET_SQUADS: both teams, 11 white rows each, FIRST light italic / LAST bold
+     squadpics  – FULLSCREEN_CRICKET_SQUAD_WITH_PICTURES: 5 + 5 player panels with headshots, surname on a dark bar
+     Test in a browser: slant.html?demo=standings | squads | squadpics -->
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-italic.woff) format('woff'); font-weight: 300 400; font-style: italic; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  :root { --c1: #23214f; --c2: #36d35a; --a: #e5c100; --b: #1f6a8c; --ease: cubic-bezier(.65, 0, .25, 1); }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; color: #111; }
+  .lay { position: absolute; inset: 0; display: none; } body[data-layout="standings"] #st, body[data-layout="squads"] #sq, body[data-layout="squadpics"] #sp { display: block; }
+  .abs { position: absolute; }
+  .grad { background: linear-gradient(160deg, color-mix(in srgb, var(--g) 80%, #fff) 0%, var(--g) 40%, color-mix(in srgb, var(--g) 70%, #000) 100%); }
+  .wm { position: absolute; object-fit: contain; opacity: .22; filter: blur(6px); }
+  .logo { position: absolute; object-fit: contain; }
+  /* in and out: the shapes wipe in along the slant, the rows follow one after another */
+  .wipe { clip-path: inset(0 100% 0 0); transition: clip-path .6s var(--ease); transition-delay: calc(var(--d, 0) * 1s); }
+  body.cg-in .wipe { clip-path: inset(-60px -60px -60px -60px); }
+  body.cg-out .wipe { clip-path: inset(0 0 0 100%); transition-delay: calc(var(--d, 0) * .25s); }
+  .fade { opacity: 0; transition: opacity .45s; transition-delay: calc(var(--d, 0) * 1s); } body.cg-in .fade { opacity: 1; } body.cg-out .fade { opacity: 0; transition-delay: 0s; }
+
+  /* ===== standings (designed at 2560×1440, here ×0.75) ===== */
+  #st .slabL { left: 0; top: 0; width: 400px; height: 945px; --g: var(--c1); clip-path: polygon(0 0, 398px 0, 53px 945px, 0 945px); overflow: hidden; }
+  #st .slabR { left: 1500px; top: 0; width: 420px; height: 1080px; --g: var(--c2); clip-path: polygon(420px 19px, 420px 1080px, 38px 1080px); overflow: hidden; }
+  #st .slabL .wm { left: -60px; top: 200px; width: 520px; height: 520px; } #st .slabR .wm { left: 120px; top: 300px; width: 520px; height: 520px; }
+  #st .frame { left: 53px; top: 142px; width: 1828px; height: 803px; clip-path: polygon(292px 0, 1828px 0, 1536px 803px, 0 803px); }
+  #st .hdr { left: 0; top: 0; width: 100%; height: 83px; background: var(--c1); color: #fff; text-align: center; }
+  #st .hdr b { position: absolute; left: 0; right: 0; top: 3px; font-size: 50px; font-weight: 800; letter-spacing: .01em; line-height: 1.1; }
+  #st .hdr i { position: absolute; left: 0; right: 0; top: 52px; font-size: 28px; line-height: 1; font-weight: 300; font-style: normal; letter-spacing: .02em; }
+  #st .body { left: 0; top: 83px; width: 100%; height: 720px; background: color-mix(in srgb, var(--c1) 55%, #8e8dab); overflow: hidden; }
+  #st .body .wm { left: 560px; top: 120px; width: 800px; height: 600px; opacity: .14; filter: blur(14px); }
+  #st .th { left: 343px; top: 241px; width: 1243px; height: 45px; background: #fff; border: 1px solid #555; font-size: 33px; font-weight: 300; }
+  #st .th span, #st .rw span { position: absolute; top: 50%; transform: translate(-50%, -50%); white-space: nowrap; }
+  #st .rw { left: 346px; width: 1243px; background: #fff; border: 1px solid #444; }
+  #st .rw.hl { background: var(--t); color: var(--tc); }
+  #st .rw span { font-weight: 800; }
+  #st .rw .nm { transform: translateY(-50%); left: 260px; max-width: 560px; overflow: hidden; text-overflow: ellipsis; }
+  #st .rw img { position: absolute; left: 171px; top: 8%; width: 120px; height: 84%; object-fit: contain; transform: translateX(-50%); }
+  /* ===== both squads (2560×1440 ×0.75) ===== */
+  #sq .slabL { left: 0; top: 0; width: 400px; height: 945px; --g: var(--a); clip-path: polygon(0 0, 398px 0, 53px 945px, 0 945px); overflow: hidden; }
+  #sq .slabR { left: 1500px; top: 0; width: 420px; height: 1080px; --g: var(--b); clip-path: polygon(420px 19px, 420px 1080px, 38px 1080px); overflow: hidden; }
+  #sq .slabL .wm { left: -40px; top: 380px; width: 420px; height: 560px; } #sq .slabR .wm { left: 140px; top: 280px; width: 560px; height: 560px; }
+  #sq .frame { left: 53px; top: 142px; width: 1828px; height: 803px; clip-path: polygon(292px 0, 1828px 0, 1536px 803px, 0 803px); }
+  #sq .hA, #sq .hB { top: 0; height: 85px; display: flex; align-items: center; justify-content: center; font-size: 48px; font-weight: 800; }
+  #sq .hA { left: 0; width: 912px; background: var(--a); color: var(--ac); padding-left: 290px; }
+  #sq .hB { left: 912px; width: 916px; background: var(--b); color: var(--bc); padding-right: 290px; }
+  #sq .body { left: 0; top: 85px; width: 100%; height: 718px; background: color-mix(in srgb, var(--c1) 55%, #8e8dab); overflow: hidden; }
+  #sq .body .wm { left: 560px; top: 100px; width: 800px; height: 600px; opacity: .14; filter: blur(14px); }
+  #sq .pr { width: 623px; height: 60px; background: #fff; border: 1px solid #333; font-size: 45px; line-height: 58px; padding-left: 28px; white-space: nowrap; overflow: hidden; }
+  #sq .pr i { font-weight: 300; font-style: italic; } #sq .pr b { font-weight: 800; }
+  /* ===== squad with pictures (1920×1080) ===== */
+  #sp .slabL { left: 0; top: 0; width: 400px; height: 1022px; --g: var(--a); clip-path: polygon(0 0, 395px 0, 23px 1022px, 0 1022px); overflow: hidden; }
+  #sp .slabR { left: 1500px; top: 0; width: 420px; height: 1080px; background: var(--c1); clip-path: polygon(420px 10px, 420px 1080px, 28px 1080px); overflow: hidden; }
+  #sp .slabL .wm { left: -40px; top: 420px; width: 380px; height: 520px; } #sp .slabR .wm { left: 120px; top: 300px; width: 520px; height: 600px; opacity: .16; }
+  #sp .hdr { left: 339px; top: 82px; width: 1551px; height: 86px; background: var(--a); color: var(--ac); clip-path: polygon(31px 0, 100% 0, calc(100% - 31px) 100%, 0 100%); text-align: center; }
+  #sp .hdr b { position: absolute; left: 0; width: 1242px; top: 4px; font-size: 44px; font-weight: 800; line-height: 1.1; }
+  #sp .hdr i { position: absolute; left: 0; width: 1242px; top: 54px; font-size: 24px; font-weight: 300; font-style: normal; letter-spacing: .03em; }
+  #sp .body { left: 28px; top: 168px; width: 1831px; height: 854px; background: var(--c1); clip-path: polygon(311px 0, 1831px 0, 1520px 854px, 0 854px); overflow: hidden; }
+  #sp .body .wm { left: 520px; top: 60px; width: 800px; height: 700px; opacity: .14; filter: blur(14px); }
+  #sp .pn { width: 368px; height: 268px; background: var(--ap); clip-path: polygon(97px 0, 368px 0, 271px 100%, 0 100%); }
+  #sp .ph { width: 300px; height: 325px; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 8px rgba(0,0,0,.35)); }
+  #sp .bar { width: 271px; height: 63px; background: #1d1d1d; overflow: hidden; border-left: 1px solid #000; }
+  #sp .bar .wm { left: 0; top: -40px; width: 100%; height: 160%; object-fit: cover; opacity: .2; filter: blur(1px); }
+  #sp .bar b { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; color: #fff; font-size: 33px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 8px; }
+  #sp .lg { position: absolute; object-fit: contain; }
+</style></head>
+<body>
+  <div class="lay" id="st"></div>
+  <div class="lay" id="sq"></div>
+  <div class="lay" id="sp"></div>
+  <script>
+    (function () {
+      var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      var col = function (v, d) { v = String(v || '').trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v : /^#[0-9a-f]{3}$/i.test(v) ? '#' + v.slice(1).replace(/./g, '$&$&') : d; };
+      var lin = function (x) { x /= 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); };
+      var lum = function (h) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h || ''); return m ? 0.2126 * lin(parseInt(m[1], 16)) + 0.7152 * lin(parseInt(m[2], 16)) + 0.0722 * lin(parseInt(m[3], 16)) : 0; };
+      var on = function (h) { return lum(h) > 0.4 ? '#111111' : '#ffffff'; };
+      var yes = function (v) { return v === true || v === 'true' || v === '1' || v === 1; };
+      var im = function (cls, src, style) { return src ? '<img class="' + cls + '" src="' + esc(src) + '" alt=""' + (style ? ' style="' + style + '"' : '') + '>' : ''; };
+      var put = function (el, html) { if (el.getAttribute('data-h') !== html) { el.innerHTML = html; el.setAttribute('data-h', html); } };
+      var root = document.documentElement.style;
+      window.onCgData = function (d) {
+        if (d.layout === 'standings') {
+          var c1 = col(d.color1, '#23214f'); root.setProperty('--c1', c1); root.setProperty('--c2', col(d.color2, '#36d35a'));
+          var cols = Number(d.cols) || 0, rows = Number(d.rows) || 0, X = [1177, 1268, 1358, 1449, 1540];
+          var pitch = Math.min(96, Math.floor(646 / Math.max(rows, 1))), hgt = pitch - 6, fs = Math.round(hgt * .47);
+          var h = '<div class="abs grad slabL wipe" style="--d:0">' + im('wm', d.logo) + '</div><div class="abs grad slabR wipe" style="--d:.05">' + im('wm', d.logo) + '</div>' +
+            '<div class="abs frame wipe" style="--d:.1"><div class="abs hdr"><b>' + esc(d.title) + '</b><i>' + esc(d.subtitle) + '</i></div><div class="abs body">' + im('wm', d.logo) + '</div></div>' +
+            im('logo fade', d.logo, 'left:41px;top:4px;width:230px;height:220px;--d:.4;object-position:left top') +
+            '<div class="abs th wipe" style="--d:.35"><span style="left:29px;transform:translateY(-50%)">POS</span><span style="left:133px;transform:translateY(-50%)">TEAM</span>';
+          for (var j = 1; j <= cols; j++) h += '<span style="left:' + (X[j - 1] - 343) + 'px">' + esc(d['h' + j]) + '</span>';
+          h += '</div>';
+          for (var i = 1; i <= rows; i++) {
+            var t = col(d['r' + i + '_color'], '#555555'), hl = yes(d['r' + i + '_hl']), nm = String(d['r' + i + '_name'] || '');
+            h += '<div class="abs rw wipe' + (hl ? ' hl' : '') + '" style="--d:' + (.4 + i * .07).toFixed(2) + ';top:' + (299 + (i - 1) * pitch) + 'px;height:' + hgt + 'px;font-size:' + fs + 'px;--t:' + t + ';--tc:' + on(t) + '">' +
+              '<span style="left:53px">' + esc(d['r' + i + '_pos']) + '</span>' + im('', d['r' + i + '_logo']) +
+              '<span class="nm" style="' + (nm.length > 22 ? 'font-size:.86em' : '') + '">' + esc(nm) + '</span>';
+            for (j = 1; j <= cols; j++) h += '<span style="left:' + (X[j - 1] - 346) + 'px;' + (String(d['r' + i + '_c' + j]).length > 4 ? 'font-size:.7em' : '') + '">' + esc(d['r' + i + '_c' + j]) + '</span>';
+            h += '</div>';
+          }
+          put(document.getElementById('st'), h);
+        } else if (d.layout === 'squads') {
+          var a = col(d.a_color, '#e5c100'), b = col(d.b_color, '#1f6a8c');
+          root.setProperty('--a', a); root.setProperty('--ac', on(a)); root.setProperty('--b', b); root.setProperty('--bc', on(b)); root.setProperty('--c1', col(d.color1, '#23214f'));
+          var s = '<div class="abs grad slabL wipe" style="--d:0">' + im('wm', d.a_logo) + '</div><div class="abs grad slabR wipe" style="--d:.05">' + im('wm', d.b_logo) + '</div>' +
+            '<div class="abs frame wipe" style="--d:.1"><div class="abs hA">' + esc(d.a_name) + '</div><div class="abs hB">' + esc(d.b_name) + '</div><div class="abs body">' + im('wm', d.logo) + '</div></div>' +
+            im('logo fade', d.a_logo, 'left:0;top:0;width:292px;height:232px;--d:.4') + im('logo fade', d.b_logo, 'left:1620px;top:810px;width:300px;height:225px;--d:.4');
+          [['a', 342], ['b', 965]].forEach(function (k) {
+            var n = Math.min(11, Number(d[k[0] + '_count']) || 0);
+            for (var i = 1; i <= n; i++) s += '<div class="abs pr wipe" style="--d:' + (.4 + i * .05).toFixed(2) + ';left:' + k[1] + 'px;top:' + (242 + (i - 1) * 62.25).toFixed(1) + 'px"><i>' + esc(d[k[0] + i + '_first']) + '</i> <b>' + esc(d[k[0] + i + '_last']) + '</b></div>';
+          });
+          put(document.getElementById('sq'), s);
+        } else if (d.layout === 'squadpics') {
+          var t1 = col(d.color1, '#e5c100'), nav = col(d.comp_color, '#1e1f4f');
+          root.setProperty('--a', color(t1, -0.12)); root.setProperty('--ap', t1); root.setProperty('--ac', on(t1)); root.setProperty('--c1', nav);
+          var p = '<div class="abs grad slabL wipe" style="--d:0">' + im('wm', d.team_logo) + '</div><div class="abs slabR wipe" style="--d:.05">' + im('wm', d.logo) + '</div>' +
+            '<div class="abs body wipe" style="--d:.1">' + im('wm', d.logo) + '</div><div class="abs hdr wipe" style="--d:.15"><b>' + esc(d.name) + '</b><i>' + esc(d.subtitle) + '</i></div>' +
+            im('logo fade', d.team_logo, 'left:0;top:0;width:290px;height:230px;--d:.4') + im('logo fade', d.logo, 'left:1640px;top:820px;width:210px;height:190px;--d:.4');
+          var n = Math.min(10, Number(d.count) || 0);
+          for (var i = 0; i < n; i++) {
+            var r = i < 5 ? 0 : 1, c = i % 5, bx = (r ? 151 : 298) + c * 271, by = r ? 933 : 520, q = 'p' + (i + 1), dl = (.4 + i * .06).toFixed(2);
+            p += '<div class="abs pn wipe" style="--d:' + dl + ';left:' + bx + 'px;top:' + (by - 268) + 'px"></div>' +
+              (d[q + '_img'] ? im('abs ph wipe', d[q + '_img'], '--d:' + dl + ';left:' + (bx + 135 - 150 + 10) + 'px;top:' + (by - 325) + 'px') : im('abs ph wipe', d.team_logo, '--d:' + dl + ';left:' + (bx + 135 - 150 + 10) + 'px;top:' + (by - 250) + 'px;height:220px;opacity:.9')) +
+              '<div class="abs bar wipe" style="--d:' + dl + ';left:' + bx + 'px;top:' + by + 'px">' + im('wm', d.team_logo) + '<b>' + esc(d[q + '_last']) + '</b></div>';
+          }
+          put(document.getElementById('sp'), p);
+        }
+      };
+      // a little darker for the slab behind the header (the design's slab is a deeper shade of the team colour)
+      function color(h, f) { var m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(h); if (!m) return h; return '#' + [1, 2, 3].map(function (k) { var v = Math.round(parseInt(m[k], 16) * (1 + f)); return ('0' + Math.max(0, Math.min(255, v)).toString(16)).slice(-2); }).join(''); }
+      var demo = (location.search.match(/demo=(\w+)/) || [])[1] || 'standings';
+      var teams = [['MI CAPE TOWN', '#1462a8'], ["DURBAN'S SUPER GIANTS", '#b82525'], ['SUNRISERS EASTERN CAPE', '#d6630c'], ['JOBURG SUPER KINGS', '#e5c100'], ['PAARL ROYALS', '#fe0088'], ['PRETORIA CAPITALS', '#117abe']];
+      var D = { layout: demo, title: 'DEMO LEAGUE', subtitle: 'SEASON 5 STANDINGS', color1: '#23214f', color2: '#36d35a', cols: 5, rows: 6, h1: 'P', h2: 'W', h3: 'L', h4: 'DIF', h5: 'BP' };
+      teams.forEach(function (t, i) { var k = 'r' + (i + 1); D[k + '_pos'] = i + 1; D[k + '_name'] = t[0]; D[k + '_color'] = t[1]; D[k + '_hl'] = i === 0 || i === 3; for (var j = 1; j <= 5; j++) D[k + '_c' + j] = 0; });
+      D.a_name = 'JOBURG SUPER KINGS'; D.a_color = '#e5c100'; D.b_name = 'MI CAPE TOWN'; D.b_color = '#1f6a8c'; D.a_count = 11; D.b_count = 11;
+      for (var i = 1; i <= 11; i++) { D['a' + i + '_first'] = 'PLAYER'; D['a' + i + '_last'] = 'NAME'; D['b' + i + '_first'] = 'PLAYER'; D['b' + i + '_last'] = 'NAME'; D['p' + i + '_last'] = 'DU PLESSIS'; }
+      if (demo === 'squadpics') { D.name = 'JOBURG SUPER KINGS'; D.subtitle = 'SQUAD vs MI CAPE TOWN'; D.color1 = '#f5e625'; D.comp_color = '#1e1f4f'; D.count = 10; }
+      window.CG_DEMO = D;
+    })();
+  </script>
+  <script src="lib/rfx.js"></script>
+</body></html>
