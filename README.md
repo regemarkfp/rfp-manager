@@ -33,6 +33,20 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.19.4
+
+- Team, club and competition pages have tabs: Fixtures, Results, Players (Teams for a club, Log for a competition). The tab is kept in the address (?tab=players).
+- Player cards: the role icon sits in a tag again; players get their own tags (player field "Tags", e.g. Overseas, U23, Wildcard; Overseas shows a plane).
+- Hover: the panel turns to the team's secondary colour, and the player grows from the bottom so there is never a gap above the name bar.
+
+### 1.19.3
+
+- Player cards: a gradient in the team's colour behind the player, a soft glow around the player, and the logo behind blurred like depth of field.
+- Role icons (bat, ball, wicketkeeping gloves, bat and ball for all-rounders) big in the panel's corner; other positions stay as words.
+- On hover the player lifts, the glow grows and the background dims; the bar, tag and icon shift. Tapping opens the player's page.
+- Team pages: search the players, filter by role and sort (squad order, surname, first name, shirt number, role).
+- Phones: a taller name bar and bigger names.
+
 ### 1.19.2
 
 - Player cards on the website: the headshot on a 20° panel in the team's colour (no headshot: the team's logo), the first name over the surname in the team's secondary colour on a dark bar, and the team's logo in a slanted tag.
