@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.3
+
+- Player pages have a new heading (Ruan's PLAYER_PROFILE design): a slim band with the headshot on a 20° panel in the team colour (stepping out over the top), the first name in light italic and the SURNAME in bold in the accent colour with the player's tags (shirt number, role, captain, own tags), and the team logo on a panel on the right. Under it: team, role, nationality and batting / bowling style.
+- Career numbers: players get *Career numbers* (one row per season of a competition: matches, runs, HS, average, balls faced, 100s, 50s, 4s, 6s, balls, runs conceded, wickets, best, 5w) plus batting and bowling style and where the numbers came from (Players → Career stats).
+  - The player page shows the career in tiles (matches, runs, highest, average, strike rate, 100s/50s, wickets, best, economy) and as Batting & fielding and Bowling tables per season with a Career row. Averages come from dismissals, strike rates and economy from balls, best bowling by wickets then runs.
+  - Player cards show two headline numbers: runs and strike rate for batters, wickets and economy for bowlers, runs and wickets for all-rounders.
+  - Graphics: batter, bowler and player lower thirds get `player_career_line` (e.g. *SA20 CAREER 22 M 649 RUNS SR 140.17 · 6 WKTS ECON 8.36*) and `player_career_runs`, `_hs`, `_avg`, `_sr`, `_100s`, `_50s`, `_wkts`, `_bb`, `_econ`, `_bowl_avg`, `_matches`, `_comp`.
+
 ### 1.20.2
 
 - Update animations: when a value changes while a graphic is on air, the template can animate it by itself.
