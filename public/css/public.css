@@ -668,9 +668,38 @@ img.fxc-logo.ph.sp, img.tmc-logo.ph.sp, img.thero-logo.ph.sp { object-fit: conta
 .plc-last { font-weight: 800; font-size: min(8.4cqw, calc(46cqw / (var(--n) * .7))); letter-spacing: .005em; }
 .plc-logo { right: 9%; bottom: 0; width: 27%; height: 15.6%; background: var(--c); clip-path: polygon(22.3% 0, 100% 0, 77.7% 100%, 0 100%); display: grid; place-items: center; }
 .plc-logo img { width: 52%; height: 84%; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.4)); }
-a.plc:hover .plc-photo, a.plc:focus-visible .plc-photo { transform: scale(1.04); }
-a.plc:hover .plc-panel { filter: brightness(1.12); }
 a.plc:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 .plc-head { display: flex; flex-direction: column-reverse; gap: 14px; margin-bottom: 18px; }
 .plc-head .plc-grid, .plc-head .plc-grid.one { grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 320px)); }
 @media (max-width: 640px) { .plc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; } .plc-head .plc-grid, .plc-head .plc-grid.one { grid-template-columns: minmax(0, 1fr); } }
+
+/* 1.19.3: player cards – gradient panel, a glow behind the player, the logo behind blurred (depth of field), role icons,
+   and on hover the card shifts and the player is lifted from the background */
+.plc-panel { background: linear-gradient(165deg, color-mix(in srgb, var(--c) 78%, #fff) 0%, var(--c) 42%, color-mix(in srgb, var(--c) 52%, #000) 100%); transition: filter .35s; }
+.plc-pwm { filter: blur(1.1cqw); opacity: .38; transition: filter .35s, opacity .35s, transform .5s cubic-bezier(.2,.7,.2,1); }
+.plc-panel.nohead .plc-pwm, a.plc:is(:hover, :focus-visible) .plc-panel.nohead .plc-pwm { filter: none; opacity: .5; transform: none; }
+.plc-bar .wm { filter: blur(.8cqw) grayscale(.2); }
+.plc-glow { left: 18%; right: 18%; top: 12%; bottom: 15%; background: radial-gradient(closest-side, rgba(255,255,255,.34), rgba(255,255,255,.1) 55%, transparent 78%); opacity: .55; pointer-events: none; transition: opacity .35s, transform .45s cubic-bezier(.2,.7,.2,1); }
+.plc-photo { filter: drop-shadow(0 0 1.6cqw rgba(255,255,255,.28)) drop-shadow(0 6px 14px rgba(0,0,0,.5)); transition: transform .45s cubic-bezier(.2,.7,.2,1), filter .35s; }
+.plc-t.ico { display: inline-grid; place-items: center; padding: .6cqw 2.4cqw; }
+.plc-t.ico svg { width: max(13px, 5cqw); height: max(13px, 5cqw); transform: skewX(20deg); color: var(--t, var(--accent)); }
+.plc-t.capt { font-weight: 800; }
+.plc-bar, .plc-logo, .plc-tags, .plc-num { transition: transform .45s cubic-bezier(.2,.7,.2,1); }
+a.plc:is(:hover, :focus-visible) .plc-photo { transform: scale(1.06); filter: drop-shadow(0 0 2.6cqw rgba(255,255,255,.55)) drop-shadow(0 10px 18px rgba(0,0,0,.55)); }
+a.plc:is(:hover, :focus-visible) .plc-glow { opacity: 1; transform: scale(1.12); }
+a.plc:is(:hover, :focus-visible) .plc-panel::before { opacity: 1; }
+a.plc:is(:hover, :focus-visible) .plc-pwm { filter: blur(2cqw); opacity: .25; transform: scale(1.06); }
+a.plc:is(:hover, :focus-visible) .plc-bar { transform: translateX(2.5%); }
+a.plc:is(:hover, :focus-visible) .plc-logo { transform: translateX(3%); }
+a.plc:is(:hover, :focus-visible) .plc-tags { transform: translateY(-12%); }
+a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
+@media (max-width: 640px) { .plc-bar { height: 17%; } .plc-panel { bottom: 17%; } .plc-photo { bottom: 17%; height: 81%; } .plc-glow { bottom: 17%; } .plc-tags { bottom: 18.5%; } .plc-logo { height: 17.6%; }
+  .plc-first { font-size: 6cqw; } .plc-last { font-size: min(10.5cqw, calc(54cqw / (var(--n) * .7))); } }
+/* 1.19.3: the role as an icon in a tag; on hover the panel turns to the team's secondary colour; the photo grows from its
+   bottom edge, so it always meets the name bar (no gap) */
+.plc-t { display: inline-flex; align-items: center; min-height: max(16px, 6.4cqw); box-sizing: border-box; }
+.plc-t.ico { padding: .4cqw 2.4cqw; }
+.plc-t.ico svg { width: max(14px, 5.2cqw); height: max(14px, 5.2cqw); transform: skewX(20deg); color: var(--t, var(--accent)); }
+.plc-panel::before { content: ''; position: absolute; inset: 0; background: linear-gradient(165deg, color-mix(in srgb, var(--c2) 80%, #fff) 0%, var(--c2) 45%, color-mix(in srgb, var(--c2) 55%, #000) 100%); opacity: 0; transition: opacity .4s; }
+.plc-photo { transform-origin: 50% 100%; }
+.ttabs { margin-top: 18px; overflow-x: auto; scrollbar-width: none; } .ttabs a { white-space: nowrap; font-family: Saira, Barlow, sans-serif; text-transform: uppercase; letter-spacing: .04em; } .ttabs a .n { color: var(--dim); font-weight: 500; font-size: .85em; } .ttabs a.on { color: var(--accent); border-color: var(--accent); }
