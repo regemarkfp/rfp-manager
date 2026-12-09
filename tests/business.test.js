@@ -164,6 +164,7 @@ test('company and fan features', async (t) => {
   assert.equal((await fan.post('/api/public/match/fixture_1/fans', { potm: fz.potm.options[0].key })).data.potm.leader[1], 1);
   const page = (await anon.get('/api/public/team/competition_1')).data;
   assert.deepEqual(page.table.map((r) => [r.name, r.W, r.Pts]), [['Alpha', 1, 4], ['Beta', 0, 0]]);
+  assert.deepEqual(page.teams.map((x) => [x.kind, x.name.split(' ')[0]]), [['team', 'Alpha'], ['team', 'Beta']], 'the Teams tab: the teams with matches in it (1.20.4)');
   const pl = (await anon.get('/api/public/player/player_1')).data;
   assert.equal(pl.name, 'Ann One'); assert.equal(pl.matches, 1); assert.equal(pl.teams[0].number, '9');
   const mc = (await anon.get('/api/public/match/fixture_1')).data;
