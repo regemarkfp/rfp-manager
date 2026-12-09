@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.13
+
+- An **Unlisted** stream still plays on the pages of its matches (match cards, match pages), so matches on an unlisted production stream no longer say *This match won't be streamed*. Unlisted streams stay off Browse, the home page and channel lists; Private streams stay for the team only.
+- One stream key per production: Graphics control's score bug panel has **▶ MATCH STARTS** and **■ MATCH ENDS** for the match on air – they start / end that match's part of the production's stream (from the production PC through its link to the website). It still happens by itself when the scorer starts or finishes the match, and by hand in the production's *Matches in this stream*.
+
 ### 1.20.12
 
 - Watch page: the picture is a little smaller, and the **fans' vote** (who wins until kick-off, player of the match) sits right under the stream and its channel, above the stats. The green button opens the match page.
