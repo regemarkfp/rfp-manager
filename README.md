@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.8
+
+- Player stats bars: the dark bar is slanted at both ends like the design, with nothing behind it (no grey block around the slants).
+- The club's logo stands clearly behind each player in the stats bars (no longer faded and blurred).
+- Phones: the stats bars are taller and their stats sit in two rows of five inside the bar, so nothing runs off the screen; the shirt number moves in front of the name.
+
 ### 1.20.7
 
 - Match pages: the squads are now a **Squads** tab of the stats (the first tab before play) in Ruan's single-line player stats bars instead of player cards: each player's career numbers in one line – batters MAT, RUNS, HS, AVG, SR, 100s, 50s, 4s, 6s, NO; bowlers MAT, WKTS, BEST, ECON, AVG, SR, 5W and their batting; all-rounders a mix – with captain, role and the competition the numbers are from, and the shirt number in the flag. After the start the scorecard (or the match tabs) comes first and Squads stays a tab.
