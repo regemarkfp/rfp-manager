@@ -33,6 +33,16 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.2
+
+- Update animations: when a value changes while a graphic is on air, the template can animate it by itself.
+  - The cricket score bug: the score rolls, a wicket flips the number and lights up the score, and batter runs, bowler figures and overs animate. The newest ball pops in and the ticker line wipes in.
+  - The sport bug: scores roll and light up when they go up, tennis points flip, games roll, and the break/set point flag zooms in.
+  - The lower third: both lines wipe when the text changes.
+- Your own templates: add `data-anim="roll-up"` (or flip, fade, pop, count…) to any element with `data-f`. See *Update animations* under Templates; `templates/rfp/anim-gallery.html` shows them all.
+- Lottie templates: `update` and `update:<keys>` markers play when those values change.
+- Switch them off in Graphics control → Settings, or in Connections → CasparCG (*Update animations*). For one graphic, set `_anim` to `0` in the Data panel.
+
 ### 1.20.1
 
 - New cricket **Score bar (large ⇄ mini)** built to Ruan's two designs (template rfp/scorebar.html, 1920×1080, every slant at 20°), updating every ball:
@@ -49,16 +59,6 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 - Cricket standings sort by points, then net run rate.
 - Templates carry their own Barlow fonts (templates/rfp/lib/fonts), so CasparCG shows the right type.
 - Website player cards: the secondary colour is checked with proper (gamma-corrected) brightness, so a dark green no longer gets used for names on the dark bar.
-
-### 1.19.5
-
-- Update animations: when a value changes while a graphic is on air, the template can animate it by itself.
-  - The cricket score bug: the score rolls, a wicket flips the number and lights up the score, and batter runs, bowler figures and overs animate. The newest ball pops in and the ticker line wipes in.
-  - The sport bug: scores roll and light up when they go up, tennis points flip, games roll, and the break/set point flag zooms in.
-  - The lower third: both lines wipe when the text changes.
-- Your own templates: add `data-anim="roll-up"` (or flip, fade, pop, count…) to any element with `data-f`. See *Update animations* under Templates; `templates/rfp/anim-gallery.html` shows them all.
-- Lottie templates: `update` and `update:<keys>` markers play when those values change.
-- Switch them off in Graphics control → Settings, or in Connections → CasparCG (*Update animations*). For one graphic, set `_anim` to `0` in the Data panel.
 
 ### 1.19.4
 
