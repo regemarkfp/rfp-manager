@@ -783,3 +783,13 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 /* 1.20.10: a stream with a match on it shows as the match's card (the animated one) */
 .scard-m .fxc-foot { display: none; }
 .scard-m .meta { margin-top: 10px; }
+/* 1.20.12: the match page in the watch page's look – one column (picture, stream, fans, stats) and the comments in a panel beside it */
+.mc.wlook, .mc.wlook.no-top { display: grid; grid-template-columns: minmax(0, calc((100vh - 170px) * 16 / 9 * .84)) minmax(300px, 380px); grid-template-areas: none; grid-template-rows: none; gap: 22px; justify-content: center; align-items: start; }
+.mc.wlook > *, .mc.wlook .mc-main > * { grid-area: auto; }
+.mc.wlook .mc-main { min-width: 0; }
+.mc.wlook .mc-top { position: static; width: auto; }
+.mc.wlook .mc-fans { margin-top: 16px; padding: 12px 14px; background: #1b1b1b; border-radius: 10px; }
+.mc.wlook .mc-fans .sec { margin-top: 0; }
+.mc.wlook .mc-side { position: sticky; top: 70px; background: #1b1b1b; border-radius: 10px; padding: 12px 14px; max-height: calc(100vh - 90px); display: flex; flex-direction: column; }
+.mc.wlook .mc-side .mc-clist { max-height: none; flex: 1; }
+@media (max-width: 1000px) { .mc.wlook, .mc.wlook.no-top { grid-template-columns: minmax(0, 1fr); } .mc.wlook .mc-side { position: static; max-height: none; } .mc.wlook .mc-side .mc-clist { max-height: 420px; } }
