@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.18
+
+- When a match goes **live**, its live numbers come up first, right under the picture and the channel, in a new **Live** tab:
+  - **Cricket:** the innings score, run rate, target / need / required rate, the partnership and this over; **At the crease** (both batters, the one on strike first), the **Bowler**, then the innings' **Batting card** and **Bowling card**. The Scorecard tab still has every innings.
+  - **Other sports:** both teams with the score and the game clock, then the match stats the scorer keeps (possession, territory, carries, kicks, passes …) as bars, and the latest moments.
+- Team stats bars were showing without their bars on the watch page (a class name clash) – fixed.
+- The lineup beside the chat no longer squeezes the score into the CURRENT MATCH line.
+
 ### 1.20.17
 
 - Watch page: a stream with a match list no longer shows the **Full stream** section – **Finished matches** replaces it.
