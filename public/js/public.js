@@ -967,7 +967,10 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     } }, muted() ? '🔕 Muted' : '🔔 Updates on') : null;
     const fol = m && (m.teamIds || []).some(Boolean) ? el('div', { class: 'follow-row' }, (m.teamIds || []).map((tid, i) => (tid ? el('span', { class: 'fchip' }, el('a', { href: '/team/' + encodeURIComponent(tid), 'data-nav': '' }, (m.teams[i] || {}).name || 'Team'), followBtn(tid, { small: true })) : null)),
       D.me && (D.me.follows || []).length ? muteBtn : null) : null;
-    const top = m && m.watch ? el('div', { class: 'mc-player' }, el('iframe', { src: m.watch.href + (m.watch.href.includes('?') ? '&' : '?') + 'embed=1', title: 'The match', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '' }))
+    // the stream's picture only (embed: no page header, no chat – the comments are on this page), with the stream's title and
+    // its channel under it, like on the watch page (1.20.6)
+    const chRow = el('div', { class: 'mc-ch' });
+    const top = m && m.watch ? el('div', {}, el('div', { class: 'mc-player' }, el('iframe', { src: m.watch.href + (m.watch.href.includes('?') ? '&' : '?') + 'embed=1', title: 'The match', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '' })), chRow)
       : m ? el('div', { class: 'mc-banner' }, matchCard(m, { hero: true }),
         // no stream for this match (1.20.5): say so, so nobody waits for a picture
         el('p', { class: 'mc-nostream' }, m.status === 'Completed' ? 'There is no video of this match. The score, stats and comments are below.' : 'This match won\'t be streamed. Follow the live score, stats and comments here.')) : null;
@@ -979,6 +982,23 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         el('a', { class: 'mc-sqh', href: t.id ? '/team/' + encodeURIComponent(t.id) : null, 'data-nav': t.id ? '' : null, style: `--c:${safeCol(t.color, '#3a3a3a')}` }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null, el('b', {}, t.name), el('span', { class: 'sub' }, t.players.length + ' players')),
         el('div', { class: 'plc-grid' }, t.players.map((pl) => playerCard(pl, t))))))] : []));
     };
+    if (m && m.watch) (async () => {
+      const slug = decodeURIComponent((/\/watch\/([^?#]+)/.exec(m.watch.href) || [])[1] || '');
+      if (!slug) return;
+      let info = null, pub = null;
+      try { info = await get('/api/watch/' + encodeURIComponent(slug)); } catch { return; }
+      const ch = info.channel || {};
+      try { if (ch.slug) pub = await get('/api/public/c/' + encodeURIComponent(ch.slug)); } catch { /* no channel page */ }
+      const paint = () => chRow.replaceChildren(
+        el('div', { class: 'mc-ch-t' }, el('h2', {}, info.title || m.name || ''), el('span', { class: 'mc-badge' + (info.live ? ' on' : '') }, info.live ? 'LIVE' : info.ended ? 'ENDED' : 'OFFLINE')),
+        el('div', { class: 'mc-ch-c' }, el('a', { href: ch.slug ? '/c/' + encodeURIComponent(ch.slug) : null, 'data-nav': ch.slug ? '' : null, class: 'mc-ch-who' },
+          ch.logo ? el('img', { src: img(ch.logo), alt: '' }) : null, el('div', {}, el('b', {}, ch.name || ''), pub ? el('div', { class: 'sub' }, `${pub.subscribers} subscriber${pub.subscribers === 1 ? '' : 's'}`) : null)),
+          pub ? el('button', { class: 'follow' + (pub.subscribed ? ' on' : ''), onclick: async () => {
+            if (!D.me) return signIn('Sign in to subscribe.');
+            try { const r = await post('/api/public/subscribe', { channel: ch.id, on: !pub.subscribed }); pub.subscribed = r.subscribed; pub.subscribers += pub.subscribed ? 1 : -1; paint(); } catch (e) { say(e.message); }
+          } }, pub.subscribed ? 'Subscribed ✓' : 'Subscribe') : null));
+      paint();
+    })();
     if (centre) centre.stop();
     centre = window.MatchStats ? window.MatchStats.mount(box, id, { onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => {
       document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`;

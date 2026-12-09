@@ -42,7 +42,32 @@
   .ms .small { font-size: 12px; color: var(--ms-dim); }
   .ms .inn { margin-bottom: 16px; } .ms .inn .hd { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; margin: 10px 0 4px; }
   .ms tr.cur td:first-child { font-weight: 700; } .ms .ball { display: inline-block; min-width: 24px; padding: 2px 6px; margin: 2px; border-radius: 12px; background: var(--ms-line); text-align: center; font-size: 12px; }
-  @media (max-width: 640px) { .ms .two { grid-template-columns: 1fr; } .ms .sc { font-size: 26px; } .ms .team { font-size: 14px; } .ms .team img, .ms .team .ph { width: 30px; height: 30px; } .ms .hide-s { display: none; } }`;
+  @media (max-width: 640px) { .ms .two { grid-template-columns: 1fr; } .ms .sc { font-size: 26px; } .ms .team { font-size: 14px; } .ms .team img, .ms .team .ph { width: 30px; height: 30px; } .ms .hide-s { display: none; } }
+  /* 1.20.6: Ruan's PLAYER_STATS bars – the headshot on a 20° panel in the team colour (stepping out over the top), FIRST SURNAME
+     in the accent, up to ten stats (label over value), and the shirt number in a flag on the right (else a thin slant).
+     One unit --u = 1/100 of the bar's width (2508 design px). */
+  .ms .psbs { display: grid; gap: 6px; }
+  .ms .psb { container-type: inline-size; color: #fff; text-decoration: none; display: block; }
+  .ms .psb-in { --u: 1cqw; position: relative; height: calc(var(--u) * 12.8); font-family: Barlow, 'Segoe UI', sans-serif; }
+  .ms .psb-in > * { position: absolute; }
+  .ms .psb-band { left: 0; right: 0; bottom: 0; height: calc(var(--u) * 9.25); background: #1f1f1f; }
+  .ms .psb-l { left: 0; bottom: 0; width: calc(var(--u) * 18.26); height: calc(var(--u) * 9.25); overflow: hidden; clip-path: polygon(18.3% 0, 100% 0, 81.7% 100%, 0 100%);
+    background: linear-gradient(165deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 70%, #000)); }
+  .ms .psb-l img { position: absolute; left: 8%; top: -18%; width: 110%; height: 136%; object-fit: contain; opacity: .35; filter: blur(2px); }
+  .ms .psb-ph { left: calc(var(--u) * 3.4); bottom: 0; width: calc(var(--u) * 10.4); height: calc(var(--u) * 12.8); object-fit: contain; object-position: center bottom; }
+  .ms .psb-ph.logo { height: calc(var(--u) * 7.4); bottom: calc(var(--u) * .9); left: calc(var(--u) * 4.6); width: calc(var(--u) * 8); }
+  .ms .psb-nm { left: calc(var(--u) * 20.5); right: calc(var(--u) * 12); top: calc(var(--u) * 3.9); font-size: calc(var(--u) * 2.35); line-height: 1; color: var(--ms-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-style: italic; }
+  .ms .psb-nm i { font-weight: 300; } .ms .psb-nm b { font-weight: 800; } .ms .psb-nm small { font-size: .55em; color: var(--ms-dim); font-weight: 400; margin-left: .6em; }
+  .ms .psb-st { left: calc(var(--u) * 17.8); right: calc(var(--u) * 9.5); bottom: calc(var(--u) * .7); height: calc(var(--u) * 5.2); display: grid; grid-auto-flow: column; grid-auto-columns: calc(var(--u) * 7.74); align-items: center; overflow: hidden; }
+  .ms .psb-st > div { display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .35); min-width: 0; }
+  .ms .psb-st span { font-style: italic; font-weight: 300; font-size: calc(var(--u) * 1.6); letter-spacing: .02em; white-space: nowrap; }
+  .ms .psb-st b { font-weight: 800; font-size: calc(var(--u) * 2.35); line-height: 1; font-variant-numeric: tabular-nums; }
+  .ms .psb-r { left: calc(var(--u) * 89.8); bottom: 0; width: calc(var(--u) * 10.2); height: calc(var(--u) * 9.25); background: var(--c); clip-path: polygon(91.2% 0, 100% 0, 67.2% 100%, 58.2% 100%); }
+  .ms .psb-r.num { clip-path: polygon(10.2% 0, 100% 0, 67.2% 100%, 58.2% 100%, 80.9% 31.5%, 0 31.5%); }
+  .ms .psb-r b { position: absolute; left: 38%; width: 40%; top: 0; height: 31.5%; display: grid; place-items: center; font-weight: 900; font-size: calc(var(--u) * 2.3); color: var(--ct, #111); }
+  .ms a.psb:hover .psb-ph { transform: scale(1.04); transform-origin: bottom center; transition: transform .3s; }
+  @container (max-width: 640px) { .ms .psb-in { --u: 1.75cqw; } .ms .psb-st { right: 0; overflow-x: auto; } .ms .psb-r { display: none; } .ms .psb-nm { right: 2%; } }
+`;
   if (!document.getElementById('ms-css')) { const s = document.createElement('style'); s.id = 'ms-css'; s.textContent = CSS; document.head.append(s); }
 
   const el = (tag, attrs, ...kids) => {
@@ -55,6 +80,23 @@
   const fmt = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
   const num = (x) => { const n = parseFloat(String(x).replace('%', '')); return Number.isFinite(n) ? n : 0; };
 
+
+  // one player as a stats bar (1.20.6). p: { id, first, last, name, image, number }, t: { color, logo }, stats: [[label, value]]
+  const lumOf = (h) => { const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(h || '')); if (!m) return 0; const f = (x) => { x = parseInt(x, 16) / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(m[1]) + 0.7152 * f(m[2]) + 0.0722 * f(m[3]); };
+  const safe = (c, d) => (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? c : d);
+  function statBar(p, t, stats, { link, note } = {}) {
+    const col = safe(t.color, '#3a3a3a');
+    let first = String(p.first || '').trim(), last = String(p.last || '').trim();
+    if (!last) { const w = String(p.name || '').trim().split(/\s+/); last = w.pop() || ''; first = first || w.join(' '); }
+    return el(link ? 'a' : 'div', { class: 'psb', href: link || null, title: [first, last].filter(Boolean).join(' ') },
+      el('div', { class: 'psb-in', style: `--c:${col};--ct:${lumOf(col) > 0.4 ? '#111' : '#fff'}` },
+        el('div', { class: 'psb-band' }),
+        el('div', { class: 'psb-l' }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null),
+        p.image ? el('img', { class: 'psb-ph', src: img(p.image), alt: '', loading: 'lazy' }) : t.logo ? el('img', { class: 'psb-ph logo', src: img(t.logo), alt: '' }) : null,
+        el('div', { class: 'psb-nm' }, first ? el('i', {}, first.toUpperCase() + ' ') : null, el('b', {}, last.toUpperCase()), note ? el('small', {}, note) : null),
+        el('div', { class: 'psb-st' }, stats.slice(0, 10).map(([k, v]) => el('div', {}, el('span', {}, String(k).toUpperCase()), el('b', {}, String(v))))),
+        el('div', { class: 'psb-r' + (p.number ? ' num' : '') }, p.number ? el('b', {}, '#' + p.number) : null)));
+  }
   function mount(box, id, opts = {}) {
     let data = null, tab = '', timer = null, ticker = null, stopped = false;
     const root = el('div', { class: 'ms' + (opts.compact ? ' compact' : '') });
@@ -102,16 +144,20 @@
         })),
         leaders.length ? [el('h4', {}, 'Leaders'), el('table', {}, el('tbody', {}, leaders.map((l) => el('tr', {}, el('td', {}, l.label), el('td', {}, el('span', { class: 'dot', style: { background: colour(l.team), display: 'inline-block', width: '8px', height: '8px', borderRadius: '50%', marginRight: '6px' } }), l.name), el('td', { class: 'n' }, l.value)))))] : null);
     }
+    // who a player is (picture, first name / surname, number) from the squads the match centre sends (1.20.6)
+    const who = (id) => { for (const t of data.squads || []) { const p = (t.players || []).find((x) => x.id === id); if (p) return { p, t }; } return null; };
+    const teamOf = (k) => { const i = k === 'B' ? 1 : 0, t = (data.teams || [])[i] || {}, s = (data.squads || []).find((x) => x.id && x.id === t.id); return { color: (s && s.color) || t.color, logo: t.logo || (s && s.logo) }; };
+    const bar = (x, k, stats, note) => { const w = x.id ? who(x.id) : null, t = w ? w.t : teamOf(k);
+      return statBar({ ...(w ? w.p : {}), name: x.name, number: (w && w.p.number) || x.number || '' }, t, stats, { link: data.players_public && x.id ? '/player/' + encodeURIComponent(x.id) : '', note }); };
     function players() {
       const side = (k, t) => {
         const list = (data.players && data.players[k]) || [];
         if (!list.length) return el('div', {}, el('h4', {}, t.name), el('div', { class: 'empty' }, 'No line-up.'));
         const starters = list.filter((p) => p.lineup !== 'bench'), bench = list.filter((p) => p.lineup === 'bench');
-        const row = (p) => el('tr', {}, el('td', { class: 'n', style: { width: '34px' } }, p.number), el('td', {}, data.players_public && p.id ? el('a', { href: '/player/' + encodeURIComponent(p.id), style: { color: 'inherit' } }, p.name) : p.name, p.position ? el('div', { class: 'small' }, p.position) : null),
-          el('td', { class: 'small' }, p.statsText || p.stats.map(([l, n]) => `${n} ${l.toLowerCase()}`).join(', ')));
-        return el('div', {}, el('h4', {}, t.name), el('table', {}, el('tbody', {}, starters.map(row), bench.length ? [el('tr', {}, el('td', { colspan: '3', class: 'small' }, 'Replacements')), bench.map(row)] : null)));
+        const row = (p) => bar(p, k, p.stats.length ? p.stats : [], p.position);
+        return el('div', {}, el('h4', {}, t.name), el('div', { class: 'psbs' }, starters.map(row)), bench.length ? [el('h4', {}, 'Replacements'), el('div', { class: 'psbs' }, bench.map(row))] : null);
       };
-      return el('div', { class: 'two' }, side('A', data.teams[0] || { name: 'Home' }), side('B', data.teams[1] || { name: 'Away' }));
+      return el('div', {}, side('A', data.teams[0] || { name: 'Home' }), side('B', data.teams[1] || { name: 'Away' }));
     }
 
     // ---- cricket
@@ -122,13 +168,12 @@
         el('div', { class: 'hd' }, el('span', {}, i.title), el('span', {}, `${i.score} (${i.overs} ov)`)),
         i.target && !i.complete ? el('div', { class: 'small' }, `Target ${i.target}${i.runsNeeded !== null && i.runsNeeded !== undefined ? ` · need ${i.runsNeeded}` : ''}${i.requiredRate ? ` · RRR ${i.requiredRate}` : ''} · RR ${i.runRate}`) : null,
         i.thisOver && i.thisOver.length && !i.complete ? el('div', { class: 'small' }, 'This over: ', i.thisOver.map((b) => el('span', { class: 'ball' }, b))) : null,
-        el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, 'Batter'), el('th', { class: 'hide-s' }, ''), el('th', { class: 'n' }, 'R'), el('th', { class: 'n' }, 'B'), el('th', { class: 'n' }, '4s'), el('th', { class: 'n' }, '6s'), el('th', { class: 'n hide-s' }, 'SR'))),
-          el('tbody', {}, i.batting.map((b) => el('tr', { class: b.batting ? 'cur' : '' }, el('td', {}, b.name + (b.onStrike ? ' *' : ''), el('div', { class: 'small' }, b.howOut)), el('td', { class: 'hide-s' }), el('td', { class: 'n' }, b.runs), el('td', { class: 'n' }, b.balls), el('td', { class: 'n' }, b.fours), el('td', { class: 'n' }, b.sixes), el('td', { class: 'n hide-s' }, b.sr))),
-            i.extras ? el('tr', {}, el('td', {}, 'Extras', el('div', { class: 'small' }, i.extras.detail || '')), el('td', { class: 'hide-s' }), el('td', { class: 'n' }, i.extras.total), el('td', { colspan: '4' })) : null)),
+        el('h4', {}, 'Batting'),
+        el('div', { class: 'psbs' }, i.batting.map((b) => bar(b, i.team, [['R', b.runs + (b.batting ? '*' : '')], ['B', b.balls], ['4s', b.fours], ['6s', b.sixes], ['SR', b.sr]], b.batting ? (b.onStrike ? 'ON STRIKE' : 'NOT OUT') : b.howOut))),
+        i.extras ? el('div', { class: 'small', style: { margin: '6px 0' } }, `Extras ${i.extras.total}${i.extras.detail ? ' (' + i.extras.detail + ')' : ''}`) : null,
         i.yetToBat.length ? el('div', { class: 'small', style: { margin: '6px 0' } }, 'Yet to bat: ' + i.yetToBat.join(', ')) : null,
         i.fow.length ? el('div', { class: 'small', style: { margin: '6px 0' } }, 'Fall of wickets: ' + i.fow.map((w) => `${w.score}-${w.wicket} (${w.name}, ${w.over})`).join(', ')) : null,
-        i.bowling.length ? el('table', { style: { marginTop: '8px' } }, el('thead', {}, el('tr', {}, el('th', {}, 'Bowler'), el('th', { class: 'n' }, 'O'), el('th', { class: 'n' }, 'M'), el('th', { class: 'n' }, 'R'), el('th', { class: 'n' }, 'W'), el('th', { class: 'n' }, 'Econ'))),
-          el('tbody', {}, i.bowling.map((b) => el('tr', { class: b.current ? 'cur' : '' }, el('td', {}, b.name), el('td', { class: 'n' }, b.overs), el('td', { class: 'n' }, b.maidens), el('td', { class: 'n' }, b.runs), el('td', { class: 'n' }, b.wickets), el('td', { class: 'n' }, b.econ))))) : null)));
+        i.bowling.length ? [el('h4', {}, 'Bowling'), el('div', { class: 'psbs' }, i.bowling.map((b) => bar(b, i.team === 'A' ? 'B' : 'A', [['O', b.overs], ['M', b.maidens], ['R', b.runs], ['W', b.wickets], ['ECON', b.econ]], b.current ? 'BOWLING' : '')))] : null)));
     }
     function info() {
       const rows = [['Competition', data.competition], ['Venue', data.venue], ['Date', [data.date, data.time].filter(Boolean).join(' ')], ['Commentators', (data.commentators || []).join(', ')], ...(data.officials || []).map((o) => { const i = o.indexOf(':'); return i > 0 ? [o.slice(0, i), o.slice(i + 1).trim()] : ['Official', o]; })].filter((r) => r[1]);
