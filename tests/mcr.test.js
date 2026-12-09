@@ -249,7 +249,7 @@ test('several venues at once: a stream per match, each with its own key, page, e
   let list = (await web.get(`/api/streams?team=${team}`)).data.list;
   assert.equal(list.length, 3);
   const a1 = list.find((x) => x.fixture === 'fixture_a1'), b2 = list.find((x) => x.fixture === 'fixture_b2'), main = list.find((x) => !x.fixture);
-  assert.equal(a1.id, 'prod_day~fixture_a1'); assert.equal(a1.parent, 'prod_day'); assert.equal(a1.title, 'Grey v Shimla');
+  assert.equal(a1.id, 'prod_day~fixture_a1'); assert.equal(a1.parent, 'prod_day'); assert.equal(a1.title, 'RUGBY: GREY V SHIMLA');   // the stream naming (1.20.10)
   assert.ok(a1.ingest.srtStreamId.includes(ms.fixture_a1.key));
   assert.deepEqual(main.restream.map((d) => [d.name, d.state]), [['YouTube', 'waiting']]);
   assert.deepEqual(b2.restream.map((d) => d.name), ['Facebook']);
@@ -260,7 +260,7 @@ test('several venues at once: a stream per match, each with its own key, page, e
   mtx.state.items = [{ name: 'live/' + ms.fixture_a1.slug, ready: true, readyTime: new Date().toISOString(), tracks: ['H264'], readers: [] }];
   await cloud.streaming.poll();
   const w = (await client(cloud.url).get('/api/watch/' + ms.fixture_a1.slug)).data;
-  assert.equal(w.title, 'Grey v Shimla'); assert.equal(w.live, true);
+  assert.equal(w.title, 'RUGBY: GREY V SHIMLA'); assert.equal(w.live, true);
   assert.equal((await client(cloud.url).get('/api/watch/' + ms.fixture_b2.slug)).data.live, false);
   // master control works per match
   assert.equal((await web.post(`/api/productions/prod_day~fixture_a1/mcr?team=${team}`, { action: 'slate', kind: 'weather' })).status, 200);

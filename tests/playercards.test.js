@@ -16,6 +16,12 @@ test('player cards: a team page lists its players (number, position, captain per
     careerStats: [{ competition: 'DL', season: '2026', team: 'Eagles', m: 5, runs: 120, avg: '30.00', bf: 100, hs: '44' }] });
   await put('squad', 'squad_a', { club: 'club_a', sport: 'Cricket', players: [{ number: '18', player: 'player_1', captain: true }] });
   await put('squad', 'squad_b', { club: 'club_a', sport: 'Cricket', name: 'Eagles B', players: [{ number: '3', player: 'player_1', position: 'Bowler' }] });
+  // the stream title of a match (1.20.10): "SPORT: TEAM A (Age) vs TEAM B (Age) - COMPETITION"
+  await put('competition', 'competition_t', { name: 'Demo Cup', sport: 'Cricket' });
+  await put('squad', 'squad_c', { club: 'club_a', sport: 'Cricket', name: 'Hawks', ageGroup: 'U19', players: [] });
+  assert.equal(await app.domain.streamTitle({ sport: 'Cricket', team1: 'squad_c', team2: 'squad_c', competition: 'competition_t' }), 'CRICKET: HAWKS (U19) VS HAWKS (U19) - DEMO CUP');
+  await put('squad', 'squad_d', { club: 'club_a', sport: 'Cricket', name: 'Owls', ageGroup: 'Adults', players: [] });
+  assert.equal(await app.domain.streamTitle({ sport: 'Cricket', team1: 'squad_d', team2: 'squad_c', competition: 'competition_t' }), 'CRICKET: OWLS VS HAWKS (U19) - DEMO CUP', 'no age group for senior sides');
   const org = await app.store.get(team);
   await app.save(team, 'org', team, { ...org.data, publicMatches: true });
   const viewer = client(app.url);
