@@ -703,3 +703,48 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 .plc-panel::before { content: ''; position: absolute; inset: 0; background: linear-gradient(165deg, color-mix(in srgb, var(--c2) 80%, #fff) 0%, var(--c2) 45%, color-mix(in srgb, var(--c2) 55%, #000) 100%); opacity: 0; transition: opacity .4s; }
 .plc-photo { transform-origin: 50% 100%; }
 .ttabs { margin-top: 18px; overflow-x: auto; scrollbar-width: none; } .ttabs a { white-space: nowrap; font-family: Saira, Barlow, sans-serif; text-transform: uppercase; letter-spacing: .04em; } .ttabs a .n { color: var(--dim); font-weight: 500; font-size: .85em; } .ttabs a.on { color: var(--accent); border-color: var(--accent); }
+
+/* ---- 1.20.3: the player's page heading (Ruan's PLAYER_PROFILE). One unit --u = 1/100 of the width (2508 design px →
+   25.08 px a unit); the band is 9.25u high with 3.55u of headroom for the headshot; slants at 20°. */
+.php-wrap { container-type: inline-size; }
+.php { --u: 1cqw; position: relative; height: calc(var(--u) * 12.8); margin: 6px 0 10px; font-family: Barlow, 'Segoe UI', sans-serif; }
+.php > * { position: absolute; }
+.php-band { left: 0; right: 0; bottom: 0; height: calc(var(--u) * 9.25); background: #1f1f1f; }
+.php-l { left: 0; bottom: 0; width: calc(var(--u) * 18.26); height: calc(var(--u) * 9.25); overflow: hidden;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--c) 82%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 70%, #000));
+  clip-path: polygon(18.3% 0, 100% 0, 81.7% 100%, 0 100%); }
+.php-wm { position: absolute; left: 8%; top: -18%; width: 110%; height: 136%; object-fit: contain; opacity: .35; filter: blur(2px); }
+.php-photo { left: calc(var(--u) * 3.4); bottom: 0; width: calc(var(--u) * 10.4); height: calc(var(--u) * 12.8); object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 calc(var(--u) * .5) rgba(0,0,0,.35)); }
+.php-photo.nohead { height: calc(var(--u) * 8); bottom: calc(var(--u) * .6); left: calc(var(--u) * 4.5); width: calc(var(--u) * 8); }
+.php-names { left: calc(var(--u) * 20.5); right: calc(var(--u) * 22); bottom: 0; height: calc(var(--u) * 9.25); display: flex; flex-direction: column; justify-content: center; color: var(--accent); min-width: 0; }
+.php-top { display: flex; align-items: center; gap: calc(var(--u) * 1); min-height: calc(var(--u) * 2.6); }
+.php-top i { font-style: italic; font-weight: 300; font-size: calc(var(--u) * 2.47); line-height: 1; letter-spacing: .02em; }
+.php h1 { margin: 0; font-family: Barlow, 'Segoe UI', sans-serif !important; font-weight: 700 !important; font-size: min(calc(var(--u) * 4.7), calc(var(--u) * 52 / var(--n))); line-height: 1.05; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .005em; }
+.php-tags { display: inline-flex; flex-wrap: wrap; gap: calc(var(--u) * .45); }
+.php .plc-t { font-size: max(10px, calc(var(--u) * .95)); min-height: max(16px, calc(var(--u) * 1.6)); padding: 0 calc(var(--u) * .7); }
+.php .plc-t.num { background: var(--accent); }
+.php .plc-t.ico svg { width: max(12px, calc(var(--u) * 1.2)); height: max(12px, calc(var(--u) * 1.2)); color: var(--accent); }
+.php-r { left: calc(var(--u) * 79.4); bottom: 0; width: calc(var(--u) * 20.6); height: calc(var(--u) * 9.25); background: var(--c); clip-path: polygon(16.4% 0, 100% 0, 83.6% 100%, 0 100%); display: grid; place-items: center; }
+.php-r img { height: 92%; width: 60%; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+.php-facts { margin: 0 0 8px; }
+.php-facts a { color: inherit; }
+/* phones: a bigger unit, the right logo panel goes and the names move closer */
+@container (max-width: 700px) { .php { --u: 2.3cqw; height: calc(var(--u) * 12.8); } .php-r { display: none; } .php-names { right: 2%; left: calc(var(--u) * 19.5); } .php h1 { font-size: min(calc(var(--u) * 5.4), calc(76cqw / var(--n) * 1.05)); } }
+/* career numbers */
+.pst-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; margin-bottom: 14px; }
+.pst { background: #1f1f1f; padding: 10px 14px; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+.pst b { display: block; font-size: 26px; font-weight: 800; color: var(--accent); line-height: 1.1; }
+.pst span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: #a9a9a9; }
+.pst-h { font-size: 15px; letter-spacing: .08em; text-transform: uppercase; margin: 14px 0 6px; color: #d8d8d8; }
+.pst-wrap { overflow-x: auto; }
+.pst-t { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; white-space: nowrap; }
+.pst-t th { text-align: right; font-weight: 600; font-size: 12px; letter-spacing: .06em; color: #a9a9a9; padding: 6px 10px; border-bottom: 1px solid #333; }
+.pst-t td { text-align: right; padding: 7px 10px; border-bottom: 1px solid #2a2a2a; }
+.pst-t .l { text-align: left; }
+.pst-t tr.tot td { font-weight: 800; color: var(--accent); border-bottom: 0; }
+.pst-src { margin-top: 8px; font-size: 12px; }
+/* headline career numbers on the player card (top right of the panel) */
+.plc-st { top: 24%; right: 7%; display: flex; flex-direction: column; align-items: flex-end; gap: 1.2cqw; text-align: right; pointer-events: none; }
+.plc-st div { display: flex; flex-direction: column; align-items: flex-end; line-height: .95; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
+.plc-st b { font-family: Saira, Barlow, sans-serif; font-weight: 800; font-style: italic; font-size: 7.4cqw; color: #fff; }
+.plc-st span { font-size: 3.2cqw; font-weight: 700; letter-spacing: .1em; color: rgba(255,255,255,.85); }
