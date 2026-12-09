@@ -33,15 +33,22 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
-### 1.19.5
+### 1.20.1
 
-- Update animations: when a value changes while a graphic is on air, the template can animate it by itself.
-  - The cricket score bug: the score rolls, a wicket flips the number and lights up the score, and batter runs, bowler figures and overs animate. The newest ball pops in and the ticker line wipes in.
-  - The sport bug: scores roll and light up when they go up, tennis points flip, games roll, and the break/set point flag zooms in.
-  - The lower third: both lines wipe when the text changes.
-- Your own templates: add `data-anim="roll-up"` (or flip, fade, pop, count…) to any element with `data-f`. See *Update animations* under Templates; `templates/rfp/anim-gallery.html` shows them all.
-- Lottie templates: `update` and `update:<keys>` markers play when those values change.
-- Switch them off in Graphics control → Settings, or in Connections → CasparCG (*Update animations*). For one graphic, set `_anim` to `0` in the Data panel.
+- New cricket **Score bar (large ⇄ mini)** built to Ruan's two designs (template rfp/scorebar.html, 1920×1080, every slant at 20°), updating every ball:
+  - It comes in **large**, along the bottom of the screen. The batting team's side has its logo and both batters (SURNAME, runs, balls); the navy box has the team v the opponent, the score, the overs and, on a white strip, the last wicket (name, runs, balls; the partnership before the first wicket); the bowling team's side has the bowler (figures and overs) and its logo. A dark strip under it carries the ticker text.
+  - The **Mini**, **Large** and **Toggle size** buttons (or NEXT) animate it to the **mini** bar (both team logos, the score and the overs) and back: the sides close into the middle and the other size opens out of it. A new ball only changes the numbers, never the size.
+  - It uses layer 20 like the score bug, so taking one replaces the other. Team sides are in the team colours, with the text in black or white to suit.
+
+### 1.20.0
+
+- Three new full-frame TV graphics built to Ruan's designs (template rfp/slant.html, 1920×1080, transparent outside the shapes, every slant at 20°), filled in live from RFP Manager:
+  - **Standings – slanted (FS)**: competition logo and name, SEASON n STANDINGS, then POS, logo, TEAM, P, W, L, DIF and BP. In cricket DIF is the net run rate, worked out from the scored matches (an innings bowled out counts its full overs); otherwise it is the points difference. Today's two teams are shown in their colours. Bonus points show 0 until the competition's bonus rule is set.
+  - **Both squads – slanted (FS)**: the two teams side by side in their colours, 11 names each, first name light and SURNAME bold. The scorer's team sheet when there is one, else the squad.
+  - **Squad with pictures – slanted (FS)**: one team, SQUAD vs the opponent, 10 players (5 + 5) with headshots and surnames; the team logo when a player has no headshot.
+- Cricket standings sort by points, then net run rate.
+- Templates carry their own Barlow fonts (templates/rfp/lib/fonts), so CasparCG shows the right type.
+- Website player cards: the secondary colour is checked with proper (gamma-corrected) brightness, so a dark green no longer gets used for names on the dark bar.
 
 ### 1.19.4
 
@@ -1821,35 +1828,6 @@ image folder, and to browser outputs as web addresses.
 
 **Browser output**: `/live/output.html?key=<output key>` mirrors every take, update and out with the same
 templates. Use it as an OBS or vMix browser source (1920×1080). With CasparCG switched off it is the only output.
-
-**Update animations**: when a value changes while a graphic is on air, the template can animate it by itself (the
-match templates in `templates/rfp`, which use `lib/cgx.js`). Add `data-anim` to an element:
-
-```html
-<span data-f="runs" data-anim="roll-up"></span>
-<span data-f="wickets" data-anim="flip pop" data-anim-dur="500"></span>
-<div class="cell" data-anim="highlight" data-anim-on="scoreA" data-anim-when="up"><span data-f="scoreA" data-anim="roll-up"></span></div>
-```
-
-| Attribute | Meaning |
-|---|---|
-| `data-anim` | One or more names, separated by spaces. An unknown name is added as a CSS class for the duration, so your own `@keyframes` work too. |
-| `data-anim-on="k1,k2"` | Trigger on these values instead of the element's own. On an element without `data-f` it only plays an accent (`*` = any value). |
-| `data-anim-when` | `any` (default), `up`, `down` (numbers), `set` (not empty), `clear`, or values such as `4\|6\|W`. |
-| `data-anim-dur` / `-delay` / `-ease` | Milliseconds, milliseconds and a CSS easing (default 500, 0, ease-out). |
-
-- Old value out, new value in: `roll-up roll-down flip fade slide-left slide-right wipe blur zoom`.
-- Plays on the new value: `pop pulse flash glow shake bounce highlight tada` (colours: `--cgx-glow`, `--cgx-hl`).
-- `count` counts numbers from the old value to the new one; `type` types the text out.
-- JavaScript: `CGX.on('change', changes => …)` (`changes.runs.from` / `.to`), `CGX.canAnimate()`, `CGX.animate(el, 'pop')`,
-  `CGX.anim.register('name', { type: 'accent', run(el, t) {…} })`.
-- Lottie: a marker `update` plays when a value used by a text layer changes; `update:runs,wickets` (or `update_runs`)
-  only for those values and is checked first. A `swap` marker inside it is where the text changes. Afterwards the
-  animation goes back to `loop`, or holds on the last frame of `in`.
-- They never play on the first data, on TAKE or off air. Every graphic gets `_anim` (`1`/`0`) from *Update animations*
-  in Graphics control → Settings or Connections → CasparCG; set `_anim` to `0` in the Data panel for one graphic, or add
-  `?noanim` to a template address.
-- Open `templates/rfp/anim-gallery.html` in a browser and press Space to see every animation.
 
 **Visual editor for templates**: Templates → open a graphic → *Visual editor*. The preview shows a box on every variable
 the template draws (green = follows a live value, amber = fixed value, grey = empty). Click a box or a name, then type a
