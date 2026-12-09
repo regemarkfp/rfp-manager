@@ -12,7 +12,7 @@
     html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 Barlow, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
     main { max-width: 1800px; margin: 0 auto; padding: 16px; }
     /* the player as large as fits the screen (never taller), the chat on the right, the rest underneath */
-    .wgrid { display: grid; grid-template-columns: minmax(0, calc((100vh - 170px) * 16 / 9)) minmax(300px, 380px); gap: 22px; justify-content: center; align-items: start; }
+    .wgrid { display: grid; grid-template-columns: minmax(0, calc((100vh - 170px) * 16 / 9 * .84)) minmax(300px, 380px); gap: 22px; justify-content: center; align-items: start; }
     .wmain { min-width: 0; }
     .wside { position: sticky; top: 12px; background: var(--panel); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; max-height: calc(100vh - 90px); min-height: 280px; }
     .wside #chat { margin-top: 0; display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 8px; } .wside .clist { max-height: none; flex: 1; min-height: 120px; }
@@ -162,6 +162,12 @@
     .cm .rm { background: none; border: 0; color: var(--dim); padding: 0 4px; font-size: 12px; cursor: pointer; }
     .cform { display: flex; gap: 8px; } .cform input { margin: 0; flex: 1; }
     @media (max-width: 600px) { main { padding: 0 0 16px; } .stage { border-radius: 0; } .info { padding: 0 16px; } }
+    /* 1.20.12: the fan vote under the picture (as on the match page) */
+    .wfans { margin: 16px 0 6px; padding: 12px 14px; background: var(--panel); border-radius: 10px; }
+    .wfans h3 { margin: 0 0 6px; } .wfans .votes { display: flex; gap: 8px; margin: 8px 0 4px; flex-wrap: wrap; }
+    .wfans .vote { flex: 1 1 120px; padding: 10px 12px; border: 1px solid #333; background: #1b1b1b; color: inherit; font: inherit; cursor: pointer; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); }
+    .wfans .vote.on { background: var(--accent); color: #0b0b0b; border-color: var(--accent); } .wfans .vote[disabled] { cursor: default; opacity: .85; }
+    .wfans .potm { margin-top: 10px; } .wfans select { margin-top: 6px; width: 100%; max-width: 420px; }
     html.embed, html.embed body { background: #000; } html.embed .bar, html.embed .info, html.embed .wside { display: none !important; }
     html.embed main { padding: 0 !important; max-width: none !important; margin: 0 !important; } html.embed .wgrid { display: block !important; } html.embed .stage { border-radius: 0 !important; }
   </style>
