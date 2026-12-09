@@ -33,6 +33,23 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.20.1
+
+- Two new cricket score bars built to Ruan's designs (template rfp/scorebar.html, 1920×1080, every slant at 20°), updating every ball:
+  - **Score bar – large**: along the bottom of the screen. The batting team's side has its logo and both batters (SURNAME, runs, balls); the navy box has the team v the opponent, the score, the overs and, on a white strip, the last wicket (name, runs, balls; the partnership before the first wicket); the bowling team's side has the bowler (figures and overs) and its logo. A dark strip under it carries the ticker text.
+  - **Score bar – mini**: both team logos, the score and the overs.
+  - Both use layer 20 like the score bug, so taking one replaces the other. Team sides are in the team colours, with the text in black or white to suit.
+
+### 1.20.0
+
+- Three new full-frame TV graphics built to Ruan's designs (template rfp/slant.html, 1920×1080, transparent outside the shapes, every slant at 20°), filled in live from RFP Manager:
+  - **Standings – slanted (FS)**: competition logo and name, SEASON n STANDINGS, then POS, logo, TEAM, P, W, L, DIF and BP. In cricket DIF is the net run rate, worked out from the scored matches (an innings bowled out counts its full overs); otherwise it is the points difference. Today's two teams are shown in their colours. Bonus points show 0 until the competition's bonus rule is set.
+  - **Both squads – slanted (FS)**: the two teams side by side in their colours, 11 names each, first name light and SURNAME bold. The scorer's team sheet when there is one, else the squad.
+  - **Squad with pictures – slanted (FS)**: one team, SQUAD vs the opponent, 10 players (5 + 5) with headshots and surnames; the team logo when a player has no headshot.
+- Cricket standings sort by points, then net run rate.
+- Templates carry their own Barlow fonts (templates/rfp/lib/fonts), so CasparCG shows the right type.
+- Website player cards: the secondary colour is checked with proper (gamma-corrected) brightness, so a dark green no longer gets used for names on the dark bar.
+
 ### 1.19.4
 
 - Team, club and competition pages have tabs: Fixtures, Results, Players (Teams for a club, Log for a competition). The tab is kept in the address (?tab=players).
