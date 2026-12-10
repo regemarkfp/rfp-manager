@@ -237,7 +237,11 @@
     document.body.appendChild(d);
   }
   // On the website: the production PC this screen talks to is not running (or lost its internet). Keeps trying.
+  // the graphics output (what goes to air): never a message over the picture – what was on air stays as it was while the
+  // link to the production PC is down for a moment, and it carries on by itself when it is back (1.21.4)
+  const onAirPage = () => /\/(output|preview)\.html$/.test(location.pathname) || role === 'output';
   function offlineWall(message) {
+    if (onAirPage()) { console.log('[output] production PC not reachable: ' + message + ' – keeping what is on air'); return; }
     let d = document.getElementById('rfp-offline');
     if (!d) {
       d = document.createElement('div');
@@ -330,7 +334,7 @@
           if (msg.requestId && pending.has(msg.requestId)) {
             const p = pending.get(msg.requestId); pending.delete(msg.requestId); clearTimeout(p.t);
             p.reject(new Error(msg.message));
-          } else CG.toast(msg.message, 'err');
+          } else if (!onAirPage()) CG.toast(msg.message, 'err'); else console.log('[output] ' + msg.message);
           break;
       }
     };
