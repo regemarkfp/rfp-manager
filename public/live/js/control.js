@@ -18,8 +18,9 @@
 
   // ================================================================ navigation (depends on the live event: cricket or another sport)
   const NAV = {
-    cricket: [['main', 'Main / Bug'], ['match', 'Match'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions / Custom'], ['wipes', 'Wipes'], ['production', 'Production']],
-    sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions / Custom'], ['wipes', 'Wipes'], ['production', 'Production']],
+    // 1.21.9 (Ruan's design): the Match page's quick graphics live on Main / Bug, the rest under "All match graphics" there
+    cricket: [['main', 'Main / Bug'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
+    sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
   };
   let navMode = null;
   const mode = () => (CG.isSportMode() ? 'sport' : 'cricket');
@@ -29,10 +30,11 @@
     const key = m + items.length;
     if (navMode !== key) {
       navMode = key;
-      $('#side').innerHTML = items.map(([p, l]) => `<button class="tab" data-page="${p}">${l}</button>`).join('') +
-        '<hr><button class="tab" data-page="log">AMCP Log</button><button class="tab" data-page="settings">Settings</button>';
+      $('#side').innerHTML = items.map(([p, l]) => `<button class="tab${p === 'production' ? ' sm' : ''}" data-page="${p}">${l}</button>`).join('') +
+        '<button class="tab sm" data-page="log">AMCP Log</button><button class="tab sm" data-page="settings">Settings</button>';
       $$('#side .tab').forEach(t => t.onclick = () => { page = t.dataset.page; CG.store.set('ctlPage', page); renderCenter(); });
     }
+    if (page === 'match' && m === 'cricket') page = 'main';
     if (!items.some(([p]) => p === page) && page !== 'log' && page !== 'settings') page = items[0][0];
     $$('#side .tab').forEach(t => t.classList.toggle('active', t.dataset.page === page));
   }
@@ -51,16 +53,65 @@
   CG.on('log', e => { if (page === 'log') appendLog(e); });
   CG.on('logReset', () => { if (page === 'log') renderCenter(); });
 
+  // header (1.21.9): the stream title in the middle, the innings and what is needed on the right
+  const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
+  const dash = x => String(x == null ? '' : x).replace('/', '-');
   function renderHeader() {
+    const s = st(), r = s.rfp || {};
+    $('#gc-title').textContent = r.title || r.name || '';
     if (CG.isSportMode()) {
       const v = CG.sportView();
-      $('#matchline').innerHTML = v ? `${esc(v.name.toUpperCase())} · ${esc(v.flat.match_line)}<span class="sub">${esc(v.periodLabel)} · ${esc(v.status)}</span>` : 'No sport event set up – open the Sports scorer';
+      $('#matchline').innerHTML = v ? `<span class="acc">${esc(v.periodLabel || '')}</span> - ${esc(v.flat.match_line)}` : 'No sport event set up';
+      if (!r.title && v) $('#gc-title').textContent = v.name.toUpperCase();
+      renderMatchNav();
       return;
     }
-    const s = st(), m = s.match, c = CG.currentInnings();
-    const score = c ? ` — ${c.battingTeamShort || c.battingTeamName} ${c.score} (${c.overs})` : '';
-    $('#matchline').innerHTML = `${esc(m.teamA.name)} v ${esc(m.teamB.name)}${esc(score)}<span class="sub">${esc(s.stats.statusText)}</span>`;
+    const m = s.match, c = CG.currentInnings();
+    if (!r.title) $('#gc-title').textContent = `${m.teamA.name} v ${m.teamB.name}`.toUpperCase();
+    const sh = c ? esc(c.battingTeamShort || c.battingTeamName) : '';
+    $('#matchline').innerHTML = !c ? esc(s.stats.statusText || 'NOT STARTED') :
+      `<span class="acc">${ord(c.number)} INNINGS</span> - <small>${sh}</small> <b>${esc(dash(c.score))}</b> <small>OVERS</small> <b>${esc(c.overs)}</b>` +
+      (c.target != null && c.runsNeeded > 0 ? ` - <small>${sh} NEED</small> <b>${esc(c.runsNeeded)}</b> <small>OFF</small> <b>${esc(c.ballsRemaining)}</b> <small>BALLS</small>` : c.target == null ? ` - <small>RR</small> <b>${esc(c.runRate)}</b>` : '');
+    renderMatchNav();
   }
+  // the CASPARCG / SERVER tags of the design (common.js fills them; we keep its colours)
+  const statusOf = CG.renderStatus.bind(CG);
+  CG.renderStatus = function () {
+    statusOf();
+    const s = st(), cas = $('#pill-caspar'), srv = $('#pill-server');
+    if (cas && s) cas.textContent = s.caspar.enabled === false ? 'BROWSER OUTPUT' : 'CASPARCG';
+    if (srv) srv.innerHTML = CG.connected ? `SERVER<br>${esc((s && s.rfp && s.rfp.version) || '')}` : 'SERVER<br>OFFLINE';
+  };
+  // PREVIOUS MATCH / NEXT MATCH: the match before / after the one on air (same sport, by date and time). Press twice: it changes what is on air.
+  let sure = null;
+  function nearMatches() {
+    const r = st().rfp || {}, cur = (fixtureList || []).find(f => f.id === r.onAirFixture);
+    const list = (fixtureList || []).filter(f => !cur || !cur.sport || f.sport === cur.sport).slice().sort((a, b) => String(a.date + ' ' + a.time).localeCompare(String(b.date + ' ' + b.time)));
+    return { list, i: list.findIndex(f => f.id === r.onAirFixture) };
+  }
+  function renderMatchNav() {
+    const r = st().rfp || {};
+    if (!fixtureList && r.local && Date.now() - fixtureAt > 15000) { fixtureAt = Date.now(); CG.send('rfp', 'fixtures', {}).catch(() => { }); }
+    const { list, i } = nearMatches();
+    for (const [id, step] of [['#gc-prev', -1], ['#gc-next', 1]]) {
+      const b = $(id), f = i >= 0 ? list[i + step] : null;
+      b.disabled = !r.local || !f;
+      b.title = f ? `${step < 0 ? 'Before' : 'After'} this: ${f.name} · ${f.date} ${f.time}` + '\nPress twice to put it on air' : r.local ? 'No other match' : 'Only on the production PC';
+      if (!(sure && sure.id === id)) { b.classList.remove('sure'); b.textContent = step < 0 ? 'PREVIOUS MATCH' : 'NEXT MATCH'; }
+      b.onclick = () => {
+        if (!f) return;
+        if (sure && sure.id === id && sure.f === f.id) {
+          clearTimeout(sure.t); sure = null;
+          CG.send('rfp', 'onAir', { fixtureId: f.id }).then(() => CG.toast('On air: ' + f.name, 'ok')).catch(e => CG.toast(e.message, 'err'));
+          return renderMatchNav();
+        }
+        if (sure) clearTimeout(sure.t);
+        sure = { id, f: f.id, t: setTimeout(() => { sure = null; renderMatchNav(); }, 4000) };
+        b.classList.add('sure'); b.textContent = 'SURE? ' + (f.name || '').toUpperCase().slice(0, 26);
+      };
+    }
+  }
+  CG.on('rfpFixtures', () => renderMatchNav());
 
   // ================================================================ graphic buttons
   function gbtn(id, opts) {
@@ -69,7 +120,7 @@
     if (!d) return '';
     const params = opts.params || {};
     const kind = { bug: 'BUG', lt: 'LT', fs: 'FS', wipe: 'WIPE' }[d.kind] || '';
-    return `<button class="gbtn" data-g="${id}" data-params='${esc(JSON.stringify(params))}' title="${esc(d.description || d.template)}">
+    return `<button class="gbtn" data-g="${id}" data-name="${esc(opts.label || d.name)}" data-params='${esc(JSON.stringify(params))}' title="${esc(d.name + (d.description ? ' – ' + d.description : ''))}">
       <span class="kind">${kind}${d.replacedBy ? ' · THEME' : ''}</span><span class="nm">${esc(opts.label || d.name)}</span>${opts.sub ? `<span class="ds">${esc(opts.sub)}</span>` : ''}</button>`;
   }
   function groupButtons(group, params) {
@@ -92,13 +143,22 @@
     markButtons();
   }
 
+  // a button is on air when its graphic is – for the same player / team when the button is for one (1.21.9)
+  const sameFor = (e, p) => ['playerId', 'team'].every(k => p[k] == null || String((e.params || {})[k] || '') === String(p[k]));
   function markButtons() {
     const onAir = st() ? st().gfx.onAir : [];
     $$('[data-g]').forEach(b => {
-      const id = b.dataset.g;
-      b.classList.toggle('pgm', onAir.some(e => e.graphicId === id && !e.preview));
-      b.classList.toggle('pvw', onAir.some(e => e.graphicId === id && e.preview));
-      b.classList.toggle('sel', !!sel && sel.id === id && JSON.stringify(sel.params) === b.dataset.params);
+      const id = b.dataset.g, p = JSON.parse(b.dataset.params || '{}');
+      b.classList.toggle('pgm', onAir.some(e => e.graphicId === id && !e.preview && sameFor(e, p)));
+      b.classList.toggle('pvw', onAir.some(e => e.graphicId === id && e.preview && sameFor(e, p)));
+      b.classList.toggle('sel', !!sel && sel.id === id && ['playerId', 'team'].every(k => String(sel.params[k] || '') === String(p[k] || '')));
+    });
+    // segments: red outline while one of their graphics is on air, green while one is in preview
+    $$('[data-seg]').forEach(seg => {
+      const on = $$('[data-g]', seg), pg = on.filter(b => b.classList.contains('pgm')), pv = on.filter(b => b.classList.contains('pvw'));
+      seg.classList.toggle('pgm', !!pg.length); seg.classList.toggle('pvw', !pg.length && !!pv.length);
+      const tag = $('.st', seg);
+      if (tag && !seg.dataset.own) { const b = pg[0] || pv[0]; tag.textContent = b ? `${(b.dataset.name || '').toUpperCase()} ${pg.length ? 'ON AIR' : 'IN PREVIEW'}` : 'OFF AIR'; }
     });
   }
 
@@ -130,42 +190,113 @@
     return wrap;
   }
 
+  // the other innings at the same stage (end of the same over) – COMPARISON button / graphic (1.21.9)
+  function compareAt(stats, idx) {
+    const now = stats.innings[idx], prev = idx > 0 ? stats.innings[idx - 1] : null;
+    if (!now || !prev) return null;
+    const n = Math.floor(parseFloat(now.overs) || 0), o = (prev.overList || [])[n - 1];
+    if (!n || !o) return null;
+    return { overs: n, prevShort: prev.battingTeamShort || prev.battingTeamName, prevRuns: o.cumulative, prevWkts: o.cumulativeWickets };
+  }
   const pages = {
+    // Main / Bug (1.21.9, Ruan's design): the score, quick graphics in segments, the score bar, both cards of the innings
     main() {
-      const s = st(), c = CG.currentInnings(), m = s.match, stats = s.stats;
-      const bugOn = s.gfx.onAir.some(e => e.graphicId === 'scorebug' && !e.preview);
-      const el = h(`<div>
-        <div class="panel">
-          <h4>Score bug <span class="sp"></span>${bugOn ? '<span class="badge live">ON AIR</span>' : ''}</h4>
-          <div class="row">
-            <button class="btn lg danger" data-bug="show">TAKE BUG</button>
-            <button class="btn lg primary" data-bug="update">UPDATE</button>
-            <button class="btn lg" data-bug="hide">OUT</button>
-            <button class="btn" data-binv="mini" title="Animate the score bar to its small size">MINI</button>
-            <button class="btn" data-binv="large" title="Animate the score bar back to full size">LARGE</button>
-            <span class="grow"></span>
-            <label class="chk"><input type="checkbox" id="auto-wipes" ${s.gfx.autoWipes ? 'checked' : ''}> Auto FOUR / SIX / WICKET wipes</label>
-          </div>
-          <div class="row" style="margin-top:10px"><b class="small">Match in the stream</b>
-            <button class="btn" data-strm="on" title="Starts this match's part of the production's stream (one stream key for the whole production)">▶ MATCH STARTS</button>
-            <button class="btn" data-strm="off" title="Ends this match's part of the stream">■ MATCH ENDS</button>
-            <span class="small muted">also by itself when the scorer starts / finishes the match</span></div>
-          <p class="small muted" style="margin:8px 0 0">The bug updates itself on every ball. Click it below to select it for preview / field edits.</p>
-          <div class="gbtns" style="margin-top:8px">${gbtn('scorebug')}</div>
+      const s = st(), c = CG.currentInnings(), m = s.match, stats = s.stats, ci = stats.currentIndex;
+      const inn = c ? { innings: ci } : {};
+      const bat = c ? c.batting.filter(b => b.status === 'batting') : [], striker = bat.find(b => b.onStrike) || bat[0], other = bat.find(b => b !== striker);
+      const P = (id, label, params, sub) => gbtn(id, { label, params: params || {}, sub });
+      const who = b => (b ? { playerId: b.playerId } : {});
+      const cmp = compareAt(stats, ci);
+      const bowlNow = c ? c.bowling.find(b => b.current) : null;
+      const seg = (cls, title, body, extra) => `<div class="panel ${cls || ''}" data-seg ${extra || ''}><h4>${title} <span class="st">OFF AIR</span></h4>${body}</div>`;
+      const el = h(`<div class="gc-main">
+        <div class="wide gc-score" id="gc-score"></div>
+        <div class="bat">
+          ${seg('', 'BATTING - QUICK GRAPHICS', `<div class="gbtns">
+            ${P('batting_card', 'Batting card fullscreen', inn)}${P('player_lt', 'On strike batsman LT', who(striker))}${P('batter_lt', 'On strike batsman stats', Object.assign(who(striker), inn))}${P('partnerships_fs', 'Partnerships fullscreen', inn)}
+            ${P('batters_lt', 'Batting card mini')}${P('player_lt', 'Off strike batsman LT', who(other))}${P('batter_lt', 'Off strike batsman stats', Object.assign(who(other), inn))}${P('partnership_lt', 'Current partnership')}</div>`)}
+          <div class="panel gc-bug" data-seg data-own="1"><h4>SCOREBAR <span class="st" id="bug-st">OFF AIR</span></h4>
+            <div class="acts"><button class="gc-b" id="bug-to" title="Takes the score bar to air, or animates it to the variant chosen below">ANIMATE TO</button><button class="gc-b" id="bug-out" title="Takes the score bar off air">ANIMATE OUT</button></div>
+            <div class="kv"><span>VARIANT</span><select id="bug-var"><option value="large">LARGE SCOREBAR</option><option value="mini">MINI SCOREBAR</option></select>
+              <span>LABEL</span><input id="bug-label" list="bug-labels" placeholder="DROPDOWN OR TEXT VALUE" title="The line under the score (bug strip / ticker line). Pick one or type, then Enter. Empty: the last wicket or the partnership."><datalist id="bug-labels"></datalist></div>
+            <div class="gbtns" style="display:none">${gbtn('scorebug')}</div></div>
         </div>
-        <div class="grid cols-2" style="margin-top:12px">
-          <div class="panel">
-            <h4>Bug strip / ticker line <span class="sp"></span><button class="btn sm" data-strip-clear>Clear</button></h4>
-            <div class="strip-list" id="strips"></div>
-            <div class="row" style="margin-top:8px"><input type="text" id="strip-custom" class="grow" placeholder="Type custom strip text and press Enter"><button class="btn" id="strip-go">Set</button></div>
-          </div>
-          <div class="panel">
-            <h4>Quick graphics</h4>
-            <div class="gbtns">${['batters_lt', 'batter_lt', 'bowler_lt', 'partnership_lt', 'status_lt', 'over_summary', 'batter_out', 'toss', 'dls_par_lt', 'dls_target_lt'].map(id => gbtn(id)).join('')}</div>
-          </div>
-        </div>
+        ${seg('q3', 'BOWLING - QUICK GRAPHICS', `<div class="gbtns">
+          ${P('bowling_card', 'Bowling card fullscreen', inn)}${P('player_lt', 'Bowler lower third', who(bowlNow))}${P('wagon_fs', 'Wagon wheel', {}, striker ? striker.tvName : '')}
+          ${P('over_summary', 'Bowling card mini', {}, 'this over')}${P('bowler_lt', 'Bowler stats', Object.assign(who(bowlNow), inn))}${P('fow_fs', 'Fall of wickets', inn)}</div>`)}
+        ${seg('q3', 'MATCH - QUICK GRAPHICS', `<div class="gbtns">
+          ${P('match_intro', 'Ident fullscreen')}${P('status_lt', 'Match situation')}${P('worm', 'Worm fullscreen')}
+          ${P('comparison_lt', 'Comparison', {}, cmp ? `${cmp.prevShort} were ${cmp.prevRuns}-${cmp.prevWkts}` : '')}${P('match_summary', 'Match summary fullscreen')}${P('manhattan', 'Manhattan fullscreen', inn)}</div>`)}
+        <div class="panel gc-tbl" data-seg data-own="1" id="t-bat"></div>
+        <div class="panel gc-tbl" data-seg data-own="1" id="t-bowl"></div>
+        <div class="panel wide gc-tl" id="gc-tl"></div>
       </div>`);
-      // strip messages built from live match data
+      $$('.panel', el).forEach(x => { x.dataset.nofold = ''; });      // segments do not fold here
+      // the score above the buttons
+      const sc = $('#gc-score', el);
+      if (!c) sc.innerHTML = `<div class="big">${esc(m.teamA.shortName || m.teamA.name)} <small>v</small> ${esc(m.teamB.shortName || m.teamB.name)}</div><div class="lines"><span>${esc(stats.statusText || stats.tossText || 'Not started')}</span></div>`;
+      else {
+        const part = c.partnerships.length && c.partnerships[c.partnerships.length - 1].current ? c.partnerships[c.partnerships.length - 1] : null;
+        const prev = stats.innings.filter(i => i.index !== ci).slice(-1)[0];
+        const chip = l => `<span class="${/W/.test(l) ? 'w' : l === '4' ? 'b4' : l === '6' ? 'b6' : ''}">${esc(l)}</span>`;
+        const over = (c.thisOver || []).map(b => typeof b === 'string' ? b : b && (b.label || b.text) || '').filter(Boolean);
+        sc.innerHTML = `<div class="big"><small>${esc(c.battingTeamShort || c.battingTeamName)}</small>${esc(dash(c.score))}</div>
+          <div class="ov">OVERS <b>${esc(c.overs)}</b>${c.maxOvers ? ' / ' + esc(c.maxOvers) : ''}</div>
+          <div class="lines">${c.target != null ? `<span class="need">${esc(stats.statusText)}</span>` : ''}<span>CRR <b>${esc(c.runRate)}</b>${c.target != null ? ` · RRR <b>${esc(c.requiredRate)}</b>` : c.projectedScore ? ` · PROJECTED <b>${esc(c.projectedScore)}</b>` : ''}${part ? ` · PARTNERSHIP <b>${part.runs}</b> (${part.balls})` : ''}</span>
+            ${over.length ? `<span class="chips">${over.map(chip).join('')}</span>` : ''}</div>
+          ${prev ? `<div class="other">${esc(prev.battingTeamShort || prev.battingTeamName)}<b>${esc(dash(prev.score))}</b>${esc(prev.overs)} OV</div>` : ''}`;
+      }
+      // current innings: batting and bowling
+      const nameCell = (id, tv, extra) => {
+        const p = CG.team('A').players.concat(CG.team('B').players).find(x => x.id === id) || {};
+        const full = String(p.name || tv || '').trim(), sur = String(tv || full.split(' ').slice(-1)[0] || '').toUpperCase();
+        const first = full.toUpperCase().endsWith(sur) ? full.slice(0, full.length - sur.length).trim() : full.split(' ').slice(0, -1).join(' ');
+        return `<td class="nm"><i>${esc(first.toUpperCase())}</i> <b>${esc(sur)}</b>${extra ? `<span class="st">${esc(extra)}</span>` : ''}</td>`;
+      };
+      const sb = (id, label, params) => def(id) ? `<button class="sb" data-g="${id}" data-name="${esc(label)}" data-params='${esc(JSON.stringify(params))}'>${label}</button>` : '';
+      const tb = $('#t-bat', el), tw = $('#t-bowl', el);
+      tb.innerHTML = `<h4>CURRENT INNINGS - <b>BATTING</b> <span class="st"></span></h4>`;
+      tw.innerHTML = `<h4>CURRENT INNINGS - <b>BOWLING</b> <span class="st"></span></h4>`;
+      if (c) {
+        tb.insertAdjacentHTML('beforeend', `<table><tr><th>NAME</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th></th><th></th></tr>${c.batting.concat(c.yetToBat).map(b => {
+          const dnb = b.status === 'dnb';
+          return `<tr class="${b.status === 'batting' ? 'on' : ''} ${b.status === 'out' ? 'out' : ''}">${nameCell(b.playerId, b.tvName, b.onStrike ? '▶' : '')}
+            <td>${dnb ? 0 : b.runs}${b.status === 'batting' ? '*' : ''}</td><td>${dnb ? 0 : b.balls}</td><td>${dnb ? 0 : b.fours}</td><td>${dnb ? 0 : b.sixes}</td>
+            <td class="b">${dnb ? '' : sb('batter_lt', 'STATS', { playerId: b.playerId, innings: ci })}</td><td class="b">${sb('player_lt', 'LT', { playerId: b.playerId })}</td></tr>`;
+        }).join('')}
+          <tr class="fow"><td colspan="7"><span>FOW:</span> ${c.fow.length ? c.fow.map(f => `<b>${esc(f.score)}</b><small>${esc(f.over)}</small>`).join(' ') : '–'}</td></tr>
+          <tr class="tot"><td></td>${['runs', 'balls', 'fours', 'sixes'].map(k => `<td>${c.batting.reduce((n, b) => n + (Number(b[k]) || 0), 0)}</td>`).join('')}<td></td><td></td></tr></table>`);
+        const rows = c.bowling;                                  // only those who have bowled (1.21.9)
+        tw.insertAdjacentHTML('beforeend', `<table><tr><th>NAME</th><th>O</th><th>M</th><th>R</th><th>W</th><th>ECON</th><th></th><th></th></tr>${rows.map(b => `<tr class="${b.current ? 'on' : ''}">${nameCell(b.playerId, b.tvName, b.current ? '●' : '')}
+            <td>${b.none ? 0 : b.overs}</td><td>${b.none ? 0 : b.maidens}</td><td>${b.none ? 0 : b.runs}</td><td>${b.none ? 0 : b.wickets}</td><td>${b.none ? '0.00' : b.economy}</td>
+            <td class="b">${b.none ? '' : sb('bowler_lt', 'STATS', { playerId: b.playerId, innings: ci })}</td><td class="b">${sb('player_lt', 'LT', { playerId: b.playerId })}</td></tr>`).join('')}</table>`);
+      } else { tb.insertAdjacentHTML('beforeend', '<p class="small muted">No innings yet.</p>'); tw.insertAdjacentHTML('beforeend', '<p class="small muted">No innings yet.</p>'); }
+      // timeline (1.21.9): wickets, fours and sixes of the innings along its length
+      const tl = $('#gc-tl', el);
+      if (c) {
+        const bpo = m.ballsPerOver || 6, evs = [];
+        let at = 0;
+        (c.overList || []).forEach(o => { let n = 0; (o.balls || []).forEach(l => { const legal = !/wd|nb/.test(l); const pos = (o.over - 1) * bpo + n; if (/W/.test(l)) evs.push(['w', 'W', pos, o.over, n]); else if (/^(4|6)$/.test(l)) evs.push(['b', l, pos, o.over, n]); if (legal) n++; }); at = Math.max(at, (o.over - 1) * bpo + n); });
+        const len = Math.max(c.maxBalls || 0, at, 1);
+        let last = -9, up = false;      // two events close together: the second one sits above
+        tl.innerHTML = `<span class="tl-l">TIMELINE:</span><div class="tl-line">${evs.map(([k, l, pos, ov, n]) => { const x = pos / len * 100; up = x - last < 1.6 ? !up : false; last = x; return `<span class="${k}${up ? ' up' : ''}" style="left:${x.toFixed(2)}%" title="Over ${ov - 1}.${n + 1}">${esc(l)}</span>`; }).join('')}<i style="left:${(at / len * 100).toFixed(2)}%"></i></div>`;
+      } else tl.remove();
+      // the score bar: variant (large / mini) and label (the line under the score)
+      const bugE = () => st().gfx.onAir.find(x => x.graphicId === 'scorebug' && !x.preview);
+      const size = () => CG.store.get('bugSize', 'large');
+      const bugSeg = $('.gc-bug', el), on = bugE();
+      bugSeg.classList.toggle('pgm', !!on);
+      $('#bug-st', el).textContent = on ? `CRICKET ${size().toUpperCase()} SCOREBAR ON AIR` : 'OFF AIR';
+      $('#bug-to', el).classList.toggle('on', !!on);
+      $('#bug-var', el).value = size();
+      $('#bug-to', el).onclick = () => {
+        const e = bugE(), v = $('#bug-var').value;
+        CG.store.set('bugSize', v);
+        if (e) CG.gfx('invoke', { key: e.key, method: v });
+        else { CG.gfx('show', { id: 'scorebug', params: {}, overrides: {}, preview: false }); if (v === 'mini') setTimeout(() => { const x = bugE(); if (x) CG.gfx('invoke', { key: x.key, method: 'mini' }); }, 1200); }
+      };
+      $('#bug-out', el).onclick = () => CG.gfx('hide', { id: 'scorebug' });
+      $('#bug-var', el).onchange = e => { CG.store.set('bugSize', e.target.value); const x = bugE(); if (x) CG.gfx('invoke', { key: x.key, method: e.target.value }); renderCenter(); };
       const o = m.officials;
       const strips = [
         ['MATCH SITUATION', stats.statusText],
@@ -180,25 +311,14 @@
         ['RUN RATE', c ? (c.target != null ? `REQUIRED RATE ${c.requiredRate}  ·  CURRENT RATE ${c.runRate}` : `RUN RATE ${c.runRate}${c.projectedScore ? '  ·  PROJECTED ' + c.projectedScore : ''}`) : ''],
         ['LAST WICKET', c && c.fow.length ? (() => { const f = c.fow[c.fow.length - 1]; return `LAST WICKET: ${f.name} ${f.playerRuns}  ·  ${f.wicket}-${f.score} (${f.over})`; })() : ''],
         ['COMMENTATORS', (m.commentators || []).length ? `COMMENTARY: ${m.commentators.join(' & ')}`.toUpperCase() : ''],
+        ['DRINKS', 'DRINKS BREAK'], ['STRATEGIC TIME OUT', 'STRATEGIC TIME OUT'], ['REVIEW', 'REVIEW'],
       ].filter(x => x[1]);
-      const list = $('#strips', el);
-      strips.forEach(([label, text]) => {
-        const it = h(`<div class="strip-item ${s.gfx.strip === text ? 'on' : ''}"><small>${esc(label)}</small>${esc(text)}</div>`);
-        it.onclick = () => CG.gfx('strip', { text: s.gfx.strip === text ? '' : text });
-        list.appendChild(it);
-      });
-      if (s.gfx.strip && !strips.some(x => x[1] === s.gfx.strip))
-        list.prepend(h(`<div class="strip-item on"><small>CUSTOM</small>${esc(s.gfx.strip)}</div>`));
-      $('[data-strip-clear]', el).onclick = () => CG.gfx('strip', { text: '' });
-      const setCustom = () => { const v = $('#strip-custom', el).value.trim(); if (v) CG.gfx('strip', { text: v }); $('#strip-custom', el).value = ''; };
-      $('#strip-go', el).onclick = setCustom;
-      $('#strip-custom', el).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); setCustom(); } };
-      $$('[data-bug]', el).forEach(b => b.onclick = () => CG.gfx(b.dataset.bug, { id: 'scorebug' }));
-      // Ruan's score bar (1.20.5): MINI / LARGE invoke the template's own transition on the bug that is on air
-      // one stream key per production (1.20.13): the match on air starts / ends in the production's stream
-      $$('[data-strm]', el).forEach(b => b.onclick = () => CG.send('rfp', 'streamMatch', { on: b.dataset.strm === 'on' }).then(() => CG.toast(b.dataset.strm === 'on' ? 'The match has started in the stream' : 'The match has ended in the stream')).catch(err => CG.toast(err.message, 'err')));
-      $$('[data-binv]', el).forEach(b => b.onclick = () => { const e = st().gfx.onAir.find(x => x.graphicId === 'scorebug' && !x.preview); if (e) CG.gfx('invoke', { key: e.key, method: b.dataset.binv }); });
-      $('#auto-wipes', el).onchange = e => CG.gfx('autoWipes', { enabled: e.target.checked });
+      $('#bug-labels', el).innerHTML = strips.map(([l, t]) => `<option value="${esc(t)}">${esc(l)}</option>`).join('');
+      const lab = $('#bug-label', el);
+      lab.value = s.gfx.strip || '';
+      const setLabel = () => CG.gfx('strip', { text: lab.value.trim() });
+      lab.onchange = setLabel;
+      lab.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); setLabel(); lab.blur(); } };
       return el;
     },
 
@@ -457,6 +577,11 @@
     production() {
       const s = st(), r = s.rfp || {};
       const el = h(`<div>
+        ${mode() === 'cricket' ? `<div class="panel" data-seg data-nofold><h4>ALL MATCH GRAPHICS <span class="st">OFF AIR</span></h4>${groupButtons('Match', { innings: s.stats.currentIndex })}</div>
+        <div class="panel" data-nofold><h4>MATCH IN THE STREAM</h4><div class="gc-more">
+          <button class="btn" data-strm="on" title="Starts this match's part of the production's stream (one stream key for the whole production)">▶ MATCH STARTS</button>
+          <button class="btn" data-strm="off" title="Ends this match's part of the stream">■ MATCH ENDS</button>
+          <span>also by itself when the scorer starts / finishes the match</span></div></div>` : ''}
         <div class="panel"><h4>Match on air</h4>
           <div class="row"><select id="rfp-fx" class="grow"><option value="">${esc(r.name ? r.name : 'No match (captions, countdown and adverts only)')}</option></select>
           <a class="btn" href="/#/fixtures">Fixtures in RFP Manager ↗</a></div>
@@ -481,6 +606,7 @@
       };
       if (fixtureList) fill(fixtureList);
       if (!fixtureList || Date.now() - fixtureAt > 15000) { fixtureAt = Date.now(); CG.send('rfp', 'fixtures', {}).catch(() => { }); }
+      $$('[data-strm]', el).forEach(b => b.onclick = () => CG.send('rfp', 'streamMatch', { on: b.dataset.strm === 'on' }).then(() => CG.toast(b.dataset.strm === 'on' ? 'The match has started in the stream' : 'The match has ended in the stream')).catch(err => CG.toast(err.message, 'err')));
       sel.onchange = () => CG.send('rfp', 'onAir', { fixtureId: sel.value }).then(() => CG.toast('Match on air changed', 'ok')).catch(e => CG.toast(e.message, 'err'));
       const tg = $('#trig-on', el); if (tg) tg.onchange = e => CG.gfx('triggers', { enabled: e.target.checked });
       return el;
@@ -1082,24 +1208,17 @@
   const btnTitle = v => (v.actions || []).map(a => ({ invoke: `invoke ${a.method}`, show: 'take', hide: 'take off', update: 'update', set: `set ${a.field}`, amcp: 'AMCP command', wait: `wait ${a.ms} ms`, macro: 'macro', device: `${a.target} ${a.method}` })[a.do] + (a.target && def(a.target) ? ' → ' + def(a.target).name : '')).join('  +  ');
   // the values in the Data panel go along with a press, for the graphic they belong to
   const freshFor = id => (sel && data && sel.id === id ? { params: sel.params, overrides: sel.overrides } : undefined);
+  // INVOKE 1–4 (1.21.9): the selected graphic's own buttons (set on the template in RFP Manager), live while it is on air
   function renderInvokes() {
     const box = $('#invokes'); if (!box) return;
     const e = sel && st() ? st().gfx.onAir.find(x => x.graphicId === sel.id && !x.preview) : null;
-    if (!e) { box.style.display = 'none'; box.innerHTML = ''; return; }
-    const list = (def(sel.id) || {}).invokes || [];
-    const sig = e.key + '|' + JSON.stringify(list);
-    if (box.dataset.sig === sig && box.style.display !== 'none') return;         // keep what is being typed
-    box.dataset.sig = sig; box.style.display = 'flex';
-    box.innerHTML = `<span class="small muted" style="letter-spacing:.06em">INVOKE</span>${list.map((v, i) => `<button class="btn sm" data-inv="${i}" title="${esc(btnTitle(v))}">${esc(v.label)}</button>`).join('')}
-      <button class="btn sm" data-next title="Template next()">NEXT</button>
-      <button class="btn sm ghost" id="inv-more" title="Type any other method of the template">…</button>
-      <span id="inv-other" style="display:none;gap:6px;flex:1 1 100%"><input type="text" id="inv-free" placeholder="other method, e.g. page(2)" style="flex:1;min-width:90px;padding:4px 6px;font-size:12px"><button class="btn sm" id="inv-go" title="Invoke the method typed here">Send</button></span>`;
-    $('#inv-more', box).onclick = () => { const o = $('#inv-other', box); o.style.display = o.style.display === 'none' ? 'flex' : 'none'; if (o.style.display !== 'none') $('#inv-free', box).focus(); };
-    $$('[data-inv]', box).forEach(b => b.onclick = () => CG.gfx('button', { graphic: sel.id, index: Number(b.dataset.inv), key: e.key, fresh: freshFor(sel.id) }));
-    $('[data-next]', box).onclick = () => CG.gfx('invoke', { key: e.key, method: 'next', fresh: freshFor(sel.id) });
-    const go = () => { const m = $('#inv-free', box).value.trim(); if (m) CG.gfx('invoke', { key: e.key, method: m, fresh: freshFor(sel.id) }); };
-    $('#inv-go', box).onclick = go;
-    $('#inv-free', box).onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Enter') { ev.preventDefault(); go(); } };
+    const list = sel ? (def(sel.id) || {}).invokes || [] : [];
+    const n = Math.max(4, list.length);
+    const sig = (e ? e.key : '') + '|' + (sel ? sel.id : '') + '|' + JSON.stringify(list);
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = list[i]; return `<button class="gc-b inv" data-inv="${i}" ${e && v ? '' : 'disabled'} title="${esc(v ? v.label + ' – ' + btnTitle(v) + (e ? '' : ' (take the graphic first)') : 'No invoke ' + (i + 1) + ' on this graphic')}">${esc(v ? v.label : 'INVOKE ' + (i + 1))}</button>`; }).join('');
+    $$('[data-inv]', box).forEach(b => b.onclick = () => { const x = st().gfx.onAir.find(y => y.graphicId === sel.id && !y.preview); if (x) CG.gfx('button', { graphic: sel.id, index: Number(b.dataset.inv), key: x.key, fresh: freshFor(sel.id) }); });
   }
 
   document.addEventListener('click', e => { $$('details.pill-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('a')) d.removeAttribute('open'); }); });
@@ -1116,6 +1235,10 @@
     else if (e.key === 'F4') { e.preventDefault(); $('#btn-update').click(); }
   });
 
+  // one 16:9 screen (1.21.10): the 1920 × 1080 page is scaled to fit the window, black bars where the window is another shape
+  // it fills the window: at least 1920 × 1080 of layout, the longer side gets more room (no black bars, never a scroll bar)
+  const fitScreen = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080), a = document.querySelector('.app.gc'); a.style.setProperty('--gcs', k); a.style.width = (innerWidth / k) + 'px'; a.style.height = (innerHeight / k) + 'px'; };
+  addEventListener('resize', fitScreen); fitScreen();
   renderCenter();
   CG.connect('control');
 })();
