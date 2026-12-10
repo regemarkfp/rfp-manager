@@ -82,6 +82,17 @@
   .pop { position: fixed; z-index: 50; right: 12px; top: 54px; width: 330px; background: #181818; border: 1px solid #333; padding: 12px; box-shadow: 0 10px 40px rgba(0,0,0,.6); }
   .pop label { display: grid; gap: 3px; margin-bottom: 8px; font-size: 12px; color: var(--dim); } .pop input, .pop select { width: 100%; }
   @media (max-width: 900px) { #mon { grid-template-columns: 1fr; } #side { flex-direction: row; } .meters { min-height: 150px; flex: 1; } #scopes { grid-template-columns: 1fr; height: auto; } #scopes .scope { height: 220px; flex: none; } #vec { height: 260px; } }
+  /* inside the stream monitor (1.21.8, ?embed=1): the monitor shows the picture, so only the meters and the scopes –
+     the waveform across the top, the vectorscope and phase under it, the meters and loudness on the left */
+  html:has(body.embed), body.embed { height: auto; overflow: hidden; }
+  body.embed header { display: none; } body.embed #status { padding: 4px 8px; }
+  body.embed #picbox { position: fixed; left: -9999px; top: 0; width: 320px; height: 180px; }   /* still decoding, out of sight */
+  body.embed main { display: grid; grid-template-rows: none; grid-template-columns: 170px minmax(0, 1fr); padding: 6px; }
+  body.embed #mon { display: block; min-width: 0; } body.embed #side { flex-direction: column; height: 100%; min-width: 0; overflow: hidden; } body.embed .nums > div, body.embed .nums select { min-width: 0; max-width: 100%; } body.embed .meters { min-height: 160px; }
+  body.embed #scopes, body.embed.no-scopes #scopes { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: 190px 220px; height: auto; }
+  body.embed #scopes > .cs-panel:first-child { grid-column: 1 / -1; }
+  body.embed #scopes .scope { height: auto; flex: 1; } body.embed #vec { height: 100%; }
+  @media (max-width: 560px) { body.embed main { grid-template-columns: 1fr; } body.embed #side { flex-direction: row; } body.embed #scopes { grid-template-columns: 1fr; grid-template-rows: 190px 220px 200px; } }
 </style>
 </head>
 <body>
