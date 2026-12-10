@@ -10,8 +10,9 @@
      1.21.2 (Ruan): the white strip can be typed in (1.21.5: the Bug strip / Ticker line in Graphics control, else lw_text; empty = last wicket, else the partnership), nothing in the
      dark strip along the bottom, this over's balls under the bowler's name, a marker beside the batter on strike, a batter
      who is out greyed until the next one is in, the bowler greyed once his over is done, and a POWERPLAY tag.
+     1.21.6: a red FREE HIT tag beside it while the next ball is a free hit.
      Test in a browser: scorebar.html?demo=large | mini -->
-<meta name="rfp-fields" content="strip_text:White strip (the Bug strip / Ticker line; empty = last wicket), lw_text:White strip text (empty = last wicket), size, bat_short, bowl_short, bat_color1:color, bowl_color1:color, color1:color, accent:color, bat_logo:image, bowl_logo:image, score_dash, overs, bat1_name, bat1_runs, bat1_balls, bat1_onstrike, bat1_status, bat2_name, bat2_runs, bat2_balls, bat2_onstrike, bat2_status, bowler_name, bowler_figures, bowler_done, powerplay, bowler_overs, this_over, lw_name, lw_runs, lw_balls, partnership">
+<meta name="rfp-fields" content="strip_text:White strip (the Bug strip / Ticker line; empty = last wicket), lw_text:White strip text (empty = last wicket), size, bat_short, bowl_short, bat_color1:color, bowl_color1:color, color1:color, accent:color, bat_logo:image, bowl_logo:image, score_dash, overs, bat1_name, bat1_runs, bat1_balls, bat1_onstrike, bat1_status, bat2_name, bat2_runs, bat2_balls, bat2_onstrike, bat2_status, bowler_name, bowler_figures, bowler_done, powerplay, free_hit, bowler_overs, this_over, lw_name, lw_runs, lw_balls, partnership">
 <link rel="stylesheet" href="lib/rfx.css">
 <style>
   @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
@@ -48,9 +49,15 @@
   #lg .nv .wm { opacity: .12; filter: blur(3px); }
   .hi { color: var(--hi); }
   /* powerplay: a tag on top of the score box while one is on */
-  .pp { position: absolute; height: 26px; line-height: 26px; padding: 0 16px; background: var(--hi); color: #111; font-weight: 800; font-size: 17px; letter-spacing: .12em; white-space: nowrap;
+  .tags { position: absolute; display: flex; gap: 6px; pointer-events: none; }
+  .pp { position: relative; height: 26px; line-height: 26px; padding: 0 16px; background: var(--hi); color: #111; font-weight: 800; font-size: 17px; letter-spacing: .12em; white-space: nowrap;
         clip-path: polygon(9.5px 0, 100% 0, calc(100% - 9.5px) 100%, 0 100%); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .35s var(--ease); }
   body.cg-in .sz.on .pp.on { opacity: 1; transform: none; transition-delay: .5s; }
+  .pp:not(.on) { display: none; }
+  /* free hit (1.21.6): red, and it pulses while it is on */
+  .pp.fh { background: #d62828; color: #fff; }
+  body.cg-in .sz.on .pp.fh.on { animation: fhp 1.2s ease-in-out .6s infinite; }
+  @keyframes fhp { 50% { filter: brightness(1.35); } }
   /* the batter on strike: a slanted marker between the name and the runs */
   .sk { position: absolute; left: 622px; width: 11px; height: 18px; background: var(--ac); clip-path: polygon(0 0, 11px 9px, 0 18px); opacity: 0; transition: opacity .25s; }
   /* a batter who is out: greyed until the next one comes in */
@@ -87,7 +94,7 @@
       <div class="lw"><span class="t c" data-k="lw" style="left:208px;top:15px;font-size:21px"></span></div>
     </div>
     <div class="abs strip wc" style="--d:.3"></div>
-    <div class="pp" data-pp style="left:812px;top:944px"></div>
+    <div class="tags" style="left:812px;top:944px"><div class="pp" data-pp></div><div class="pp fh" data-fh>FREE HIT</div></div>
   </div>
   <div class="sz" id="mn">
     <div class="abs box wc">
@@ -96,7 +103,7 @@
         <span class="t c lt hi" style="left:198px;top:9px;font-size:19.5px">OVERS</span><span class="t c bd hi" data-k="overs" style="left:198px;top:37.5px;font-size:39px"></span></div>
       <div class="mb"><img class="logo" data-k="bowl_logo" style="left:20px;top:4px;width:64px;height:49px" alt=""></div>
     </div>
-    <div class="pp" data-pp style="left:855px;top:962px"></div>
+    <div class="tags" style="left:855px;top:962px"><div class="pp" data-pp></div><div class="pp fh" data-fh>FREE HIT</div></div>
   </div>
   <script>
     (function () {
@@ -156,6 +163,9 @@
         // powerplay (the scorer's phase: P → POWERPLAY, P1 → POWERPLAY 1 …) on a tag above the score while it is on
         var pp = up(d.powerplay).trim();
         Array.prototype.forEach.call(document.querySelectorAll('[data-pp]'), function (el) { if (pp) el.textContent = pp === 'P' || pp === 'PP' ? 'POWERPLAY' : /^P\d$/.test(pp) ? 'POWERPLAY ' + pp.slice(1) : pp; el.classList.toggle('on', !!pp); });
+        // free hit: the scorer's free hit after a no-ball
+        var fh = !!s(d.free_hit).trim();
+        Array.prototype.forEach.call(document.querySelectorAll('[data-fh]'), function (el) { el.classList.toggle('on', fh); });
         var yes = function (v) { return v === true || /^(true|1|yes|\*)$/i.test(s(v).trim()); };
         Array.prototype.forEach.call(document.querySelectorAll('[data-sk]'), function (el) { el.classList.toggle('on', !!d['bat' + el.getAttribute('data-sk') + '_name'] && yes(d['bat' + el.getAttribute('data-sk') + '_onstrike'])); });
         // the bowler's over is done and the next one is not chosen yet: greyed
@@ -168,7 +178,7 @@
       window.CG_DEMO = { size: demo === 'mini' ? 'mini' : 'large', bat_short: 'JSK', bowl_short: 'MICT', bat_color1: '#e5c100', bowl_color1: '#1f6a8c', score_dash: '98-3', overs: '14.2',
         bat1_name: 'DU PLESSIS', bat1_runs: 20, bat1_balls: 10, bat2_name: 'FERREIRA', bat2_runs: 20, bat2_balls: 10,
         bowler_name: 'DU PLESSIS', bowler_figures: '0-6', bowler_overs: '1.2', lw_name: 'CONWAY', lw_runs: 19, lw_balls: 24, lw_text: '',
-        bat1_onstrike: true, bat2_onstrike: false, this_over: '1 • 4 W wd 6', powerplay: 'P' };
+        bat1_onstrike: true, bat2_onstrike: false, this_over: '1 • 4 W wd 6', powerplay: 'P', free_hit: 'FREE HIT' };
     })();
   </script>
   <script src="lib/rfx.js"></script>
