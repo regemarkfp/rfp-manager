@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.5
+
+- The built-in graphics are hidden only while a theme with loaded files is in use (Templates → themes); with no theme (or an old theme folder) every built-in graphic is in Graphics control as before. Settings → Team → *Show the graphics that come with RFP Manager* still shows them all.
+- Score bar: the white box under the score shows the **Bug strip / Ticker line** from Graphics control (else the last wicket, else the partnership).
+
 ### 1.21.4
 
 - **Graphics output never shows a message on air.** When the link to the production PC drops for a moment, the output window (/live/output.html, also through the website) keeps showing what was on air instead of "Waiting for the production PC…", and carries on by itself when the link is back. Errors are no longer shown as pop-ups on the output either.
