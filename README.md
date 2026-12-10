@@ -33,6 +33,26 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.10
+
+- Graphics control is laid out for a **16:9 screen** (1920 × 1080) and scaled to fill the window – no scroll bar, no black bars (a wider or taller window just gets more room), and Main / Bug always fits. *All match graphics* and *Match in the stream* moved to the **Production** tab; *Auto FOUR / SIX / WICKET wipes* is on the **Wipes** tab.
+
+### 1.21.9
+
+- **Graphics control in a new layout** (Ruan's design): the stream title and the innings in the header, tabs along the top with **PREVIOUS MATCH / NEXT MATCH** (press twice to change the match on air), the preview, TAKE / UPDATE / OUT, INVOKE 1–4 and the data on the right.
+- Cricket **Main / Bug**: the score at the top, then segments – Batting, Scorebar, Bowling and Match quick graphics, the batting card of the innings (STATS / LT per batter, fall of wickets, totals), the bowling card (STATS / LT per bowler) and a timeline of wickets, fours and sixes. A segment is outlined **red while one of its graphics is on air** (green in preview) and says which. Scorebar: ANIMATE TO / ANIMATE OUT, variant large / mini and the label under the score (pick one or type).
+- New graphic **Comparison at this stage** (e.g. "AFTER 4 OVERS · SA WERE 32-3").
+
+### 1.21.8
+
+- Match page stats for cricket: a **Worm & Manhattan** tab – the worm (runs after each over, a dot for every wicket) and the Manhattan (runs in each over, both innings side by side, wickets in red), then per innings the run rate, fours, sixes, dots, extras and best over, and the partnerships as bars.
+- Phone scorecards: the batting and bowling bars are shorter – no empty band under a single row of stats, and no room kept for a photo when the player has none.
+- Stream monitor: **Scopes & loudness** under the picture (waveform, vectorscope, phase, meters and LUFS) – press *Start scopes & loudness* once. *Scopes in a window* still opens them on their own.
+
+### 1.21.7
+
+- **Stream monitor** (Streaming → Live streams → **Monitor**): the stream's picture (sound off until you unmute it; it does not count in the analytics), the on-air clock, and the signal – bitrate now and over the last 3 minutes, input (SRT / RTMP), how many are watching, how often the signal dropped and when, restreams – with NO SIGNAL / SIGNAL WEAK / NO DATA warnings. Beside it the matches on the stream with **▶ Match starts / ■ Match ends**, and a line that says whether it is safe to end: a match still on, matches still to come, or all finished. **End stream**, Master control, Scopes & loudness and the watch page are one press away.
+
 ### 1.21.6
 
 - Score bar: a red **FREE HIT** tag (pulsing) on top of the score box, beside the POWERPLAY tag, while the next ball is a free hit – on the large and the mini bar.
