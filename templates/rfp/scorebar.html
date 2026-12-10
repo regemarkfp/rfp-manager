@@ -7,7 +7,11 @@
      large – CRICKET_SCOREBAR_LARGE: batting team (logo, both batters) · navy score box (team v opponent, score, overs,
                   last wicket on a white strip) · bowling team (bowler, figures, logo), dark strip along the bottom (ticker text)
      mini  – CRICKET_SCOREBAR_MINI: batting logo · score and overs · bowling logo
+     1.21.2 (Ruan): the white strip can be typed in (lw_text; empty = last wicket, else the partnership), nothing in the
+     dark strip along the bottom, this over's balls under the bowler's name, a marker beside the batter on strike, a batter
+     who is out greyed until the next one is in, the bowler greyed once his over is done, and a POWERPLAY tag.
      Test in a browser: scorebar.html?demo=large | mini -->
+<meta name="rfp-fields" content="lw_text:White strip text (empty = last wicket), size, bat_short, bowl_short, bat_color1:color, bowl_color1:color, color1:color, accent:color, bat_logo:image, bowl_logo:image, score_dash, overs, bat1_name, bat1_runs, bat1_balls, bat1_onstrike, bat1_status, bat2_name, bat2_runs, bat2_balls, bat2_onstrike, bat2_status, bowler_name, bowler_figures, bowler_done, powerplay, bowler_overs, this_over, lw_name, lw_runs, lw_balls, partnership">
 <link rel="stylesheet" href="lib/rfx.css">
 <style>
   @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
@@ -43,6 +47,19 @@
   #lg .sb .wm { right: 40px; top: -20px; width: 420px; height: 140px; object-position: right center; }
   #lg .nv .wm { opacity: .12; filter: blur(3px); }
   .hi { color: var(--hi); }
+  /* powerplay: a tag on top of the score box while one is on */
+  .pp { position: absolute; height: 26px; line-height: 26px; padding: 0 16px; background: var(--hi); color: #111; font-weight: 800; font-size: 17px; letter-spacing: .12em; white-space: nowrap;
+        clip-path: polygon(9.5px 0, 100% 0, calc(100% - 9.5px) 100%, 0 100%); opacity: 0; transform: translateY(8px); transition: opacity .3s, transform .35s var(--ease); }
+  body.cg-in .sz.on .pp.on { opacity: 1; transform: none; transition-delay: .5s; }
+  /* the batter on strike: a slanted marker between the name and the runs */
+  .sk { position: absolute; left: 622px; width: 11px; height: 18px; background: var(--ac); clip-path: polygon(0 0, 11px 9px, 0 18px); opacity: 0; transition: opacity .25s; }
+  /* a batter who is out: greyed until the next one comes in */
+  [data-k].out { opacity: .38; transition: opacity .3s; }
+  .sk.on { opacity: 1; }
+  /* this over, ball by ball, under the bowler's name */
+  .ov { display: flex; gap: 5px; justify-content: flex-end; }
+  .ov i { font-style: normal; font-weight: 700; font-size: 17px; min-width: 25px; height: 23px; line-height: 23px; padding: 0 4px; text-align: center; border-radius: 3px; background: rgba(0,0,0,.28); color: var(--bc); }
+  .ov i.b4 { background: var(--hi); color: #111; } .ov i.w { background: #d62828; color: #fff; } .ov i.x { background: rgba(255,255,255,.22); }
 
   /* ===== mini (778.5 → 1171.5, 988.5 → 1045) ===== */
   #mn .box { left: 778px; top: 988px; width: 394px; height: 57px; }
@@ -53,11 +70,13 @@
 <body>
   <div class="sz on" id="lg">
     <div class="abs sa wl" style="--d:.15"><img class="wm" data-k="bat_logo" alt=""><img class="logo" data-k="bat_logo" style="left:116px;top:20px;width:109px;height:68px" alt="">
+      <i class="sk" data-sk="1" style="top:18.5px"></i><i class="sk" data-sk="2" style="top:57px"></i>
       <span class="t r it" data-k="n1" style="right:197px;top:27.5px;font-size:36px"></span><span class="t r bd" data-k="r1" style="right:112px;top:27.5px;font-size:36px"></span><span class="t lt" data-k="b1" style="left:712px;top:27.5px;font-size:26px"></span>
       <span class="t r it" data-k="n2" style="right:197px;top:66px;font-size:36px"></span><span class="t r bd" data-k="r2" style="right:112px;top:66px;font-size:36px"></span><span class="t lt" data-k="b2" style="left:712px;top:66px;font-size:26px"></span>
     </div>
     <div class="abs sb wr" style="--d:.15"><img class="wm" data-k="bowl_logo" alt=""><img class="logo" data-k="bowl_logo" style="left:614px;top:14px;width:90px;height:66px" alt="">
-      <span class="t r it" data-k="bw" style="right:361px;top:27.5px;font-size:36px"></span><span class="t" data-k="bf" style="left:415px;top:27.5px;font-size:36px"></span>
+      <span class="t r it" data-k="bw" style="right:361px;top:25px;font-size:36px"></span><span class="t" data-k="bf" style="left:415px;top:25px;font-size:36px"></span>
+      <span class="t r ov" data-k="ov" style="right:361px;top:66px"></span>
     </div>
     <div class="abs nv wc" style="--d:0">
       <div class="box"><img class="wm" data-k="bat_logo" style="left:30px;top:-30px;width:200px;height:125px" alt=""><img class="wm" data-k="bowl_logo" style="left:220px;top:-30px;width:200px;height:125px" alt="">
@@ -67,7 +86,8 @@
       </div>
       <div class="lw"><span class="t c" data-k="lw" style="left:208px;top:15px;font-size:21px"></span></div>
     </div>
-    <div class="abs strip wc" style="--d:.3" data-k="strip"></div>
+    <div class="abs strip wc" style="--d:.3"></div>
+    <div class="pp" data-pp style="left:812px;top:944px"></div>
   </div>
   <div class="sz" id="mn">
     <div class="abs box wc">
@@ -76,6 +96,7 @@
         <span class="t c lt hi" style="left:198px;top:9px;font-size:19.5px">OVERS</span><span class="t c bd hi" data-k="overs" style="left:198px;top:37.5px;font-size:39px"></span></div>
       <div class="mb"><img class="logo" data-k="bowl_logo" style="left:20px;top:4px;width:64px;height:49px" alt=""></div>
     </div>
+    <div class="pp" data-pp style="left:855px;top:962px"></div>
   </div>
   <script>
     (function () {
@@ -122,17 +143,30 @@
         for (var i = 1; i <= 2; i++) {
           var n = up(d['bat' + i + '_name']);
           set('n' + i, esc(n), 330); set('r' + i, esc(d['bat' + i + '_runs'])); set('b' + i, esc(d['bat' + i + '_balls']));
+          var out = /^out$/i.test(s(d['bat' + i + '_status']).trim());
+          ['n', 'r', 'b'].forEach(function (x) { var el = document.querySelector('[data-k="' + x + i + '"]'); if (el) el.classList.toggle('out', out); });
         }
         set('bw', esc(up(d.bowler_name)), 330);
         set('bf', d.bowler_name ? '<b class="bd">' + esc(d.bowler_figures) + '</b> <span class="lt" style="font-size:.73em">' + esc(d.bowler_overs) + '</span>' : '');
-        set('lw', d.lw_name ? '<span class="lt">LAST WICKET: </span><b class="bd">' + esc(up(d.lw_name)) + ' ' + esc(d.lw_runs) + '</b> <span class="lt">' + esc(d.lw_balls) + '</span>'
+        // what the operator typed wins; else the last wicket, else the partnership
+        set('lw', s(d.lw_text).trim() ? '<b class="bd">' + esc(up(d.lw_text)) + '</b>' : d.lw_name ? '<span class="lt">LAST WICKET: </span><b class="bd">' + esc(up(d.lw_name)) + ' ' + esc(d.lw_runs) + '</b> <span class="lt">' + esc(d.lw_balls) + '</span>'
           : d.partnership ? '<span class="lt">PARTNERSHIP: </span><b class="bd">' + esc(d.partnership) + '</b>' : '', 380);
-        set('strip', esc(d.strip_text));
+        // powerplay (the scorer's phase: P → POWERPLAY, P1 → POWERPLAY 1 …) on a tag above the score while it is on
+        var pp = up(d.powerplay).trim();
+        Array.prototype.forEach.call(document.querySelectorAll('[data-pp]'), function (el) { if (pp) el.textContent = pp === 'P' || pp === 'PP' ? 'POWERPLAY' : /^P\d$/.test(pp) ? 'POWERPLAY ' + pp.slice(1) : pp; el.classList.toggle('on', !!pp); });
+        var yes = function (v) { return v === true || /^(true|1|yes|\*)$/i.test(s(v).trim()); };
+        Array.prototype.forEach.call(document.querySelectorAll('[data-sk]'), function (el) { el.classList.toggle('on', !!d['bat' + el.getAttribute('data-sk') + '_name'] && yes(d['bat' + el.getAttribute('data-sk') + '_onstrike'])); });
+        // the bowler's over is done and the next one is not chosen yet: greyed
+        ['bw', 'bf', 'ov'].forEach(function (x) { var el = document.querySelector('[data-k="' + x + '"]'); if (el) el.classList.toggle('out', yes(d.bowler_done)); });
+        // this over: "1 • 4 W wd" (or ball1 … ball10)
+        var balls = s(d.this_over).trim() ? s(d.this_over).trim().split(/\s+/) : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (i) { return s(d['ball' + i]).trim(); }).filter(Boolean);
+        set('ov', d.bowler_name ? balls.slice(-10).map(function (b) { return '<i class="' + (/W/.test(b) ? 'w' : /^(4|6)$/.test(b) ? 'b4' : /[a-z]/.test(b) ? 'x' : '') + '">' + esc(b) + '</i>'; }).join('') : '');
       };
       var demo = (location.search.match(/demo=(\w+)/) || [])[1] || 'large';
       window.CG_DEMO = { size: demo === 'mini' ? 'mini' : 'large', bat_short: 'JSK', bowl_short: 'MICT', bat_color1: '#e5c100', bowl_color1: '#1f6a8c', score_dash: '98-3', overs: '14.2',
         bat1_name: 'DU PLESSIS', bat1_runs: 20, bat1_balls: 10, bat2_name: 'FERREIRA', bat2_runs: 20, bat2_balls: 10,
-        bowler_name: 'DU PLESSIS', bowler_figures: '0-6', bowler_overs: '1.2', lw_name: 'CONWAY', lw_runs: 19, lw_balls: 24 };
+        bowler_name: 'DU PLESSIS', bowler_figures: '0-6', bowler_overs: '1.2', lw_name: 'CONWAY', lw_runs: 19, lw_balls: 24, lw_text: '',
+        bat1_onstrike: true, bat2_onstrike: false, this_over: '1 • 4 W wd 6', powerplay: 'P' };
     })();
   </script>
   <script src="lib/rfx.js"></script>
