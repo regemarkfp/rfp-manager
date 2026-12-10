@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.2
+
+- **Score bar** (Ruan's CRICKET_SCOREBAR): the white strip under the score can be typed in Graphics control (*lw_text*; empty = the last wicket, else the partnership); nothing in the dark strip along the bottom; this over's balls under the bowler's name (fours and sixes in the accent colour, wickets red, extras light); a marker beside the batter on strike; a **POWERPLAY** tag on top of the score box while a powerplay is on (P → POWERPLAY, P1 → POWERPLAY 1 …); a batter who is out stays greyed in his place until the next one walks in; the bowler is greyed once his over is done until the next bowler is chosen. New data on the score bug: `lw_text`, `bowler_done`.
+- **Themes replace graphics by name**: a template in a theme with the name of one of RFP Manager's own (scorebar, slant, lowerthird …) is played by that graphic – its live data, buttons and invokes – instead of becoming a graphic of its own, and that graphic shows in Graphics control while the theme is in use. So a changed template only needs **Load folder again** on the website: the production PC copies it within a minute, no app update or restart (take the graphic again to load the new file).
+
 ### 1.21.1
 
 - **The NAS stays mounted.** On 9 Dec the RAID 1 mirror was not mounted after a restart: /srv/nas was a bare folder on the system disk, File Sharing could not make folders and the \\NAS share looked empty. Now the website checks every minute that the NAS folder is the mirror (when /etc/fstab has a line for it, or a mirror runs):
