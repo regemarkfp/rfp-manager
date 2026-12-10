@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.4
+
+- **Graphics output never shows a message on air.** When the link to the production PC drops for a moment, the output window (/live/output.html, also through the website) keeps showing what was on air instead of "Waiting for the production PC…", and carries on by itself when the link is back. Errors are no longer shown as pop-ups on the output either.
+
+### 1.21.3
+
+- Themes on a PC that uses RFP Manager's own template folder (no template path set): only the templates the theme holds come from the theme's folder; every other graphic keeps its own. Before, choosing a theme there sent every graphic to the theme's folder, also for templates it does not have.
+
 ### 1.21.2
 
 - **Score bar** (Ruan's CRICKET_SCOREBAR): the white strip under the score can be typed in Graphics control (*lw_text*; empty = the last wicket, else the partnership); nothing in the dark strip along the bottom; this over's balls under the bowler's name (fours and sixes in the accent colour, wickets red, extras light); a marker beside the batter on strike; a **POWERPLAY** tag on top of the score box while a powerplay is on (P → POWERPLAY, P1 → POWERPLAY 1 …); a batter who is out stays greyed in his place until the next one walks in; the bowler is greyed once his over is done until the next bowler is chosen. New data on the score bug: `lw_text`, `bowler_done`.
