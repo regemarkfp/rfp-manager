@@ -43,6 +43,15 @@
   .ms .lvt span { font: 800 26px Saira, Barlow, sans-serif; margin: 0 6px; } .ms .lvh .clock { font: 700 18px Saira, Barlow, sans-serif; color: var(--ms-dim); font-variant-numeric: tabular-nums; }
   @media (min-width: 1001px) { .ms .sq2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: start; } }
   .ms .sq2c { min-width: 0; }
+  .ms .charts h4 { margin: 18px 0 6px; } .ms .chart { background: var(--ms-panel); border: 1px solid var(--ms-line); border-radius: 8px; padding: 6px; }
+  .ms .chart .gl { stroke: rgba(255,255,255,.08); } .ms .chart .ax { fill: var(--ms-dim); font-size: 17px; font-family: inherit; }
+  .ms .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--ms-dim); } .ms .legend i, .ms .innum .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 6px; vertical-align: -2px; }
+  .ms .innum { margin-top: 18px; } .ms .innum .hd { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; }
+  .ms .innum .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; margin: 8px 0; }
+  .ms .innum .tiles div { background: var(--ms-panel); border: 1px solid var(--ms-line); border-radius: 6px; padding: 6px 10px; } .ms .innum .tiles span { display: block; font-size: 11px; letter-spacing: .1em; color: var(--ms-dim); } .ms .innum .tiles b { font-size: 20px; }
+  .ms .pt { display: grid; grid-template-columns: 44px minmax(0, 1fr) 32% 80px; gap: 10px; align-items: center; padding: 4px 0; font-size: 14px; border-bottom: 1px solid var(--ms-line); }
+  .ms .pt .w { color: var(--ms-dim); } .ms .pt .who { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ms .pt .pbar { display: block; position: relative; padding: 0; height: 8px; background: rgba(255,255,255,.06); border-radius: 4px; overflow: hidden; } .ms .pt .pbar i { position: absolute; left: 0; top: 0; bottom: 0; margin: 0; }
+  .ms .pt.cur b { color: var(--ms-accent); }
   .ms .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
   .ms h4 { margin: 14px 0 6px; font-size: 14px; }
   .ms .empty { color: var(--ms-dim); padding: 14px 4px; }
@@ -89,6 +98,14 @@
     .ms .psb-st span { font-size: calc(var(--u) * 1.55); } .ms .psb-st b { font-size: calc(var(--u) * 2.2); letter-spacing: -.01em; }   /* every value inside the slanted bar (1.20.9) */
     .ms .psb-r { display: none; }
     .ms .psb-nm .pno { font-weight: 800; font-style: normal; color: #fff; margin-right: .35em; }
+    /* five stats or fewer fill one row: a shorter bar with no empty band under them (1.21.8) */
+    .ms .psb.one .psb-in { height: calc(var(--u) * 13.6); }
+    .ms .psb.one .psb-band, .ms .psb.one .psb-l { height: calc(var(--u) * 10.3); }
+    .ms .psb.one .psb-ph { height: calc(var(--u) * 13.6); }
+    .ms .psb.one .psb-ph.logo { height: calc(var(--u) * 8); bottom: calc(var(--u) * 1.2); }
+    /* no player photo: nothing sticks out above the band, so no room is kept for it (1.21.8) */
+    .ms .psb.flat .psb-in { height: calc(var(--u) * 14.2); } .ms .psb.flat.one .psb-in { height: calc(var(--u) * 10.3); }
+    .ms .psb.flat .psb-nm { top: calc(var(--u) * .8); } .ms .psb.flat .psb-st { top: calc(var(--u) * 3.9); }
   }
   .ms .psb-nm .pno { display: none; }
   @container (max-width: 640px) { .ms .psb-nm .pno { display: inline; } }
@@ -129,7 +146,7 @@
     const col = safe(t.color, '#3a3a3a');
     let first = String(p.first || '').trim(), last = String(p.last || '').trim();
     if (!last) { const w = String(p.name || '').trim().split(/\s+/); last = w.pop() || ''; first = first || w.join(' '); }
-    return el(link ? 'a' : 'div', { class: 'psb', href: link || null, title: [first, last].filter(Boolean).join(' ') },
+    return el(link ? 'a' : 'div', { class: 'psb' + (stats.length <= 5 ? ' one' : '') + (p.image ? '' : ' flat'), href: link || null, title: [first, last].filter(Boolean).join(' ') },
       el('div', { class: 'psb-in', style: `--c:${col};--ct:${lumOf(col) > 0.4 ? '#111' : '#fff'}` },
         el('div', { class: 'psb-band' }),
         el('div', { class: 'psb-l' }, t.logo ? el('img', { src: img(t.logo), alt: '' }) : null),
@@ -255,6 +272,51 @@
       return el('div', { class: 'lv' }, el('div', { class: 'lvh' }, tm('A'), data.clock ? el('span', { class: 'clock', 'data-clock': '' }, fmt(data.clock.ms)) : el('span', {}, data.period || ''), tm('B')), el('h4', {}, 'Match stats'), teamStats(),
         recent.length ? [el('h4', {}, 'Latest'), el('div', { class: 'tl' }, recent.map((e) => { const side = e.team === 'B' ? 'B' : e.team === 'A' ? 'A' : ''; const dot = side ? el('span', { class: 'dot', style: { background: colour(side) } }) : null; return el('div', { class: 'ev ' + side + (side ? '' : ' status') }, el('span', { class: 't' }, e.ct || ''), el('span', { class: 'x' }, side === 'B' ? [e.text, dot] : [dot, e.text])); }))] : null);
     }
+    // ---- cricket charts (1.21.8): the worm, the Manhattan, partnerships and the innings in numbers
+    const SVG = (w, hgt, inner) => { const d = document.createElement('div'); d.className = 'chart'; d.innerHTML = `<svg viewBox="0 0 ${w} ${hgt}" width="100%" preserveAspectRatio="xMidYMid meet" role="img">${inner}</svg>`; return d; };
+    const esc2 = (x) => String(x == null ? '' : x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function charts() {
+      const inns = (data.innings || []).filter((i) => (i.perOver || []).length);
+      if (!inns.length) return el('div', { class: 'empty' }, 'The charts start with the first over.');
+      const col = (i) => colour(i.team), name = (i) => i.title.replace(/ – innings \d+$/, '');
+      const maxOv = Math.max(...inns.map((i) => i.perOver.length), 1);
+      const W = 900, H = 340, L = 46, B = 34, T = 14, R = 14, pw = W - L - R, ph = H - T - B;
+      const grid = (max, step) => { let g = ''; for (let v = 0; v <= max; v += step) { const y = T + ph - (v / max) * ph; g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" class="gl"/><text x="${L - 8}" y="${y + 5}" class="ax" text-anchor="end">${v}</text>`; } return g; };
+      const xAxis = (n, xOf) => { let g = ''; const every = n > 30 ? 10 : n > 12 ? 5 : n > 6 ? 2 : 1; for (let o = every; o <= n; o += every) g += `<text x="${xOf(o)}" y="${H - 10}" class="ax" text-anchor="middle">${o}</text>`; return g + `<text x="${W - R}" y="${H - 10}" class="ax" text-anchor="end"></text>`; };
+      const legend = el('div', { class: 'legend' }, inns.map((i) => el('span', {}, el('i', { style: { background: col(i) } }), name(i) + ' ' + i.score + ' (' + i.overs + ')')));
+      // worm: runs so far after each over, a dot for every wicket
+      const maxR = Math.max(...inns.map((i) => i.perOver[i.perOver.length - 1].total), 10);
+      const stepR = maxR > 200 ? 50 : maxR > 80 ? 25 : 10, topR = Math.ceil(maxR / stepR) * stepR;
+      const xw = (o) => L + (o / maxOv) * pw, yw = (v) => T + ph - (v / topR) * ph;
+      let worm = grid(topR, stepR) + xAxis(maxOv, xw);
+      for (const i of inns) {
+        const pts = [[0, 0]].concat(i.perOver.map((o) => [o.over, o.total]));
+        worm += `<polyline points="${pts.map(([o, v]) => xw(o).toFixed(1) + ',' + yw(v).toFixed(1)).join(' ')}" fill="none" stroke="${esc2(col(i))}" stroke-width="3.5" stroke-linejoin="round"/>`;
+        for (const o of i.perOver) for (let k = 0; k < o.wickets; k++) worm += `<circle cx="${xw(o.over)}" cy="${yw(o.total) - k * 12}" r="6" fill="${esc2(col(i))}" stroke="#fff" stroke-width="2"><title>${o.wickets} wicket${o.wickets === 1 ? '' : 's'} in over ${o.over}</title></circle>`;
+      }
+      // Manhattan: runs in each over side by side, wickets as dots on top
+      const maxO = Math.max(...inns.flatMap((i) => i.perOver.map((o) => o.runs)), 6), stepO = maxO > 20 ? 5 : 2, topO = Math.ceil(maxO / stepO) * stepO;
+      const slot = pw / maxOv, bw = Math.max(2, (slot * .8) / inns.length), ym = (v) => T + ph - (v / topO) * ph;
+      let man = grid(topO, stepO) + xAxis(maxOv, (o) => L + (o - .5) * slot);
+      inns.forEach((i, n) => {
+        for (const o of i.perOver) {
+          const x = L + (o.over - 1) * slot + slot * .1 + n * bw, y = ym(o.runs);
+          man += `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(bw - 1).toFixed(1)}" height="${(T + ph - y).toFixed(1)}" fill="${esc2(col(i))}"><title>Over ${o.over}: ${o.runs} run${o.runs === 1 ? '' : 's'}${o.wickets ? ', ' + o.wickets + ' wkt' : ''}${o.bowler ? ' (' + esc2(o.bowler) + ')' : ''}</title></rect>`;
+          for (let k = 0; k < o.wickets; k++) man += `<circle cx="${(x + bw / 2 - .5).toFixed(1)}" cy="${(y - 8 - k * 12).toFixed(1)}" r="5" fill="#ff4d4d" stroke="#fff" stroke-width="1.5"/>`;
+        }
+      });
+      // the innings in numbers, and its partnerships
+      const nums = inns.map((i) => el('div', { class: 'innum' }, el('div', { class: 'hd' }, el('span', {}, el('i', { class: 'sw', style: { background: col(i) } }), name(i)), el('span', {}, i.score + ' (' + i.overs + ' ov)')),
+        el('div', { class: 'tiles' }, [['RUN RATE', i.runRate], ['FOURS', i.fours], ['SIXES', i.sixes], ['DOTS', i.dots], ['EXTRAS', i.extras ? i.extras.total : 0],
+          ['BEST OVER', (() => { const b = i.perOver.slice().sort((x, y) => y.runs - x.runs)[0]; return b ? `${b.runs} (ov ${b.over})` : '–'; })()]].map(([k, v]) => el('div', {}, el('span', {}, k), el('b', {}, String(v == null ? '–' : v))))),
+        (i.partnerships || []).length ? el('div', { class: 'parts' }, el('h4', {}, 'Partnerships'), i.partnerships.map((p) => {
+          const max = Math.max(...i.partnerships.map((x) => x.runs), 1);
+          return el('div', { class: 'pt' + (p.current ? ' cur' : '') }, el('span', { class: 'w' }, ordinal(p.wicket)), el('span', { class: 'who' }, `${p.a} ${p.aRuns} · ${p.b} ${p.bRuns}`),
+            el('div', { class: 'pbar' }, el('i', { style: { width: ((p.runs / max) * 100).toFixed(1) + '%', background: col(i) } })), el('b', { style: { textAlign: 'right' } }, `${p.runs}${p.current ? '*' : ''} (${p.balls})`));
+        })) : null));
+      return el('div', { class: 'charts' }, legend, el('h4', {}, 'Worm – runs after each over'), SVG(W, H, worm), el('h4', {}, 'Manhattan – runs in each over'), SVG(W, H, man), nums);
+    }
+    const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
     function info() {
       const rows = [['Competition', data.competition], ['Venue', data.venue], ['Date', [data.date, data.time].filter(Boolean).join(' ')], ['Commentators', (data.commentators || []).join(', ')], ...(data.officials || []).map((o) => { const i = o.indexOf(':'); return i > 0 ? [o.slice(0, i), o.slice(i + 1).trim()] : ['Official', o]; })].filter((r) => r[1]);
       return rows.length ? el('table', {}, el('tbody', {}, rows.map(([k, v]) => el('tr', {}, el('td', { class: 'small', style: { width: '36%' } }, k), el('td', {}, v))))) : el('div', { class: 'empty' }, 'No details.');
@@ -265,13 +327,13 @@
       const sq = (data.squads || []).length ? [['squads', 'Squads']] : [];
       const started = data.kind === 'cricket' ? (data.innings || []).length > 0 : !!(data.timeline || data.teamStats);
       const live = data.status === 'Live' && started;
-      const tabs = data.kind === 'cricket' && started ? [...(live ? [['live', 'Live']] : []), ['card', 'Scorecard'], ...sq, ['info', 'Match info']]
+      const tabs = data.kind === 'cricket' && started ? [...(live ? [['live', 'Live']] : []), ['card', 'Scorecard'], ['charts', 'Worm & Manhattan'], ...sq, ['info', 'Match info']]
         : started ? [...(live ? [['live', 'Live']] : []), ['tl', 'Match'], ...(live ? [] : [['stats', 'Team stats']]), ['players', 'Players'], ...sq, ['info', 'Match info']] : [...sq, ['info', 'Match info']];
       // the match goes live: its live numbers come up first (1.20.18)
       if (live && !wasLive) tab = 'live';
       wasLive = live;
       if (!tabs.some((t) => t[0] === tab)) tab = tabs[0][0];
-      const body = tab === 'live' ? liveNow() : tab === 'squads' ? squads() : tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
+      const body = tab === 'live' ? liveNow() : tab === 'charts' ? charts() : tab === 'squads' ? squads() : tab === 'card' ? scorecard() : tab === 'tl' ? timeline() : tab === 'stats' ? teamStats() : tab === 'players' ? players() : info();
       root.replaceChildren(opts.noBoard ? null : board(), opts.noTabs ? null : el('div', { class: 'tabs', role: 'tablist' }, tabs.map(([k, l]) => el('button', { class: k === tab ? 'on' : '', role: 'tab', onclick: () => { tab = k; paint(); } }, l))), body);
     }
     // the game clock runs on between updates
