@@ -20,7 +20,7 @@ test('scopes: the page, its policy and the links', async (t) => {
   assert.match(r.headers.get('permissions-policy'), /camera=\(self\)/);
   assert.equal((await client(app.url).get('/js/scopes.js')).status, 200);
   const sp = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'stream-pages.js'), 'utf8');
-  assert.equal((sp.match(/\/scopes\?slug=/g) || []).length, 2, 'the stream card and the Live streams page link to it');
+  assert.equal((sp.match(/\/scopes\?slug=/g) || []).length, 3, 'the stream card, the Live streams page and the stream monitor (1.21.7) link to it');
   assert.equal((await client(app.url).get('/js/scopes-worklet.js')).status, 200);
   // RFP Scopes (the Windows app, its own release): the build copies files that are there, the workflow publishes scopes-v<version>
   const root = path.join(__dirname, '..');
