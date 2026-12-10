@@ -49,16 +49,19 @@ test('theme folders: loaded on the website, copied by the PC that uses the theme
   assert.equal(fs.readFileSync(path.join(tdir, 'demo-league', 'scorebar.html'), 'utf8'), TPL);
   assert.ok(fs.existsSync(path.join(tdir, 'demo-league', 'lib', 'run.js')));
   const gfxOf = async () => (await pc.store.list(team, 'graphic')).filter((g) => !g.deleted && g.data.theme === thId);
-  await until(async () => (await gfxOf()).length === 2, 3000, 'a graphic per template');
-  const sb = (await gfxOf()).find((g) => g.data.template === 'demo-league/scorebar');
+  await until(async () => (await gfxOf()).length === 1, 3000, 'a graphic per template');
+  const sb = (await gfxOf()).find((g) => g.data.template === 'demo-league/lower_third');
   assert.equal(sb.data.fields.find((f) => f.key === 'teamA_name').value, '{teamA_name}', 'linked to the live value of the same name');
   await pc.themeSync.run();
-  assert.equal((await gfxOf()).length, 2, 'made once');
+  assert.equal((await gfxOf()).length, 1, 'made once; scorebar is named like a built-in template: no graphic of its own (1.21.2)');
 
-  // ---- the built-in graphics are hidden; the theme's are listed
+  // ---- the built-in graphics are hidden, except the ones whose template the theme holds (they play the theme's file);
+  // the theme's own are listed
   const cat = pc.gfx.publicCatalog();
-  assert.ok(cat.filter((g) => !g.user).every((g) => g.hidden), 'built-in graphics hidden');
-  assert.ok(cat.some((g) => g.user && !g.hidden && g.template === 'demo-league/scorebar'));
+  const bug = cat.find((g) => g.id === 'scorebug');
+  assert.ok(!bug.hidden && bug.template === 'demo-league/scorebar', 'the score bug plays the theme\'s scorebar.html');
+  assert.ok(cat.filter((g) => !g.user && g.template.startsWith('rfp/')).every((g) => g.hidden), 'the other built-in graphics hidden');
+  assert.ok(cat.some((g) => g.user && !g.hidden && g.template === 'demo-league/lower_third'));
 
   // ---- archive one template: out of Graphics control
   await pc.save(team, 'graphic', sb.id, { ...sb.data, archived: true });

@@ -147,6 +147,22 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   assert.deepEqual([bar.score_dash, bar.overs, bar.bat1_name, bar.bat1_runs, bar.bat_short, bar.lw_name], ['6-0', '0.1', 'PLAYER1', '6', 'CHE', '']);
   const sbar = ctl.catalog.find((g) => g.id === 'scorebug');
   assert.deepEqual([sbar.template, sbar.invokes.map((v) => v.method)], ['rfp/scorebar', ['mini', 'large', 'toggle']]);
+  // 1.21.2: the white strip is typed by the operator; a batter just out stays (greyed by the bar) until the next one is in;
+  // the bowler is greyed once his over is done, until the next one is chosen
+  assert.equal(bar.lw_text, '');
+  assert.deepEqual(sbar.inputs, ['lw_text']);
+  const barNow = async () => (await ctl.send('gfx', 'data', { id: 'scorebug', params: {} })).data;
+  await sc.send('score', 'ball', { runs: 0, wicket: { kind: 'bowled' } });
+  let b2 = await until(async () => { const x = await barNow(); return x.lw_name ? x : null; }, 3000, 'the wicket');
+  assert.deepEqual([b2.bat1_name, b2.bat1_status, b2.bat2_name, b2.bowler_done], ['PLAYER1', 'out', 'PLAYER2', '']);
+  await sc.send('score', 'striker', { id: A[2].id });
+  b2 = await until(async () => { const x = await barNow(); return x.bat1_name !== 'PLAYER1' ? x : null; }, 3000, 'the new batter');
+  assert.ok([b2.bat1_name, b2.bat2_name].includes('PLAYER3') && b2.bat1_status !== 'out');
+  for (let i = 0; i < 4; i++) await sc.send('score', 'ball', { runs: 0 });
+  b2 = await until(async () => { const x = await barNow(); return x.overs === '1' ? x : null; }, 3000, 'the over to end');
+  assert.equal(b2.bowler_done, '1');
+  await sc.send('score', 'bowler', { id: B[9].id });
+  b2 = await until(async () => { const x = await barNow(); return x.bowler_done === '' ? x : null; }, 3000, 'the next bowler');
   await ctl.send('gfx', 'strip', { text: 'LIVE FROM BLOEMFONTEIN' });
   await until(() => cg.got.some((l) => l.startsWith('CG 1-20 UPDATE 1 ') && payload(l).strip_text === 'LIVE FROM BLOEMFONTEIN'));
   await ctl.send('gfx', 'hide', { id: 'scorebug' });
