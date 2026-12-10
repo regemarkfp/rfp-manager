@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.6
+
+- Score bar: a red **FREE HIT** tag (pulsing) on top of the score box, beside the POWERPLAY tag, while the next ball is a free hit – on the large and the mini bar.
+
 ### 1.21.5
 
 - The built-in graphics are hidden only while a theme with loaded files is in use (Templates → themes); with no theme (or an old theme folder) every built-in graphic is in Graphics control as before. Settings → Team → *Show the graphics that come with RFP Manager* still shows them all.
