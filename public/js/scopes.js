@@ -470,13 +470,14 @@
     audio(); await ctx.resume().catch(() => {});
     await play($('src').value);
   }
+  if (q.get('embed') === '1') document.body.classList.add('embed');
   (async () => {
     ovButtons(); applyOv(); paintTally(); pollTally();
     await sources();
     $('src').onchange = () => { if (started) play($('src').value); showOpts(); };
     $('vdev').onchange = $('adev').onchange = () => { if (started && current === 'cap') play('cap'); };
     if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) devices();
-    const go = document.createElement('button'); go.className = 'on'; go.textContent = '▶ Start'; go.onclick = () => { go.remove(); start(); };
+    const go = document.createElement('button'); go.className = 'on'; go.textContent = q.get('embed') === '1' ? '▶ Start scopes & loudness' : '▶ Start'; go.onclick = () => { go.remove(); start(); };
     $('status').insertBefore(go, $('checks'));
     if (WV && q.get('autostart') === '1') {
       for (let i = 0; i < 40 && !ndi.list.length; i++) await new Promise((r) => setTimeout(r, 100));     // the first NDI list (≤ 4 s)

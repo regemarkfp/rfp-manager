@@ -199,6 +199,7 @@
   let beatTimer = null;
   function beats(video, what) {
     clearInterval(beatTimer);
+    if (new URLSearchParams(location.search).get('monitor') === '1') return;      // the Studio's stream monitor is not a viewer (1.21.7)
     const send = () => {
       if (!video.isConnected) { clearInterval(beatTimer); return; }
       if (video.paused || video.readyState < 2) return;

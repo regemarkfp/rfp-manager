@@ -634,6 +634,7 @@
           (s.restream || []).length ? h('div', { class: 'small' }, s.restream.map((x) => h('span', { class: 'pill', title: x.error || x.server, style: { marginRight: '4px', ...(x.state === 'live' ? { background: '#1f6f3a', color: '#fff' } : x.state === 'retrying' ? { background: '#7a2020', color: '#fff' } : {}) } }, `${x.name}${x.with && !/^Clean/.test(x.with) ? ' · ' + x.with.toLowerCase() : ''}: ${{ live: 'sending', retrying: 'trying again', starting: 'starting', waiting: 'when live', off: 'off', preparing: 'adding graphics' }[x.state] || x.state}`))) : null,
           s.live ? h('div', { class: 'dim small' }, [s.source && 'In: ' + s.source, s.kbps ? (s.kbps / 1000).toFixed(1) + ' Mb/s' : '', (s.tracks || []).join(', '), s.audioTracks ? s.audioTracks + ' audio tracks' : ''].filter(Boolean).join(' · ')) : s.closed && s.endedAt ? h('div', { class: 'dim small' }, 'Ended ' + new Date(s.endedAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })) : null,
           h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap', marginTop: 'auto' } },
+            h('a', { class: 'btn sm' + (s.live ? ' primary' : ''), href: '#/monitor/' + encodeURIComponent(s.slug), title: 'The picture, the signal, the matches – and when it is safe to end' }, 'Monitor'),
             h('a', { class: 'btn sm', href: watch, target: '_blank', rel: 'noopener' }, 'Watch ↗'),
             h('a', { class: 'btn sm', href: '/scopes?slug=' + encodeURIComponent(s.slug), target: '_blank', rel: 'noopener', title: 'Waveform, vectorscope, phase and loudness' }, 'Scopes ↗'),
             h('a', { class: 'btn sm', href: '#/edit/production/' + (s.parent || s.id) }, 'Production'),
@@ -650,6 +651,82 @@
     paint();
     timer = setInterval(paint, 5000);
     return { el: h('div', {}, pageHead('Live streams', App.canEdit('production') ? h('button', { class: 'primary', onclick: () => App.streamSetup('', () => { liveFilter = 'Upcoming'; paint(); }) }, '+ New stream') : null), App.contentNav ? App.contentNav('streams') : null, h('p', { class: 'dim', style: { marginTop: '-8px' } }, 'Every stream of your production team, matches streaming on their own included. New stream sets one up on a new or existing production (the stream settings live on the production, so changes show in both places). Master control puts slates, ad breaks and graphics on what viewers see in the app (the stream and recording stay clean). End stream cuts the camera off, shows viewers that it has ended and closes the stream key until you open it again.'), tabs, body), keepScroll: true, destroy: () => clearInterval(timer) };
+  };
+
+
+  // ---- Streaming → Live streams → Monitor (1.21.7): the picture, how the signal is doing, where the matches are, and the
+  // buttons to start / end a match or end the stream – so the producer knows when it is safe to end
+  App.pages.monitor = (slug) => {
+    const page = h('div', {}), hist = [];        // hist: [time, kb/s] for the last 3 minutes
+    let timer = null, frame = null, scopes = null, lineup = null, lineAt = 0, lastStream = null;
+    const clock = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 3600)}:${String(Math.floor((t % 3600) / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`; };
+    const spark = () => {
+      const W = 300, H = 60, now = Date.now(), pts = hist.filter(([t]) => now - t < 180e3);
+      const max = Math.max(1000, ...pts.map(([, k]) => k));
+      const xy = pts.map(([t, k]) => `${(W - ((now - t) / 180e3) * W).toFixed(1)},${(H - (k / max) * (H - 4)).toFixed(1)}`).join(' ');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('width', '100%'); svg.setAttribute('height', String(H)); svg.style.display = 'block';
+      svg.innerHTML = `<rect width="${W}" height="${H}" fill="rgba(255,255,255,.04)"/>` + (pts.length > 1 ? `<polyline points="${xy}" fill="none" stroke="var(--accent)" stroke-width="2"/>` : '');
+      return svg;
+    };
+    const tile = (label, value, cls) => h('div', { class: 'mon-tile ' + (cls || '') }, h('span', {}, label), h('b', {}, value));
+    // when is it safe to end: a match still on, matches still to come, or all done
+    const verdict = (s) => {
+      if (!lineup || !lineup.length) return s.live ? { cls: '', text: 'No matches on this stream: end it when the programme is over.' } : null;
+      const now = lineup.find((m) => m.current && !m.done), ahead = lineup.filter((m) => !m.done), done = lineup.filter((m) => m.done);
+      if (now && (now.status === 'Live' || s.live)) return { cls: 'warn', text: `Match on: ${now.name || now.teams.map((t) => t.name).join(' v ')}${now.score ? ' · ' + now.score : ''}. Do not end the stream yet.` };
+      if (ahead.length) { const n = ahead[0]; return { cls: 'warn', text: `${ahead.length} match${ahead.length === 1 ? '' : 'es'} still to come – next: ${n.name || n.teams.map((t) => t.name).join(' v ')}${n.time ? ' at ' + String(n.time).slice(0, 5) : ''}.` }; }
+      return { cls: 'ok', text: `All ${done.length} match${done.length === 1 ? ' is' : 'es are'} finished: it is safe to end the stream.` };
+    };
+    const paint = async () => {
+      if (!page.isConnected && timer) { clearInterval(timer); return; }
+      let r;
+      try { r = await api('GET', '/api/streams?team=' + App.team); } catch (e) { page.replaceChildren(pageHead('Stream monitor'), h('div', { class: 'card' }, e.message)); return; }
+      const s = r.list.find((x) => x.slug === slug);
+      if (!s) { page.replaceChildren(pageHead('Stream monitor'), h('div', { class: 'card' }, 'That stream is not in this team.')); return; }
+      const now = Date.now();
+      hist.push([now, s.live ? s.kbps || 0 : 0]); while (hist.length && now - hist[0][0] > 200e3) hist.shift();
+      if (now - lineAt > 5000) { lineAt = now; try { const w = await api('GET', '/api/watch/' + encodeURIComponent(slug)); lineup = w.lineup || []; } catch (e) { /* keep the last one */ } }
+      const d = (App.docs.get(s.parent || s.id) || { data: {} }).data, name = s.title || d.streamTitle || d.name;
+      const can = App.canEdit('production'), prodId = s.parent || s.id;
+      const weak = s.live && s.kbps > 0 && s.kbps < 800, none = s.live && !s.kbps;
+      const v = verdict(s);
+      const health = s.live ? (none ? ['bad', 'NO DATA COMING IN'] : weak ? ['warn', 'SIGNAL WEAK'] : ['ok', 'HEALTHY']) : s.closed ? ['', 'ENDED'] : ['bad', 'NO SIGNAL'];
+      // the picture: made once, it plays by itself (sound off until you unmute it in the player)
+      if (!frame) frame = h('iframe', { src: '/watch/' + encodeURIComponent(slug) + '?embed=1&monitor=1', title: 'Stream picture', allow: 'autoplay; fullscreen', style: { width: '100%', aspectRatio: '16 / 9', border: 0, borderRadius: '8px', background: '#000', display: 'block' } });
+      // the scopes and loudness under it (1.21.8): made once too
+      if (!scopes) scopes = h('iframe', { class: 'mon-scopes', src: '/scopes?embed=1&slug=' + encodeURIComponent(slug), title: 'Scopes and loudness', allow: 'autoplay' });
+      const mark = (fx, on) => async () => {
+        try { await api('POST', `/api/productions/${encodeURIComponent(prodId)}/clips?team=${App.team}`, on ? { fixture: fx.id, start: 'now', endOthers: true } : { fixture: fx.id, end: 'now' }); toast(on ? 'Match started in the stream' : 'Match ended in the stream'); lineAt = 0; paint(); } catch (e) { oops(e); }
+      };
+      const cur = (lineup || []).find((m) => m.current && !m.done), next = (lineup || []).find((m) => !m.done && m !== cur);
+      // the picture stays put (moving an iframe reloads it): only the bar and the side are drawn again
+      if (!page.querySelector('.mon')) page.replaceChildren(pageHead('Stream monitor', h('a', { class: 'btn', href: '#/streams' }, '← Live streams')),
+        h('div', { class: 'mon' }, h('div', { class: 'mon-main' }, frame, h('div', { class: 'mon-bar' }), h('h2', { class: 'mon-h' }, 'Scopes & loudness'), scopes), h('div', { class: 'mon-side' })));
+      page.querySelector('.mon-bar').replaceChildren( h('span', { class: 'pill', style: s.live ? { background: '#ff3b3b', color: '#fff' } : {} }, s.live ? 'LIVE' : s.closed ? 'ENDED' : 'OFFLINE'),
+              h('b', { class: 'grow' }, name), h('span', { class: 'mon-clock', 'data-since': s.live ? String(s.since) : '' }, s.live ? clock(now - s.since) : '–:––:––'));
+      page.querySelector('.mon-side').replaceChildren(
+            h('div', { class: 'card mon-health ' + health[0] }, h('div', { class: 'spread' }, h('h2', { style: { margin: 0 } }, 'Signal'), h('span', { class: 'pill ' + health[0] }, health[1])),
+              h('div', { class: 'mon-tiles' }, tile('Bitrate', s.live ? (s.kbps / 1000).toFixed(1) + ' Mb/s' : '–', none ? 'bad' : weak ? 'warn' : ''), tile('Watching', String(s.viewers || 0)), tile('Input', s.source || '–'), tile('Drops', String(s.drops || 0), s.drops ? 'warn' : '')),
+              spark(), h('div', { class: 'dim small' }, 'Bitrate over the last 3 minutes' + (s.droppedAt ? ` · last drop ${new Date(s.droppedAt).toLocaleTimeString('en-GB')}` : '') + ((s.tracks || []).length ? ' · ' + s.tracks.join(', ') : '')),
+              (s.restream || []).length ? h('div', { class: 'small', style: { marginTop: '6px' } }, s.restream.map((x) => h('span', { class: 'pill ' + (x.state === 'live' ? 'ok' : 'warn'), style: { marginRight: '4px' }, title: x.error || x.server }, (x.name || x.server || 'Restream') + ' · ' + (x.state || '')))) : null),
+            v ? h('div', { class: 'card mon-verdict ' + v.cls }, h('b', {}, v.cls === 'ok' ? '✓ ' : v.cls === 'warn' ? '● ' : ''), v.text) : null,
+            (lineup || []).length ? h('div', { class: 'card' }, h('h2', {}, 'Matches'),
+              h('div', { class: 'mon-matches' }, lineup.map((m) => h('div', { class: 'mon-m' + (m === cur ? ' on' : '') + (m.done ? ' done' : '') },
+                h('span', { class: 'grow' }, h('b', {}, m.teams.map((t) => t.short || t.name).join(' v ')), h('div', { class: 'dim small' }, m.done ? 'Finished' + (m.score ? ' · ' + m.score : '') : m === cur ? (m.status === 'Live' ? 'On now' : 'Up next') + (m.score ? ' · ' + m.score : '') : [m.date, m.time && String(m.time).slice(0, 5)].filter(Boolean).join(' '))),
+                can && !m.done && s.live ? (m === cur && cur.status === 'Live' ? h('button', { class: 'sm', onclick: mark(m, false) }, '■ Match ends') : h('button', { class: 'sm', onclick: mark(m, true) }, '▶ Match starts')) : null)))) : null,
+            h('div', { class: 'card' }, h('div', { class: 'row', style: { gap: '6px', flexWrap: 'wrap' } },
+              h('a', { class: 'btn sm', href: '/watch/' + encodeURIComponent(slug), target: '_blank', rel: 'noopener' }, 'Watch page ↗'),
+              h('a', { class: 'btn sm', href: '/scopes?slug=' + encodeURIComponent(slug), target: '_blank', rel: 'noopener' }, 'Scopes in a window ↗'),
+              can && App.mcrPanel ? h('button', { class: 'sm', onclick: () => App.mcrPanel(s) }, 'Master control') : null,
+              can && (s.live || !s.closed) ? h('button', { class: 'sm danger', onclick: async () => { if (await endStream(s.id, name)) paint(); } }, 'End stream') : null,
+              can && s.closed ? h('button', { class: 'sm', onclick: async () => { if (await reopenStream(s.id)) paint(); } }, 'Open key again') : null)));
+    };
+    paint();
+    timer = setInterval(paint, 2000);
+    // the on-air clock ticks between refreshes
+    const tick = setInterval(() => { if (!page.isConnected) return clearInterval(tick); const c = page.querySelector('.mon-clock'); if (c && c.dataset.since) c.textContent = clock(Date.now() - Number(c.dataset.since)); }, 500);
+    return { el: page };
   };
 
   // ---- Streaming → Ticket sales (Producers and Admins)
