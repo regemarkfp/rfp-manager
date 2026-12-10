@@ -115,6 +115,7 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   t.after(() => { ctl.close(); out.close(); sc.close(); });
   await until(() => ctl.state.rfp.fixtureId === 'fixture_cric', 3000, 'scorer to put its match on air');
   assert.ok(ctl.catalog.length >= 60);
+  assert.ok(!ctl.catalog.find((g) => g.id === 'batter_lt').hidden, 'no theme with files in use: the built-in graphics are listed (1.21.5)');
   assert.equal(ctl.catalog.find((g) => g.id === 'scorebug').template, 'rfp/scorebar');   // Ruan's score bar is the score bug (1.20.5)
   assert.equal(ctl.catalog.find((g) => g.id === 'scorebug_classic').template, 'rfp/scorebug');
   await ctl.send('rfp', 'onAir', { fixtureId: 'fixture_cric' });
