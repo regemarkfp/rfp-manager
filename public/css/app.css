@@ -573,3 +573,20 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .thdrop.on, .thdrop:hover { border-color: var(--accent); }
 .thbar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 6px 0; } .thbar i { display: block; height: 100%; width: 0; background: var(--accent); transition: width .2s; }
 .card.dimmed { opacity: .75; } .busy { pointer-events: none; opacity: .8; }
+
+/* stream monitor (1.21.7) */
+.mon { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .mon { grid-template-columns: minmax(0, 1fr); } }
+.mon-bar { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.mon-clock { font: 700 26px Saira, Barlow, sans-serif; font-variant-numeric: tabular-nums; }
+.mon-side .card { margin: 0 0 12px; }
+.mon-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
+.mon-tile { background: rgba(255,255,255,.04); padding: 8px 10px; border-radius: 6px; } .mon-tile span { display: block; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .08em; }
+.mon-tile b { font: 700 22px Saira, Barlow, sans-serif; } .mon-tile.warn b { color: #ffb648; } .mon-tile.bad b { color: #ff5c5c; }
+.mon-health.bad { box-shadow: inset 0 0 0 2px #ff5c5c; } .mon-health.warn { box-shadow: inset 0 0 0 2px #ffb648; }
+.pill.bad { background: #ff5c5c; color: #fff; }
+.mon-verdict { font-size: 15px; } .mon-verdict.ok { box-shadow: inset 4px 0 0 var(--accent); } .mon-verdict.warn { box-shadow: inset 4px 0 0 #ffb648; }
+.mon-matches { display: grid; gap: 6px; } .mon-m { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 6px; background: rgba(255,255,255,.03); }
+.mon-m.on { box-shadow: inset 3px 0 0 var(--accent); } .mon-m.done { opacity: .6; }
+.mon-h { margin: 18px 0 8px; } .mon-scopes { display: block; width: 100%; height: 540px; border: 0; border-radius: 8px; background: #0b0b0b; }   /* scopes inside the monitor (1.21.8) */
+@media (max-width: 700px) { .mon-scopes { height: 1100px; } }
