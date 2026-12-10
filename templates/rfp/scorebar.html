@@ -7,11 +7,11 @@
      large – CRICKET_SCOREBAR_LARGE: batting team (logo, both batters) · navy score box (team v opponent, score, overs,
                   last wicket on a white strip) · bowling team (bowler, figures, logo), dark strip along the bottom (ticker text)
      mini  – CRICKET_SCOREBAR_MINI: batting logo · score and overs · bowling logo
-     1.21.2 (Ruan): the white strip can be typed in (lw_text; empty = last wicket, else the partnership), nothing in the
+     1.21.2 (Ruan): the white strip can be typed in (1.21.5: the Bug strip / Ticker line in Graphics control, else lw_text; empty = last wicket, else the partnership), nothing in the
      dark strip along the bottom, this over's balls under the bowler's name, a marker beside the batter on strike, a batter
      who is out greyed until the next one is in, the bowler greyed once his over is done, and a POWERPLAY tag.
      Test in a browser: scorebar.html?demo=large | mini -->
-<meta name="rfp-fields" content="lw_text:White strip text (empty = last wicket), size, bat_short, bowl_short, bat_color1:color, bowl_color1:color, color1:color, accent:color, bat_logo:image, bowl_logo:image, score_dash, overs, bat1_name, bat1_runs, bat1_balls, bat1_onstrike, bat1_status, bat2_name, bat2_runs, bat2_balls, bat2_onstrike, bat2_status, bowler_name, bowler_figures, bowler_done, powerplay, bowler_overs, this_over, lw_name, lw_runs, lw_balls, partnership">
+<meta name="rfp-fields" content="strip_text:White strip (the Bug strip / Ticker line; empty = last wicket), lw_text:White strip text (empty = last wicket), size, bat_short, bowl_short, bat_color1:color, bowl_color1:color, color1:color, accent:color, bat_logo:image, bowl_logo:image, score_dash, overs, bat1_name, bat1_runs, bat1_balls, bat1_onstrike, bat1_status, bat2_name, bat2_runs, bat2_balls, bat2_onstrike, bat2_status, bowler_name, bowler_figures, bowler_done, powerplay, bowler_overs, this_over, lw_name, lw_runs, lw_balls, partnership">
 <link rel="stylesheet" href="lib/rfx.css">
 <style>
   @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
@@ -148,8 +148,10 @@
         }
         set('bw', esc(up(d.bowler_name)), 330);
         set('bf', d.bowler_name ? '<b class="bd">' + esc(d.bowler_figures) + '</b> <span class="lt" style="font-size:.73em">' + esc(d.bowler_overs) + '</span>' : '');
-        // what the operator typed wins; else the last wicket, else the partnership
-        set('lw', s(d.lw_text).trim() ? '<b class="bd">' + esc(up(d.lw_text)) + '</b>' : d.lw_name ? '<span class="lt">LAST WICKET: </span><b class="bd">' + esc(up(d.lw_name)) + ' ' + esc(d.lw_runs) + '</b> <span class="lt">' + esc(d.lw_balls) + '</span>'
+        // the Bug strip / Ticker line from Graphics control wins (1.21.5), then the field typed on the graphic; else the last
+        // wicket, else the partnership
+        var typed = s(d.strip_text).trim() || s(d.lw_text).trim();
+        set('lw', typed ? '<b class="bd">' + esc(up(typed)) + '</b>' : d.lw_name ? '<span class="lt">LAST WICKET: </span><b class="bd">' + esc(up(d.lw_name)) + ' ' + esc(d.lw_runs) + '</b> <span class="lt">' + esc(d.lw_balls) + '</span>'
           : d.partnership ? '<span class="lt">PARTNERSHIP: </span><b class="bd">' + esc(d.partnership) + '</b>' : '', 380);
         // powerplay (the scorer's phase: P → POWERPLAY, P1 → POWERPLAY 1 …) on a tag above the score while it is on
         var pp = up(d.powerplay).trim();
