@@ -23,13 +23,15 @@
       <a class="pm" href="commentary.html" data-mode-link data-cricket-href="commentary.html" data-sport-href="sport-commentary.html" target="_blank" title="Open commentator stats screen">Commentary screen</a>
       <a class="pm" href="preview.html" target="_blank" title="Browser preview output">Preview output</a>
       <a class="pm" href="output.html?hud=1&bg=checker" target="_blank" title="Browser program output (for OBS/vMix use output.html with no options)">Program output</a>
+      <a class="pm" href="#" id="hk-open" title="Give buttons your own keys">Keyboard shortcuts</a>
       <span class="pm" id="pill-users">–</span>
       </div></details>
       <span class="pill" id="pill-caspar">CASPARCG</span>
       <span class="pill bad" id="pill-server">SERVER</span>
     </div>
   </header>
-  <nav class="gc-nav"><button class="gc-match" id="gc-prev" title="Put the match before this one on air">PREVIOUS MATCH</button><div class="gc-tabs" id="side"></div><button class="gc-match" id="gc-next" title="Put the next match on air">NEXT MATCH</button></nav>
+  <div class="hk-bar" id="hk-bar" hidden></div>
+  <nav class="gc-nav"><button class="gc-match" id="gc-prev" data-hk="prev" title="Put the match before this one on air">PREVIOUS MATCH</button><div class="gc-tabs" id="side"></div><button class="gc-match" id="gc-next" data-hk="next" title="Put the next match on air">NEXT MATCH</button></nav>
 
   <div class="ctl">
     <section class="center" id="center"></section>
@@ -39,14 +41,14 @@
       <div class="preview" id="preview"><div class="ph" id="preview-ph">Select a graphic to preview it here.<br>Double-click a button to take it straight to air.</div></div>
       <div id="sel-params" class="row"></div>
       <div class="gc-take">
-        <button class="gc-b pvw" id="btn-pvw" title="Send to CasparCG preview channel (F2)">PREVIEW</button>
-        <button class="gc-b take" id="btn-take" title="Take to air (Enter)">TAKE</button>
-        <button class="gc-b upd" id="btn-update" title="Update on air (F4)">UPDATE</button>
-        <button class="gc-b out" id="btn-out" title="Take off air (Esc)">OUT</button>
+        <button class="gc-b pvw" id="btn-pvw" data-hk="pvw" title="Send to CasparCG preview channel (F2)">PREVIEW</button>
+        <button class="gc-b take" id="btn-take" data-hk="take" title="Take to air (Enter)">TAKE</button>
+        <button class="gc-b upd" id="btn-update" data-hk="update" title="Update on air (F4)">UPDATE</button>
+        <button class="gc-b out" id="btn-out" data-hk="out" title="Take off air (Esc)">OUT</button>
       </div>
       <div class="gc-take inv" id="invokes"></div>
       <div class="gc-onair">
-        <div class="gc-lbl">ON AIR <span class="sp"></span><button class="btn sm ghost" id="btn-clear-pvw">Clear PVW</button><button class="btn sm danger" id="btn-hideall" title="Take every graphic off program (Shift+Esc)">HIDE ALL</button></div>
+        <div class="gc-lbl">ON AIR <span class="sp"></span><button class="btn sm ghost" id="btn-clear-pvw" data-hk="clearpvw">Clear PVW</button><button class="btn sm danger" id="btn-hideall" data-hk="hideall" title="Take every graphic off program (Shift+Esc)">HIDE ALL</button></div>
         <div class="onair-list" id="onair"></div>
       </div>
       <div class="gc-data">
