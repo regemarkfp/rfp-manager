@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.22.0
+- **OGraf** (the EBU's open standard for HTML broadcast graphics, ograf.ebu.io) next to CasparCG. Graphics control → Settings → **OGraf outputs**: every TAKE / UPDATE / OUT / NEXT / invoke also goes to RFP Manager's own OGraf renderer or to any OGraf server on the network (SuperFly ograf-server, SPX, LiveOS …), by renderer and render target (`{"layer":{layer}}`), program or preview.
+- **Renderer page** `http://<this PC>/ograf/renderer?r=pgm`: load it as a 1920×1080 browser input in vMix, OBS or CasparCG (`&hud=1` shows what is loaded, `&mode=key` the key signal). Every page with the same `r` shows the same graphics; a page opened later shows what is on air.
+- **OGraf Server API** at `/ograf/v1` (production network only): other OGraf controllers (SuperConductor, Companion, SPX …) can play RFP Manager's graphics too.
+- Every template in the template folders is an OGraf graphic: CasparCG templates play through RFP Manager's adapter (update / play / next / stop / invokes), and real OGraf graphics – CG Motion's *Export as OGraf graphic* next to the template – are used as they are.
+- **OGraf package**: `/ograf/package.zip` (all graphics, each in its own folder) to add to another OGraf server; *Upload graphics* sends it straight to SuperFly's ograf-server.
+
 ### 1.21.16
 - Worm and Manhattan in CasparCG themes showed no data: CasparCG hands the data to the template as a JavaScript string without escaping backslashes, so a line break in a value broke the whole update. The chart field now separates the innings with `;`, and line breaks in any value sent to a theme template go as `\n`.
 - Partnerships: `_b1_pct` / `_b2_pct` (each batter's percentage of the partnership).
