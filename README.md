@@ -33,6 +33,16 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.23.0
+
+Licences for the apps sold on the website, starting with CG Motion (plans can stay switched off while in beta).
+
+- **Plans on the app's page** (`/software/cg-motion`): Free, Pro monthly R199, Pro yearly R1 990, Pro once-off R2 999 (a year of updates; another year R990), Studio yearly R4 990 (three computers). Monthly and yearly plans are PayFast subscriptions (`subscription_type=1`, frequency 3 or 6): each renewal extends the licence, a cancelled subscription runs to the end of its period. While plans are off, the page says CG Motion is free while in beta.
+- **My licences** (`/account/licences`, in the account menu): the keys, copy, what each is valid for, the computers using it (remove one to free the seat) and *Add a year of updates* for a once-off licence. The key is also emailed after payment.
+- **Settings → Server → Licences** (site admins): the switch (beta or plans on), plan prices and seats, *Give a licence* (email it with the key), revoke / restore, clear computers.
+- **For the apps**: `GET /api/licenses/status/<slug>`, `GET /api/licenses/public-key`, `POST /api/licenses/activate` and `/deactivate` (open to any origin, no cookies, rate-limited). An activation returns a licence signed with the website's own ECDSA P-256 key (made once, kept in the database); the app checks it with WebCrypto and needs to check in at least every 30 days.
+- PayFast: `checkout()` takes extra subscription fields, and the ITN handler passes renewals (`<kind>:renew`) and cancellations (`<kind>:cancel`) to the payment's owner.
+
 ### 1.22.0
 - **OGraf** (the EBU's open standard for HTML broadcast graphics, ograf.ebu.io) next to CasparCG. Graphics control → Settings → **OGraf outputs**: every TAKE / UPDATE / OUT / NEXT / invoke also goes to RFP Manager's own OGraf renderer or to any OGraf server on the network (SuperFly ograf-server, SPX, LiveOS …), by renderer and render target (`{"layer":{layer}}`), program or preview.
 - **Renderer page** `http://<this PC>/ograf/renderer?r=pgm`: load it as a 1920×1080 browser input in vMix, OBS or CasparCG (`&hud=1` shows what is loaded, `&mode=key` the key signal). Every page with the same `r` shows the same graphics; a page opened later shows what is on air.
