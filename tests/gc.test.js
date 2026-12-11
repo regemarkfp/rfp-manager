@@ -122,3 +122,40 @@ test('competition graphics, competition colours and the score bar turning mini f
     } finally { sc.close(); }
   } finally { await app.stop(); }
 });
+
+// 1.21.15: big moments go on the score bar's strip for a while, then the operator's own text comes back
+test('score bar strip: moments (wicket, fifty) and back to the typed text', async () => {
+  const app = await boot({ caspar: { momentMs: 400 } });
+  try {
+    const c = client(app.url);
+    await c.post('/api/auth/signup', { name: 'Tester', email: 'tester@example.com', password: 'correct horse' });
+    const team = (await c.post('/api/orgs', { name: 'Test Org' })).data.id;
+    await seed(c, team);
+    const put = (type, id, data) => c.put(`/api/docs/${type}/${id}?team=${team}`, { data });
+    await put('club', 'club_che', { name: 'Eagles', graphicName: 'Eagles', abbreviation: 'EAG' });
+    await put('club', 'club_bul', { name: 'Giants', graphicName: 'Giants', abbreviation: 'GIA' });
+    for (const k of ['a', 'b']) {
+      for (let i = 1; i <= 11; i++) await put('player', `player_${k}${i}x`, { name: 'Demo', surname: k.toUpperCase() + i });
+      await put('squad', `squad_cr_${k}`, { club: k === 'a' ? 'club_che' : 'club_bul', sport: 'Cricket', players: Array.from({ length: 11 }, (_, i) => ({ number: String(i + 1), player: `player_${k}${i + 1}x` })) });
+    }
+    await put('fixture', 'fixture_m', { sport: 'Cricket', team1: 'squad_cr_a', team2: 'squad_cr_b', startDate: '2026-12-10', startTime: '10:00' });
+    const sc = await liveClient(app, { cookie: c.cookie(), fixture: 'fixture_m', role: 'stats' });
+    try {
+      await until(() => app.gfx.fixtureId === 'fixture_m' && sc.state, 3000, 'on air');
+      const A = sc.state.match.teamA.players, B = sc.state.match.teamB.players;
+      await sc.send('score', 'startInnings', { battingTeam: 'A' });
+      await sc.send('score', 'striker', { id: A[0].id }); await sc.send('score', 'nonStriker', { id: A[1].id });
+      await sc.send('score', 'bowler', { id: B[10].id });
+      await sc.send('gfx', 'strip', { text: 'DRINKS BREAK' });
+      await sc.send('score', 'ball', { runs: 0, wicket: { kind: 'bowled' } });
+      assert.match(app.gfx.strip, /^WICKET!/);
+      assert.equal(app.gfx.momentText, app.gfx.strip);
+      await until(() => app.gfx.strip === 'DRINKS BREAK', 3000, 'typed text back');
+      // switched off: nothing changes
+      await sc.send('gfx', 'autoStrip', { enabled: false });
+      await sc.send('score', 'striker', { id: A[2].id });
+      await sc.send('score', 'ball', { runs: 0, wicket: { kind: 'bowled' } });
+      assert.equal(app.gfx.strip, 'DRINKS BREAK');
+    } finally { sc.close(); }
+  } finally { await app.stop(); }
+});
