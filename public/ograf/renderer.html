@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RFP Manager OGraf renderer</title>
+  <!--
+    An OGraf renderer (https://ograf.ebu.io): load this page as a 1920x1080 browser input in vMix, OBS or CasparCG.
+    RFP Manager (or any OGraf controller, through RFP Manager's Server API at /ograf/v1) plays OGraf graphics on it.
+
+    URL options:
+      ?r=pgm             renderer id (pages with the same id show the same graphics; pgm, pvw, or your own name)
+      &name=Stage%20left  renderer name shown to controllers
+      &bg=transparent | black | green | blue | checker | <hex without #>
+      &mode=fill | key    key = the black and white key signal of the same graphics
+      &hud=1              renderer id, status and what is loaded on each layer
+    Keys: F full screen · H HUD · B background
+  -->
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: transparent; }
+    #stage { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; overflow: hidden; }
+    #stage .layer { position: absolute; inset: 0; }
+    body.key #stage { background: #000; }
+    body.key #stage .layer { filter: brightness(0) invert(1); }
+    body.bg-black { background: #000; } body.bg-green { background: #00b140; } body.bg-blue { background: #0047bb; }
+    body.bg-checker #stage { background: repeating-conic-gradient(#2a2f37 0 25%, #1f232a 0 50%) 0 0 / 40px 40px; }
+    #hud { position: absolute; left: 24px; top: 20px; z-index: 100000; font: 600 18px/1.45 Consolas, monospace; color: #fff; background: rgba(0,0,0,.6); padding: 8px 12px; border-radius: 6px; display: none; white-space: pre; pointer-events: none; }
+    body.hud #hud { display: block; }
+    #hud b { font: 700 18px "Segoe UI", Arial, sans-serif; letter-spacing: .1em; }
+    #hud .off { color: #ff6b6b; } #hud .on { color: #2ee88a; }
+  </style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="hud"></div>
+<script src="/ograf/renderer.js"></script>
+</body>
+</html>
