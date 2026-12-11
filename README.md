@@ -33,6 +33,21 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.13
+
+- **A theme can replace single graphics**: a template named after a graphic (batter_lt.html, bowling_card.html, wipe_four.html …) plays for that graphic only, with the same data, buttons and invokes – so a whole TV package made in CG Motion (one template per graphic) loads as a theme. Other graphics keep their template.
+- More fields for such templates: rows that are there (b1_on, w1_on, p1_on, f1_on, r1_on, a1_on, ball1_on … '1' / '0'), black or white text on a team colour (bat_text, bowl_text, teamA_text, r1_text, a_text …), and worm / manhattan as one chart field (chart, chart_c1, chart_c2).
+- The RFP Cricket package for CG Motion (RFP Cricket.cgm + the exported theme) uses all of these.
+
+### 1.21.12
+
+- Graphics control **keyboard shortcuts you choose**: OPEN → *Keyboard shortcuts* (or Settings → *Assign shortcuts*), click any button – a graphic, STATS / LT of a player, a tab, PREVIEW / TAKE / UPDATE / OUT, INVOKE, ANIMATE TO / OUT, previous / next match – then press a key (Backspace: no key). The key shows on the button. A graphic's key takes it to air, and off again while it is on air; quick buttons follow the match (ON STRIKE BATSMAN LT is always the striker). Kept for the team on every PC; Settings lists and removes them.
+- Timeline: a mark at the end of every over, numbered every 5 overs.
+
+### 1.21.11
+
+- Graphics control on **phones and upright tablets**: one column that scrolls, the tabs stay at the top and swipe sideways (◀ MATCH / MATCH ▶ at the ends), the graphic buttons two to a row, and **PREVIEW / TAKE / UPDATE / OUT always at the bottom** with the name of the selected graphic. Preview, invokes, on air and data follow under the page. Computers keep the 16:9 screen.
+
 ### 1.21.10
 
 - Graphics control is laid out for a **16:9 screen** (1920 × 1080) and scaled to fill the window – no scroll bar, no black bars (a wider or taller window just gets more room), and Main / Bug always fits. *All match graphics* and *Match in the stream* moved to the **Production** tab; *Auto FOUR / SIX / WICKET wipes* is on the **Wipes** tab.
