@@ -1689,7 +1689,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   async function landingPage() {
     let l;
     try { l = await landingData(); } catch (e) { return el('div', { class: 'empty' }, e.message); }
-    document.title = l.site || 'RegemarkFP';
+    if (!firstTitle || location.pathname !== firstPath) document.title = l.site || 'RegemarkFP';
     const live = (D.live || [])[0];
     const team = () => { if (D.me && D.me.teams) location.href = '/app'; else signIn('Production team members: sign in to open your Studio.', { studio: true }); };
     return [
@@ -1924,12 +1924,16 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     legalInfo().then((L) => { line.textContent = `© ${L.year} ${L.company}. All rights reserved.`; }).catch(() => {});
     return el('footer', { class: 'site-foot' }, line, el('nav', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/software', 'data-nav': '' }, 'Software'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
   }
+  // the server writes each page's own title (1.24.0, for search engines and link previews): the first page keeps it
+  // unless the page sets a better one; later pages start from the site's name
+  let firstTitle = document.title, firstPath = location.pathname;
   async function render() {
     stopMedia();
     side(); meBox();
     const p = location.pathname, params = new URLSearchParams(location.search);
     document.body.classList.toggle('landing', p === '/' || p === '');
-    document.title = D.site || 'RegemarkFP';
+    document.title = firstTitle && p === firstPath ? firstTitle : D.site || 'RegemarkFP';
+    if (p !== firstPath) firstTitle = '';
     let view;
     window.onbeforeunload = null;
     if (centre && !p.startsWith('/match/')) { centre.stop(); centre = null; }
