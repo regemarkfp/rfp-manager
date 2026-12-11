@@ -130,13 +130,15 @@
         if (to !== 'mini') to = 'large';
         if (to === size) return;
         var on = document.getElementById(to === 'mini' ? 'mn' : 'lg'), off = document.getElementById(to === 'mini' ? 'lg' : 'mn');
-        on.style.setProperty('--x', animate ? '.45' : '0'); off.style.setProperty('--x', '0');
+        // 1.21.14: the new size opens while the old one closes – one movement, not out-then-in
+        on.style.setProperty('--x', animate ? '.12' : '0'); off.style.setProperty('--x', '0');
         off.classList.remove('on'); on.classList.add('on'); size = to;
         document.body.setAttribute('data-size', to);
       }
       var moving = function () { return document.body.classList.contains('cg-in'); };
       window.mini = function () { show('mini', moving()); };
       window.large = function () { show('large', moving()); };
+      window.minin = function () { show('mini', false); };   // straight in as the mini bar (RFP Manager sends size: mini with it too)
       window.toggle = function () { show(size === 'mini' ? 'large' : 'mini', moving()); };
       window.onCgNext = window.toggle;     // NEXT switches size too
       window.onCgData = function (d) {
