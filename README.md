@@ -33,6 +33,19 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.16
+- Worm and Manhattan in CasparCG themes showed no data: CasparCG hands the data to the template as a JavaScript string without escaping backslashes, so a line break in a value broke the whole update. The chart field now separates the innings with `;`, and line breaks in any value sent to a theme template go as `\n`.
+- Partnerships: `_b1_pct` / `_b2_pct` (each batter's percentage of the partnership).
+- RFP Cricket CG Motion package: partnerships full screen like SuperSport's (the partnership in a team-colour box, each batter's share as a slanted bar growing out of it, overs / extras / total below); current partnership bar in the team's colour with the percentages; richer moves (an accent wipe in the competition's second colour before bars open, a light glint, letters and words coming in one by one, overshoot on the slabs).
+
+### 1.21.15
+- Partnership data for Ruan's new partnership graphics: `p_b1_fl` / `p_b2_fl` (FIRST|SURNAME), `p_b1_part` / `p_b2_part` (each batter's share of the runs, 0–1); Partnerships (FS) rows also get `p1_share` (the partnership against the biggest one) and `p1_b1_share` for slanted bar graphs.
+- Player lower third data: `player_color1`, `player_text`.
+- Graphics control → score bar LABEL: a proper drop-down (every option always listed, AUTOMATIC = last wicket / partnership), and a TEXT box whose typing only goes on air with UPDATE (or Enter). Current rate, required rate, both, and run rate + projected are separate options.
+- Score bar moments: a wicket, a fifty / hundred, three / five wickets, a 50 / 100 / 150 partnership, the team's 50s, the end of an innings (and goals, tries, cards in other sports) go on the score bar's strip by themselves for 45 seconds (Caspar setting momentMs), then the operator's own text comes back. Switch it off with AUTO in the score bar panel (gfx action autoStrip).
+- Main / Bug: "Batting card mini" and "Bowling card mini" now take the new mini cards (This over and Current batters stay on the Batting / Bowling tabs).
+- RFP Cricket CG Motion package: score bar logos, score and overs move with the bar between large and mini (no fading out and back in); every graphic goes out all together instead of playing its in backwards; all animations 30% slower; standings up to 10 teams; stats lower thirds with the name on top and the numbers below; current partnership with both batters and a split bar; partnerships and fall of wickets in the batting team's and the competition's colours; logos clipped to their slabs; update transitions on every field (numbers count, text slides, logos fade, colours and bars glide).
+
 ### 1.21.14
 - Graphics control → **Competition** tab (cricket): Tournament 4's, Tournament 6's, 6's This match, 4's This match, Mini Standings, Fullscreen Standings and the DRS Timer. Tournament numbers add up every scored match of the competition, the one on air live.
 - Lower thirds are made for the mini score bar: taking one turns a large score bar mini first, then the lower third comes in; when the last one goes off the bar grows back. An operator's own mini bar stays mini.
