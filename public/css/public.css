@@ -793,3 +793,17 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 .mc.wlook .mc-side { position: sticky; top: 70px; background: #1b1b1b; border-radius: 10px; padding: 12px 14px; max-height: calc(100vh - 90px); display: flex; flex-direction: column; }
 .mc.wlook .mc-side .mc-clist { max-height: none; flex: 1; }
 @media (max-width: 1000px) { .mc.wlook, .mc.wlook.no-top { grid-template-columns: minmax(0, 1fr); } .mc.wlook .mc-side { position: static; max-height: none; } .mc.wlook .mc-side .mc-clist { max-height: 420px; } }
+
+/* licences: plans on an app's page, My licences */
+.lic-plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.lic-plan { position: relative; background: var(--panel); border-radius: var(--radius); padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.lic-plan.best { outline: 2px solid var(--accent); }
+.lic-plan button { margin-top: auto; }
+.lic-tag { position: absolute; top: -10px; right: 12px; background: var(--accent); color: #111; font-size: 11px; font-weight: 700; padding: 2px 10px; border-radius: 10px; text-transform: uppercase; }
+.lic-name { font-family: 'Saira', sans-serif; font-weight: 700; font-size: 16px; }
+.lic-price { font-family: 'Saira', sans-serif; font-size: 26px; font-weight: 800; } .lic-price .sub { font-size: 13px; font-weight: 400; }
+.lic-card { background: var(--panel); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
+.lic-more { align-self: flex-start; }
+.lic-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lic-st { font-size: 12px; padding: 2px 10px; border-radius: 10px; background: var(--panel2); } .lic-st.active { background: #1f6f3a; color: #fff; } .lic-st.revoked, .lic-st.expired { background: #7a2020; color: #fff; }
+.lic-key { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .lic-key code { font-size: 16px; letter-spacing: 1px; background: var(--panel2); padding: 6px 10px; border-radius: 6px; user-select: all; }
