@@ -698,11 +698,52 @@
         CG.send('caspar', 'settings', d).then(() => CG.toast('Saved – reconnecting', 'ok')).catch(e => CG.toast(e.message, 'err'));
       };
       $('#cs-rc', el).onclick = () => CG.send('caspar', 'reconnect', {}).catch(() => { });
+      if (s.ograf) el.appendChild(ografPanel(s.ograf));
       if (s.devices) el.appendChild(devicesPanel(s.devices));
       el.prepend(el0);
       return el;
     },
   };
+
+  // ================================================================ OGraf (1.22.0)
+  // Every TAKE / UPDATE / OUT / NEXT / invoke also goes to these outputs: RFP Manager's own renderer pages, or any OGraf server.
+  // Unsaved edits live in ogDraft so a status update from the server does not wipe them.
+  let ogDraft = null;
+  function ografPanel(O) {
+    const list = ogDraft || (O.outputs || []).map(o => Object.assign({}, o));
+    const st = id => ((O.outputs || []).find(o => o.id === id) || {}).status || { state: 'waiting', message: 'Not saved yet' };
+    const dot = s => s.state === 'ok' ? '<span style="color:var(--ok,#2c9)">●</span>' : s.state === 'error' ? '<span style="color:#e55">●</span>' : '<span class="muted">○</span>';
+    const rendOpts = (o) => { const have = (st(o.id).renderers || (o.url === 'builtin' ? (O.renderers || []) : [])); const ids = have.map(r => r.id); if (o.renderer && !ids.includes(o.renderer)) ids.unshift(o.renderer); return ids.map(id => `<option value="${esc(id)}" ${id === o.renderer ? 'selected' : ''}>${esc(((have.find(r => r.id === id) || {}).name) || id)}</option>`).join(''); };
+    const el = h(`<div class="panel"><h4>OGraf outputs <span class="sp"></span><span class="small muted">EBU open graphics standard · ograf.ebu.io</span></h4>
+      <p class="small muted">Graphics also play as <b>OGraf</b> graphics, next to CasparCG: on RFP Manager's own renderer page (a browser input in vMix, OBS or CasparCG) or on any OGraf server on the network. Every template works – CasparCG templates through RFP Manager's adapter, CG Motion's OGraf exports as they are.</p>
+      <div class="small" style="margin:6px 0 10px;line-height:1.7">Renderer page: <code class="mono">${esc(O.rendererUrl)}?r=pgm</code> <button class="btn sm ghost" data-og-copy="${esc(O.rendererUrl)}?r=pgm">Copy</button>
+        <span class="muted">(1920×1080, transparent · add &amp;hud=1 to see what is loaded · ${(O.renderers || []).map(r => `${esc(r.id)}: ${r.pages} page${r.pages === 1 ? '' : 's'} open`).join(' · ') || 'no page open'})</span><br>
+        Server API for other OGraf controllers: <code class="mono">${esc(O.apiUrl)}</code> <button class="btn sm ghost" data-og-copy="${esc(O.apiUrl)}">Copy</button>
+        · <a href="${esc(O.packageUrl)}" download>Download all graphics as an OGraf package (.zip)</a></div>
+      ${list.length ? `<table class="t" id="og-rows"><tr><th></th><th>Name</th><th>Where</th><th>Renderer</th><th title='JSON, {layer} and {channel} are filled in. RFP Manager renderer: {"layer":{layer}}'>Render target</th><th>Channel</th><th>Status</th><th></th></tr>
+        ${list.map((o, i) => `<tr data-i="${i}"><td><input type="checkbox" data-k="enabled" ${o.enabled !== false ? 'checked' : ''} title="On"></td>
+          <td><input type="text" data-k="name" value="${esc(o.name || '')}" style="width:150px"></td>
+          <td>${o.url === 'builtin' ? '<span class="small">RFP Manager renderer</span>' : `<input type="text" data-k="url" value="${esc(o.url)}" placeholder="http://server:8080/ograf/v1" style="width:230px">`}</td>
+          <td><select data-k="renderer" style="width:150px">${rendOpts(o)}</select>${o.url === 'builtin' ? '' : ` <input type="text" data-k="rendererText" placeholder="or type an id" style="width:90px">`}</td>
+          <td><input type="text" class="mono" data-k="target" value="${esc(o.target || '{"layer":{layer}}')}" style="width:150px"></td>
+          <td><select data-k="channel"><option value="pgm" ${o.channel === 'pgm' ? 'selected' : ''}>Program</option><option value="pvw" ${o.channel === 'pvw' ? 'selected' : ''}>Preview</option></select></td>
+          <td class="small">${dot(st(o.id))} ${esc(st(o.id).message || '')}</td>
+          <td class="n">${o.url !== 'builtin' ? `<button class="btn sm ghost" data-og-up="${esc(o.id)}" title="Send every graphic to this server (SuperFly ograf-server)">Upload graphics</button>` : ''}<button class="btn sm ghost" data-og-del="${i}">Remove</button></td></tr>`).join('')}</table>`
+        : '<p class="muted">No OGraf outputs yet.</p>'}
+      <div class="row" style="margin-top:10px;gap:6px;flex-wrap:wrap"><button class="btn" id="og-add-b">+ RFP Manager renderer</button><button class="btn" id="og-add-s">+ OGraf server</button><button class="btn primary" id="og-save">Save</button>
+        ${ogDraft ? '<span class="small muted">Not saved yet</span>' : ''}</div></div>`);
+    const read = () => { const rows = $$('#og-rows tr[data-i]', el); return list.map((o, i) => { const r = rows.find(x => +x.dataset.i === i); if (!r) return o; const v = k => { const f = $(`[data-k="${k}"]`, r); return f ? (f.type === 'checkbox' ? f.checked : f.value) : undefined; };
+      const typed = (v('rendererText') || '').trim(); return Object.assign({}, o, { enabled: v('enabled'), name: v('name'), url: o.url === 'builtin' ? 'builtin' : (v('url') || '').trim(), renderer: typed || v('renderer') || o.renderer || 'pgm', target: v('target'), channel: v('channel') }); }); };
+    const redraw = () => { const p = el.parentNode; if (p) p.replaceChild(ografPanel(O), el); };
+    $$('input,select', el).forEach(f => { f.oninput = f.onchange = () => { ogDraft = read(); }; });
+    $('#og-add-b', el).onclick = () => { ogDraft = read().concat([{ id: 'og' + Date.now().toString(36), name: 'RFP Manager renderer', url: 'builtin', renderer: 'pgm', target: '{"layer":{layer}}', channel: 'pgm', enabled: true }]); redraw(); };
+    $('#og-add-s', el).onclick = () => { ogDraft = read().concat([{ id: 'og' + Date.now().toString(36), name: 'OGraf server', url: 'http://', renderer: '', target: '{"layer":{layer}}', channel: 'pgm', enabled: true }]); redraw(); };
+    $$('[data-og-del]', el).forEach(b => b.onclick = () => { const l = read(); l.splice(+b.dataset.ogDel, 1); ogDraft = l; redraw(); });
+    $('#og-save', el).onclick = () => CG.send('caspar', 'ograf', { outputs: read() }).then(() => { ogDraft = null; CG.toast('OGraf outputs saved', 'ok'); }).catch(e => CG.toast(e.message, 'err'));
+    $$('[data-og-up]', el).forEach(b => b.onclick = () => { b.disabled = true; b.textContent = 'Uploading…'; CG.send('caspar', 'ografUpload', { id: b.dataset.ogUp }).then(() => CG.toast('Graphics uploaded', 'ok')).catch(e => CG.toast(e.message, 'err')).finally(() => { b.disabled = false; b.textContent = 'Upload graphics'; }); });
+    $$('[data-og-copy]', el).forEach(b => b.onclick = () => { try { navigator.clipboard.writeText(b.dataset.ogCopy); CG.toast('Copied', 'ok'); } catch (e) { CG.toast(b.dataset.ogCopy, 'ok'); } });
+    return el;
+  }
 
   // ================================================================ vMix / ATEM / HyperDeck
   // Unsaved edits live in devDraft so a status update from the server does not wipe them.
