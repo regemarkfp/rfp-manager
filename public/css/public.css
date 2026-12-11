@@ -807,3 +807,7 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 .lic-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
 .lic-st { font-size: 12px; padding: 2px 10px; border-radius: 10px; background: var(--panel2); } .lic-st.active { background: #1f6f3a; color: #fff; } .lic-st.revoked, .lic-st.expired { background: #7a2020; color: #fff; }
 .lic-key { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; } .lic-key code { font-size: 16px; letter-spacing: 1px; background: var(--panel2); padding: 6px 10px; border-radius: 6px; user-select: all; }
+.lic-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lic-ccy select { margin-left: 6px; background: var(--panel2); color: var(--text); border: 0; padding: 6px 10px; border-radius: 6px; font: inherit; }
+.lic-approx { font-size: 13px; color: var(--dim); min-height: 1.2em; margin-top: -4px; }
+.lic-fxnote { font-size: 12px; margin-top: -4px; }
