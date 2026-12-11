@@ -33,6 +33,17 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.24.0
+
+Search engines and link previews (SEO). Before this every website address answered the same empty page titled with the site's name, so WhatsApp, Facebook, LinkedIn and X showed a bare link and Google had to run the scripts to learn anything.
+
+- **Each public page has its own title, description and preview picture**, written by the server before the page is sent (`lib/seo.js`): Open Graph and Twitter card tags, canonical address, `en_ZA`. A match: "Alpha vs Beta – Test Cup", date or live score or result, venue, the competition's (or a team's) logo as the picture. Teams, clubs, competitions, channels, live streams (`/watch/…`), videos, series and apps likewise; fixed pages (Matches, Teams & clubs, Software, Book services …) get their own titles. The page keeps that title in the browser too.
+- **Structured data (schema.org JSON-LD)**: the company (name, registered name, logo, email, phone, address, VAT number from Settings → Website → Legal & company) and a site search box on the home page; matches as `SportsEvent` (teams, start time, venue, competition, status); teams and clubs as `SportsTeam` / `SportsOrganization`; apps as `SoftwareApplication` with their plans as offers in rand; videos as `VideoObject`; breadcrumbs.
+- **`/robots.txt`**: the website open to search engines except the API, Studio, live pages, client portals, riders, release forms, account pages and search results; every other address (admin., sharing., universe.) closed. Points to the sitemap.
+- **`/sitemap.xml`**: the main pages, every public match, team, club, competition, channel, video and app (made at most every 10 minutes).
+- Private pages (client portal, rider, release form, booking tracking, account, following, subscriptions, notifications) and unknown matches/teams say `noindex`.
+- Config `seo: { description, image }` changes the site's default description and preview picture (default: the RFP logo). `tests/seo.test.js`.
+
 ### 1.23.2
 
 - **Approximate prices in other currencies** on app plans (`/software/<slug>`): under each rand price a line like "≈ $10.85" in the visitor's currency (picked from the browser's region: USD, EUR, GBP, AUD, NZD, CAD, INR; South African visitors see rand only), with a "Show prices also in" menu that is remembered, and a note that people are charged in rand (PayFast) and their bank converts. Rates: the European Central Bank's daily reference rates (Frankfurter API, no key), fetched at most twice a day and kept (`lib/fx.js`, config `fxUrl`); a site admin can type a rate by hand ("1 USD = 18.40 ZAR") in Settings → Server → Licences, or fetch today's rates. `PUT /api/fx`. `tests/fx.test.js`.
