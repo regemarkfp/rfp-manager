@@ -445,6 +445,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
             p.payments ? el('button', { class: 'primary', onclick: async (e) => { if (!D.me) return signIn(`Sign in to buy ${p.name}: it is kept on your account.`); e.target.disabled = true; try { await payGo(`/api/public/software/${encodeURIComponent(slug)}/buy`); } catch (x) { say(x.message); e.target.disabled = false; } } }, `Buy · R ${Number(p.price).toFixed(2)}`) : el('span', { class: 'sub' }, ' Buying it here is coming soon.')) : null,
           el('div', { class: 'dls' }, mine.length ? mine.map((a, i) => dl(a, i === 0)) : null, r.assets.filter((a) => a.platform !== os).map((a) => dl(a, !mine.length && false))),
           os && !mine.length ? el('p', { class: 'sub' }, `No ${OS[os]} version yet.`) : null],
+        plansBox(p, slug),
         gallery(p.media || []),
         p.description ? el('div', { class: 'desc-box' }, p.description) : null,
         r && r.notes ? [el('h2', { class: 'sec' }, `What's new in ${r.version}`), el('div', { class: 'desc-box' }, r.notes)] : null,
@@ -453,6 +454,52 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         p.repo ? el('p', { class: 'sub' }, 'Also on GitHub: ', el('a', { href: `https://github.com/${p.repo}/releases`, target: '_blank', rel: 'noopener' }, p.repo)) : null);
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.status === 404 ? 'No such app.' : e.message)));
     return [el('div', { class: 'match-head' }, el('a', { href: '/software', 'data-nav': '' }, '‹ Software')), box];
+  }
+
+  // ---- licences (CG Motion and other apps with plans): the plans on the app's page, and My licences
+  const zarR = (n) => 'R' + Number(n || 0).toLocaleString('en-ZA', { maximumFractionDigits: 0 }).replace(/\u00a0|,/g, ' ');
+  const PER = { month: ' / month', year: ' / year', once: ' once-off', updates: ' / year' };
+  function plansBox(p, slug) {
+    const box = el('div');
+    get('/api/licenses/status/' + encodeURIComponent(slug)).then((st) => {
+      const plans = (st.plans || []).filter((x) => !x.forOnce);
+      if (!plans.length) return;
+      const buy = async (plan, btn) => {
+        if (!D.me) return signIn(`Sign in to buy ${p.name} ${plan.name}: the licence is kept on your account.`);
+        btn.disabled = true;
+        try { await payGo(`/api/public/software/${encodeURIComponent(slug)}/plans/${encodeURIComponent(plan.id)}/buy`); } catch (x) { say(x.message); btn.disabled = false; }
+      };
+      box.replaceChildren(el('h2', { class: 'sec' }, 'Plans'),
+        !st.enforce ? el('div', { class: 'push-inline lic-beta' }, el('span', {}, el('b', {}, 'Free while in beta. '), `Every feature of ${p.name} is unlocked for now, no licence needed. Buying a plan now supports the work and your licence is ready the day plans switch on.`)) : null,
+        el('div', { class: 'lic-plans' },
+          el('div', { class: 'lic-plan' }, el('div', { class: 'lic-name' }, 'Free'), el('div', { class: 'lic-price' }, 'R0'), el('div', { class: 'sub' }, 'Every tool, with a small watermark on exports. For learning and trying it out.')),
+          plans.map((x) => el('div', { class: 'lic-plan' + (x.id === 'pro-year' ? ' best' : '') }, x.id === 'pro-year' ? el('div', { class: 'lic-tag' }, 'Best value') : null,
+            el('div', { class: 'lic-name' }, x.name), el('div', { class: 'lic-price' }, zarR(x.price), el('span', { class: 'sub' }, PER[x.kind] || '')),
+            el('div', { class: 'sub' }, [x.note, x.seats ? `${x.seats} computer${x.seats === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')),
+            st.payments ? el('button', { class: 'primary', onclick: (e) => buy(x, e.target) }, x.kind === 'month' || x.kind === 'year' ? 'Subscribe' : 'Buy') : el('span', { class: 'sub' }, 'Buying here is coming soon.')))),
+        D.me ? el('p', { class: 'sub' }, 'Already bought? Your keys are on ', el('a', { href: '/account/licences', 'data-nav': '' }, 'My licences'), '.') : null);
+    }).catch(() => {});
+    return box;
+  }
+  function licencesPage() {
+    document.title = 'My licences – ' + (D.site || 'RegemarkFP');
+    const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
+    if (!D.me) { box.replaceChildren(el('div', { class: 'empty' }, 'Sign in to see your licences. ', signInButton())); return [el('h1', {}, 'My licences'), box]; }
+    const day = (t) => new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    const STATUS = { active: 'Active', cancelled: 'Cancelled (runs to the end of the period)', expired: 'Expired', revoked: 'Revoked' };
+    const load = () => get('/api/licenses/mine').then((r) => {
+      if (!r.list.length) return box.replaceChildren(el('div', { class: 'empty' }, 'No licences on this account yet. ', el('a', { href: '/software', 'data-nav': '' }, 'See the software')));
+      box.replaceChildren(paidNotice(load) || '', r.list.map((l) => el('div', { class: 'lic-card' },
+        el('div', { class: 'lic-head' }, el('b', {}, `${l.productName || l.product} · ${l.planName}`), el('span', { class: 'lic-st ' + l.status }, STATUS[l.status] || l.status)),
+        el('div', { class: 'lic-key' }, el('code', {}, l.key), el('button', { class: 'sm', onclick: async (e) => { try { await navigator.clipboard.writeText(l.key); e.target.textContent = '✓ Copied'; } catch { say('Select the key and copy it'); } } }, 'Copy')),
+        el('div', { class: 'sub' }, [l.validUntil ? (l.renews ? 'Renews ' : 'Valid until ') + day(l.validUntil) : 'Yours to keep', l.updatesUntil ? 'Updates until ' + day(l.updatesUntil) : '', `${l.activations.length} of ${l.seats} computers`].filter(Boolean).join(' · ')),
+        l.activations.length ? el('div', { class: 'up-list' }, l.activations.map((a) => el('div', { class: 'up-row' },
+          el('div', { class: 'what' }, el('b', {}, a.name || 'Computer'), el('span', { class: 'sub' }, [a.version && 'v' + a.version, 'last seen ' + day(a.seen || a.at)].filter(Boolean).join(' · '))),
+          el('button', { class: 'sm', onclick: async (e) => { if (!(await ask({ title: 'Remove this computer?', text: `${a.name || 'It'} stops using this licence (it falls back to the free version) and the seat is free for another computer.`, ok: 'Remove' }))) return; e.target.disabled = true; try { await post(`/api/licenses/mine/${encodeURIComponent(l.id)}/deactivate`, { machine: a.machine }); load(); } catch (x) { say(x.message); e.target.disabled = false; } } }, 'Remove')))) : el('div', { class: 'sub' }, 'Not used on a computer yet. In the app: Help → Licence…, paste the key, Activate.'),
+        !l.validUntil && l.updatesPrice && l.status === 'active' ? el('button', { class: 'sm lic-more', onclick: async (e) => { e.target.disabled = true; try { await payGo(`/api/public/software/${encodeURIComponent(l.product)}/plans/updates-year/buy`, { license: l.id }); } catch (x) { say(x.message); e.target.disabled = false; } } }, `Add a year of updates · ${zarR(l.updatesPrice)}`) : null)));
+    }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
+    load();
+    return [el('h1', {}, 'My licences'), box];
   }
 
   // ---- a client's page (/client/<key>): one production, shared by the production company
@@ -1807,7 +1854,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     let menu = null;
     const toggle = (e) => { e.stopPropagation(); if (menu) { menu.remove(); menu = null; return; }
       menu = el('div', { class: 'me-menu' }, el('div', { class: 'who' }, el('b', {}, m.name || ''), el('div', { class: 'sub' }, m.email)),
-        m.teams ? el('a', { href: '/app' }, 'Studio') : null, el('a', { href: '/subscriptions', 'data-nav': '' }, 'Subscriptions'), el('a', { href: '/notifications', 'data-nav': '' }, 'Notifications'), el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); signOut(); } }, 'Sign out'));
+        m.teams ? el('a', { href: '/app' }, 'Studio') : null, el('a', { href: '/subscriptions', 'data-nav': '' }, 'Subscriptions'), el('a', { href: '/account/licences', 'data-nav': '' }, 'My licences'), el('a', { href: '/notifications', 'data-nav': '' }, 'Notifications'), el('a', { href: '#', onclick: (ev) => { ev.preventDefault(); signOut(); } }, 'Sign out'));
       // client portals of this email (a client of a production company): one link each
       const box = menu;
       get('/api/public/my-portals').then((r) => { if (box.isConnected && r.portals.length) box.insertBefore(el('div', { class: 'me-portals' }, el('div', { class: 'sub small' }, r.portals.length > 1 ? 'Client portals' : 'Client portal'), r.portals.map((x) => el('a', { href: x.url }, x.client))), box.children[1] || null); }).catch(() => {});
@@ -1882,6 +1929,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     else if (p === '/channels') view = channelsPage();
     else if (p === '/subscriptions') view = subscriptionsPage();
     else if (p === '/notifications') view = notificationsPage();
+    else if (p === '/account/licences') view = licencesPage();
     else if (p === '/book') view = await bookPage(params.get('service') || '');
     else if (p === '/legal' || p === '/terms' || p === '/privacy') view = legalPage(p.slice(1));
     else if (p === '/' || p === '') view = await landingPage();

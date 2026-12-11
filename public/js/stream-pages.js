@@ -370,6 +370,50 @@
     return { el: h('div', {}, pageHead('YouTube Live'), h('p', { class: 'dim', style: { marginTop: '-8px' } }, 'Schedule live broadcasts on your YouTube channel. With a production, the website sends its stream to YouTube while it is live.'), box) };
   };
 
+  // ---- licences for the apps sold on the website (CG Motion): the beta switch, plan prices, keys issued by hand
+  function licencesCard(slug = 'cg-motion') {
+    const box = h('div', { class: 'card' }, h('h2', {}, 'Licences'), h('div', { class: 'dim' }, 'Loading…'));
+    const day = (t) => (t ? new Date(t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+    const paint = async () => {
+      let d;
+      try { d = await api('GET', '/api/licenses/admin/' + slug); } catch (e) { box.replaceChildren(h('h2', {}, 'Licences'), h('p', { class: 'dim' }, e.message)); return; }
+      const st = d.status, plans = d.plans.map((x) => ({ ...x }));
+      const enforce = h('input', { type: 'checkbox', checked: st.enforce });
+      const rows = plans.map((x) => h('tr', {}, h('td', {}, x.name), h('td', { class: 'dim small' }, x.kind),
+        h('td', {}, h('input', { type: 'number', min: 0, step: 1, value: x.price, style: { width: '90px' }, oninput: (e) => { x.price = Number(e.target.value); } })),
+        h('td', {}, h('input', { type: 'number', min: 0, max: 50, value: x.seats, style: { width: '60px' }, oninput: (e) => { x.seats = Number(e.target.value); } })),
+        h('td', {}, h('label', { class: 'row small', style: { gap: '4px' } }, h('input', { type: 'checkbox', checked: !x.hidden, onchange: (e) => { x.hidden = !e.target.checked; } }), 'Shown'))));
+      const save = async (body, msg) => { try { await api('PUT', '/api/licenses/settings', { slug, ...body }); toast(msg); paint(); } catch (e) { oops(e); } };
+      const issueBox = () => {
+        const f = { email: h('input', { type: 'email', placeholder: 'their@email.com' }), plan: h('select', {}, plans.filter((x) => !x.forOnce).map((x) => h('option', { value: x.id }, x.name))),
+          days: h('input', { type: 'number', min: 0, value: 0, style: { width: '80px' } }), note: h('input', { placeholder: 'Why (e.g. beta tester, sponsor)' }), send: h('input', { type: 'checkbox', checked: true }) };
+        modal({ title: 'Give a licence', body: h('div', {},
+          h('label', { class: 'fld' }, h('div', { class: 'dim small' }, 'Email'), f.email), h('label', { class: 'fld' }, h('div', { class: 'dim small' }, 'Plan'), f.plan),
+          h('label', { class: 'fld' }, h('div', { class: 'dim small' }, 'Days it works (0 = keeps working, with a year of updates)'), f.days), h('label', { class: 'fld' }, h('div', { class: 'dim small' }, 'Note'), f.note),
+          h('label', { class: 'row', style: { gap: '8px' } }, f.send, 'Email them the key')),
+          actions: [{ label: 'Cancel' }, { label: 'Give licence', primary: true, onClick: async () => { const l = await api('POST', '/api/licenses/admin/issue', { product: slug, email: f.email.value, plan: f.plan.value, days: Number(f.days.value), note: f.note.value, send: f.send.checked }); toast('Licence ' + l.key + ' made'); paint(); } }] });
+      };
+      box.replaceChildren(h('h2', {}, 'Licences – CG Motion'),
+        h('p', {}, h('span', { class: 'led ' + (st.enforce ? 'ok' : 'warn') }), ' ', st.enforce ? 'Plans are switched on: CG Motion without a licence exports with a watermark.' : 'Beta: everything in CG Motion is unlocked for everyone. People can still buy plans; their licences are ready when you switch plans on.'),
+        h('div', { class: 'row', style: { gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '16px' } }, h('label', { class: 'row', style: { gap: '8px' } }, enforce, 'Plans switched on (no licence = free version with watermark)'),
+          h('button', { onclick: () => save({ enforce: enforce.checked }, enforce.checked ? 'Plans are on' : 'Back to beta: everything unlocked') }, 'Save switch')),
+        h('h3', {}, 'Plans and prices (Rand)'),
+        h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'Plan'), h('th', {}, 'Kind'), h('th', {}, 'Price'), h('th', {}, 'Computers'), h('th', {}, ''))), h('tbody', {}, rows))),
+        h('div', { class: 'row', style: { gap: '8px', margin: '8px 0 14px' } }, h('button', { class: 'primary', onclick: () => save({ plans }, 'Prices saved') }, 'Save prices'),
+          h('button', { class: 'ghost sm', onclick: async () => { if (await UI.confirmBox('Put the plans back to the standard prices?', 'Yes')) save({ plans: null }, 'Standard prices'); } }, 'Standard prices')),
+        h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', {}, `Licences (${d.list.length})`), h('button', { onclick: issueBox }, '+ Give a licence')),
+        d.list.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'Who'), h('th', {}, 'Plan'), h('th', {}, 'Key'), h('th', {}, 'Until'), h('th', {}, 'Computers'), h('th', {}, ''))),
+          h('tbody', {}, d.list.map((l) => h('tr', {}, h('td', { class: 'small' }, l.email), h('td', { class: 'small' }, l.planName, ' ', h('span', { class: 'pill ' + (l.status === 'active' ? 'ok' : l.status === 'cancelled' ? '' : 'bad') }, l.status)),
+            h('td', {}, h('code', { class: 'small' }, l.key)), h('td', { class: 'small nowrap' }, l.validUntil ? day(l.validUntil) : 'Keeps', l.updatesUntil ? h('div', { class: 'dim' }, 'updates ' + day(l.updatesUntil)) : null),
+            h('td', { class: 'small' }, `${l.activations.length} / ${l.seats}`), h('td', { class: 'r nowrap' },
+              l.activations.length ? h('button', { class: 'sm ghost', onclick: async () => { try { await api('POST', '/api/licenses/admin/change/' + l.id, { clearActivations: true }); toast('Computers cleared'); paint(); } catch (e) { oops(e); } } }, 'Clear computers') : null, ' ',
+              l.status !== 'revoked' ? h('button', { class: 'sm ghost danger', onclick: async () => { if (!(await UI.confirmBox(`Revoke ${l.key} (${l.email})? CG Motion stops accepting it at its next check.`, 'Revoke'))) return; try { await api('POST', '/api/licenses/admin/change/' + l.id, { status: 'revoked' }); paint(); } catch (e) { oops(e); } } }, 'Revoke')
+                : h('button', { class: 'sm', onclick: async () => { try { await api('POST', '/api/licenses/admin/change/' + l.id, { status: 'active' }); paint(); } catch (e) { oops(e); } } }, 'Restore'))))))) : h('p', { class: 'dim' }, 'No licences yet.'));
+    };
+    paint();
+    return box;
+  }
+
   // ---- PayFast: one merchant account for the website (tickets and passes, invoices, booking deposits, software)
   function payfastCard() {
     const box = h('div', { class: 'card' }, h('h2', {}, 'PayFast (payments)'), h('div', { class: 'dim' }, 'Loading…'));
@@ -527,6 +571,7 @@
         pushCard(),
         whatsappCard(),
         payfastCard(),
+        licencesCard(),
         ytliveServerCard(),
         h('div', { class: 'card' }, h('h2', {}, 'After it has run'),
           h('ol', { style: { margin: '0 0 0 18px', padding: 0, lineHeight: 1.8 } },
