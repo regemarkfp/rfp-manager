@@ -43,6 +43,10 @@ test('comparison at this stage + stream title for Graphics control', async () =>
       assert.match(d.line2, /EAG WERE 34-1/);
       assert.match(d.line2, /18-0/);
       assert.equal(String(d.compare_runs), '34');
+      // keyboard shortcuts are kept for the team (1.21.12)
+      await sc.send('gfx', 'hotkeys', { map: { 'g:worm:Worm fullscreen': { key: 'F5', page: 'main' }, take: { key: 'Shift+T' }, bad: { key: '' } } });
+      await until(() => sc.state.hotkeys && sc.state.hotkeys.take, 3000, 'hotkeys');
+      assert.deepEqual(sc.state.hotkeys, { 'g:worm:Worm fullscreen': { key: 'F5', page: 'main' }, take: { key: 'Shift+T', page: '' } });
     } finally { sc.close(); }
   } finally { await app.stop(); }
 });
