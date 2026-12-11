@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.23.2
+
+- **Approximate prices in other currencies** on app plans (`/software/<slug>`): under each rand price a line like "≈ $10.85" in the visitor's currency (picked from the browser's region: USD, EUR, GBP, AUD, NZD, CAD, INR; South African visitors see rand only), with a "Show prices also in" menu that is remembered, and a note that people are charged in rand (PayFast) and their bank converts. Rates: the European Central Bank's daily reference rates (Frankfurter API, no key), fetched at most twice a day and kept (`lib/fx.js`, config `fxUrl`); a site admin can type a rate by hand ("1 USD = 18.40 ZAR") in Settings → Server → Licences, or fetch today's rates. `PUT /api/fx`. `tests/fx.test.js`.
+
+### 1.23.1
+
+- **404 page**: a website address that doesn't exist now shows an "off air" page in the site's look instead of plain text on black: the RFP logo, a slanted panel of SMPTE colour bars (75% bars, castellations, PLUGE) with a black station-ident box "404 · NO SIGNAL", "This page is off air" with the address that was asked for, and buttons to Home, Browse, Matches and Software. It animates in (the bars wipe in, the ident box rises, the buttons follow; the bars roll now and then like a losing signal, the OFF AIR light pulses, a slow scan line passes) and keeps still for people who turn animations off. The answer is still a real 404; files, pictures and the API keep their plain 404 answers (`public/404.html`, `tests/notfound.test.js`).
+
 ### 1.23.0
 
 Licences for the apps sold on the website, starting with CG Motion (plans can stay switched off while in beta).
