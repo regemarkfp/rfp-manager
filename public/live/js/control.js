@@ -23,6 +23,7 @@
     sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
   };
   let navMode = null;
+  let bugDraft = null;      // text typed for the score bar strip, kept while the page redraws (1.21.15)
   const mode = () => (CG.isSportMode() ? 'sport' : 'cricket');
   function renderSide() {
     const m = mode();
@@ -216,16 +217,18 @@
         <div class="bat">
           ${seg('', 'BATTING - QUICK GRAPHICS', `<div class="gbtns">
             ${P('batting_card', 'Batting card fullscreen', inn)}${P('player_lt', 'On strike batsman LT', who(striker))}${P('batter_lt', 'On strike batsman stats', Object.assign(who(striker), inn))}${P('partnerships_fs', 'Partnerships fullscreen', inn)}
-            ${P('batters_lt', 'Batting card mini')}${P('player_lt', 'Off strike batsman LT', who(other))}${P('batter_lt', 'Off strike batsman stats', Object.assign(who(other), inn))}${P('partnership_lt', 'Current partnership')}</div>`)}
+            ${P('batting_mini', 'Batting card mini', inn)}${P('player_lt', 'Off strike batsman LT', who(other))}${P('batter_lt', 'Off strike batsman stats', Object.assign(who(other), inn))}${P('partnership_lt', 'Current partnership')}</div>`)}
           <div class="panel gc-bug" data-seg data-own="1"><h4>SCOREBAR <span class="st" id="bug-st">OFF AIR</span></h4>
             <div class="acts"><button class="gc-b" id="bug-to" data-hk="bug:to" title="Takes the score bar to air, or animates it to the variant chosen below">ANIMATE TO</button><button class="gc-b" id="bug-out" data-hk="bug:out" title="Takes the score bar off air">ANIMATE OUT</button></div>
             <div class="kv"><span>VARIANT</span><select id="bug-var"><option value="large">LARGE SCOREBAR</option><option value="mini">MINI SCOREBAR</option></select>
-              <span>LABEL</span><input id="bug-label" list="bug-labels" placeholder="DROPDOWN OR TEXT VALUE" title="The line under the score (bug strip / ticker line). Pick one or type, then Enter. Empty: the last wicket or the partnership."><datalist id="bug-labels"></datalist></div>
+              <span>LABEL</span><select id="bug-pick" title="The line under the score (bug strip / ticker line). Picking one shows it straight away."></select>
+              <span>TEXT</span><div class="bl-row"><input id="bug-label" placeholder="TYPE, THEN UPDATE" title="Type your own line. Viewers only see it when you press UPDATE (or Enter)."><button class="gc-b" id="bug-set" title="Shows the typed text on the score bar">UPDATE</button></div>
+              <span>AUTO</span><label class="chk bl-auto"><input type="checkbox" id="bug-auto"> MOMENTS (WICKET, 50, 100, PARTNERSHIPS…) <b id="bug-moment"></b></label></div>
             <div class="gbtns" style="display:none">${gbtn('scorebug')}</div></div>
         </div>
         ${seg('q3', 'BOWLING - QUICK GRAPHICS', `<div class="gbtns">
           ${P('bowling_card', 'Bowling card fullscreen', inn)}${P('player_lt', 'Bowler lower third', who(bowlNow))}${P('wagon_fs', 'Wagon wheel', {}, striker ? striker.tvName : '')}
-          ${P('over_summary', 'Bowling card mini', {}, 'this over')}${P('bowler_lt', 'Bowler stats', Object.assign(who(bowlNow), inn))}${P('fow_fs', 'Fall of wickets', inn)}</div>`)}
+          ${P('bowling_mini', 'Bowling card mini', inn)}${P('bowler_lt', 'Bowler stats', Object.assign(who(bowlNow), inn))}${P('fow_fs', 'Fall of wickets', inn)}</div>`)}
         ${seg('q3', 'MATCH - QUICK GRAPHICS', `<div class="gbtns">
           ${P('match_intro', 'Ident fullscreen')}${P('status_lt', 'Match situation')}${P('worm', 'Worm fullscreen')}
           ${P('comparison_lt', 'Comparison', {}, cmp ? `${cmp.prevShort} were ${cmp.prevRuns}-${cmp.prevWkts}` : '')}${P('match_summary', 'Match summary fullscreen')}${P('manhattan', 'Manhattan fullscreen', inn)}</div>`)}
@@ -311,17 +314,29 @@
         ['TOURNAMENT', (m.tournament + (m.matchNumber ? ` · MATCH ${m.matchNumber}` : '')).toUpperCase()],
         ['UMPIRES', o.umpire1 || o.umpire2 ? `UMPIRES: ${o.umpire1} & ${o.umpire2}`.toUpperCase() : ''],
         ['PARTNERSHIP', c && c.partnerships.length && c.partnerships[c.partnerships.length - 1].current ? `PARTNERSHIP ${c.partnerships[c.partnerships.length - 1].runs} (${c.partnerships[c.partnerships.length - 1].balls})` : ''],
-        ['RUN RATE', c ? (c.target != null ? `REQUIRED RATE ${c.requiredRate}  ·  CURRENT RATE ${c.runRate}` : `RUN RATE ${c.runRate}${c.projectedScore ? '  ·  PROJECTED ' + c.projectedScore : ''}`) : ''],
+        // 1.21.15: required and current rate on their own or together
+        ['CURRENT RATE', c ? `CURRENT RATE ${c.runRate}` : ''],
+        ['REQUIRED RATE', c && c.target != null ? `REQUIRED RATE ${c.requiredRate}` : ''],
+        ['REQUIRED + CURRENT RATE', c && c.target != null ? `REQUIRED RATE ${c.requiredRate}  ·  CURRENT RATE ${c.runRate}` : ''],
+        ['RUN RATE + PROJECTED', c && c.target == null && c.projectedScore ? `RUN RATE ${c.runRate}  ·  PROJECTED ${c.projectedScore}` : ''],
         ['LAST WICKET', c && c.fow.length ? (() => { const f = c.fow[c.fow.length - 1]; return `LAST WICKET: ${f.name} ${f.playerRuns}  ·  ${f.wicket}-${f.score} (${f.over})`; })() : ''],
         ['COMMENTATORS', (m.commentators || []).length ? `COMMENTARY: ${m.commentators.join(' & ')}`.toUpperCase() : ''],
         ['DRINKS', 'DRINKS BREAK'], ['STRATEGIC TIME OUT', 'STRATEGIC TIME OUT'], ['REVIEW', 'REVIEW'],
       ].filter(x => x[1]);
-      $('#bug-labels', el).innerHTML = strips.map(([l, t]) => `<option value="${esc(t)}">${esc(l)}</option>`).join('');
-      const lab = $('#bug-label', el);
-      lab.value = s.gfx.strip || '';
-      const setLabel = () => CG.gfx('strip', { text: lab.value.trim() });
-      lab.onchange = setLabel;
+      // 1.21.15: a real drop-down (every option always there) and typed text that only goes on air with UPDATE
+      const pick = $('#bug-pick', el), lab = $('#bug-label', el), cur = s.gfx.moment ? '' : (s.gfx.strip || '');
+      const opts = [['', 'AUTOMATIC – LAST WICKET / PARTNERSHIP']].concat(strips.map(([l, t]) => [t, l + ': ' + t]));
+      if (cur && !opts.some(o => o[0] === cur)) opts.push([cur, 'TYPED: ' + cur]);
+      pick.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}">${esc(l)}</option>`).join('');
+      pick.value = cur;
+      pick.onchange = () => { bugDraft = null; CG.gfx('strip', { text: pick.value }); };
+      lab.value = bugDraft != null ? bugDraft : '';
+      lab.oninput = () => { bugDraft = lab.value; };
+      const setLabel = () => { const t = lab.value.trim(); bugDraft = null; CG.gfx('strip', { text: t }); lab.value = ''; };
+      $('#bug-set', el).onclick = setLabel;
       lab.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); setLabel(); lab.blur(); } };
+      const au = $('#bug-auto', el); au.checked = s.gfx.autoStrip !== false; au.onchange = () => CG.gfx('autoStrip', { enabled: au.checked });
+      $('#bug-moment', el).textContent = s.gfx.moment ? 'ON AIR: ' + s.gfx.moment : '';
       return el;
     },
 
