@@ -24,14 +24,15 @@ test('theme folders: loaded on the website, copied by the PC that uses the theme
   const put = (up, p, body) => fetch(`${cloud.url}/api/themes/upload/${up}?team=${team}&path=${encodeURIComponent(p)}`, { method: 'PUT', headers: { cookie: web.cookie(), 'x-rfp': '1' }, body });
   assert.equal((await put(st.data.upload, 'Demo/scorebar.html', TPL)).status, 200);
   assert.equal((await put(st.data.upload, 'Demo/lower_third.html', TPL)).status, 200);
+  assert.equal((await put(st.data.upload, 'Demo/batter_lt.html', TPL)).status, 200);     // named after one graphic (1.21.13)
   assert.equal((await put(st.data.upload, 'Demo/lib/run.js', 'window.x=1')).status, 200);
   assert.equal((await put(st.data.upload, '../evil.html', 'x')).status, 400, 'no paths out of the theme');
   const done = await web.post(`/api/themes/upload/${st.data.upload}/done?team=${team}`, {});
   assert.equal(done.status, 200, JSON.stringify(done.data));
-  assert.deepEqual(done.data.templates, ['lower_third', 'scorebar']);
+  assert.deepEqual(done.data.templates, ['batter_lt', 'lower_third', 'scorebar']);
   const thId = done.data.theme.id;
   assert.equal(done.data.theme.data.templateFolder, 'demo-league');
-  assert.deepEqual(done.data.theme.data.files.map((f) => f.path), ['lib/run.js', 'lower_third.html', 'scorebar.html']);
+  assert.deepEqual(done.data.theme.data.files.map((f) => f.path), ['batter_lt.html', 'lib/run.js', 'lower_third.html', 'scorebar.html']);
   // a preview in the Studio for team members only
   assert.equal((await web.get(`/themefiles/${thId}/scorebar.html`)).status, 200);
   assert.equal((await client(cloud.url).get(`/themefiles/${thId}/scorebar.html`)).status, 403);
@@ -60,6 +61,9 @@ test('theme folders: loaded on the website, copied by the PC that uses the theme
   const cat = pc.gfx.publicCatalog();
   const bug = cat.find((g) => g.id === 'scorebug');
   assert.ok(!bug.hidden && bug.template === 'demo-league/scorebar', 'the score bug plays the theme\'s scorebar.html');
+  const bat = cat.find((g) => g.id === 'batter_lt');
+  assert.ok(!bat.hidden && bat.template === 'demo-league/batter_lt', 'a file named after a graphic replaces just that graphic (1.21.13)');
+  assert.equal(cat.find((g) => g.id === 'bowler_lt').template, 'rfp/lowerthird', 'the other lower thirds keep theirs');
   assert.ok(cat.filter((g) => !g.user && g.template.startsWith('rfp/')).every((g) => g.hidden), 'the other built-in graphics hidden');
   assert.ok(cat.some((g) => g.user && !g.hidden && g.template === 'demo-league/lower_third'));
 
@@ -71,9 +75,9 @@ test('theme folders: loaded on the website, copied by the PC that uses the theme
   await until(async () => (await web.get('/api/docs?team=' + team)).data.docs.some((d) => d.type === 'graphic' && d.data.template === 'demo-league/lower_third'), 6000, 'the PC\'s graphics to reach the website');
   const del = await web.del(`/api/themes/${thId}/file?team=${team}&path=lower_third`);
   assert.equal(del.status, 200, JSON.stringify(del.data));
-  assert.deepEqual(del.data.templates, ['scorebar']);
+  assert.deepEqual(del.data.templates, ['batter_lt', 'scorebar']);
   assert.ok(!(await web.get('/api/docs?team=' + team)).data.docs.some((d) => d.type === 'graphic' && !d.deleted && d.data.template === 'demo-league/lower_third'));
-  await until(async () => { const d = await pc.store.get(thId); return d && d.data.files.length === 2; }, 6000, 'the smaller theme to reach the PC');
+  await until(async () => { const d = await pc.store.get(thId); return d && d.data.files.length === 3; }, 6000, 'the smaller theme to reach the PC');
   await pc.themeSync.run();
   assert.ok(!fs.existsSync(path.join(tdir, 'demo-league', 'lower_third.html')));
 
