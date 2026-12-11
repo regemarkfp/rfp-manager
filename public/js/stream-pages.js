@@ -393,6 +393,20 @@
           h('label', { class: 'row', style: { gap: '8px' } }, f.send, 'Email them the key')),
           actions: [{ label: 'Cancel' }, { label: 'Give licence', primary: true, onClick: async () => { const l = await api('POST', '/api/licenses/admin/issue', { product: slug, email: f.email.value, plan: f.plan.value, days: Number(f.days.value), note: f.note.value, send: f.send.checked }); toast('Licence ' + l.key + ' made'); paint(); } }] });
       };
+      // approximate prices on the website: today's ECB rates, or a rate typed here ("1 USD = 18.40 ZAR"; empty = automatic)
+      const fxBox = (fx) => {
+        if (!fx) return null;
+        const ins = {};
+        const rows = fx.currencies.concat(['USD', 'EUR', 'GBP', 'AUD', 'NZD', 'CAD', 'INR'].filter((c) => !fx.currencies.includes(c))).map((c) => {
+          ins[c] = h('input', { type: 'number', min: 0, step: 0.01, style: { width: '90px' }, value: fx.manual.includes(c) ? Math.round(100 / fx.rates[c]) / 100 : '', placeholder: fx.rates[c] ? (1 / fx.rates[c]).toFixed(2) : '—' });
+          return h('label', { class: 'row small', style: { gap: '6px' } }, `1 ${c} =`, ins[c], 'ZAR');
+        });
+        const put = async (extra) => { try { const body = { ...extra }; for (const c in ins) body[c] = ins[c].value; await api('PUT', '/api/fx', body); toast('Rates saved'); paint(); } catch (e) { oops(e); } };
+        return h('div', {}, h('h3', {}, 'Approximate prices in other currencies'),
+          h('p', { class: 'dim small' }, 'The website shows "≈ $11" under each price in the visitor\'s currency (people charge in rand through PayFast). ', fx.date ? `Automatic rates: European Central Bank, ${fx.date}.` : 'No automatic rates yet (the server could not reach the rates service).', ' Type a rate to use your own; leave it empty for the automatic one.'),
+          h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap', margin: '6px 0 8px' } }, rows),
+          h('div', { class: 'row', style: { gap: '8px', marginBottom: '16px' } }, h('button', { onclick: () => put({}) }, 'Save rates'), h('button', { class: 'ghost sm', onclick: () => put({ refresh: true }) }, 'Get today\'s rates')));
+      };
       box.replaceChildren(h('h2', {}, 'Licences – CG Motion'),
         h('p', {}, h('span', { class: 'led ' + (st.enforce ? 'ok' : 'warn') }), ' ', st.enforce ? 'Plans are switched on: CG Motion without a licence exports with a watermark.' : 'Beta: everything in CG Motion is unlocked for everyone. People can still buy plans; their licences are ready when you switch plans on.'),
         h('div', { class: 'row', style: { gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '16px' } }, h('label', { class: 'row', style: { gap: '8px' } }, enforce, 'Plans switched on (no licence = free version with watermark)'),
@@ -401,6 +415,7 @@
         h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'Plan'), h('th', {}, 'Kind'), h('th', {}, 'Price'), h('th', {}, 'Computers'), h('th', {}, ''))), h('tbody', {}, rows))),
         h('div', { class: 'row', style: { gap: '8px', margin: '8px 0 14px' } }, h('button', { class: 'primary', onclick: () => save({ plans }, 'Prices saved') }, 'Save prices'),
           h('button', { class: 'ghost sm', onclick: async () => { if (await UI.confirmBox('Put the plans back to the standard prices?', 'Yes')) save({ plans: null }, 'Standard prices'); } }, 'Standard prices')),
+        fxBox(st.fx),
         h('div', { class: 'row', style: { justifyContent: 'space-between' } }, h('h3', {}, `Licences (${d.list.length})`), h('button', { onclick: issueBox }, '+ Give a licence')),
         d.list.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'Who'), h('th', {}, 'Plan'), h('th', {}, 'Key'), h('th', {}, 'Until'), h('th', {}, 'Computers'), h('th', {}, ''))),
           h('tbody', {}, d.list.map((l) => h('tr', {}, h('td', { class: 'small' }, l.email), h('td', { class: 'small' }, l.planName, ' ', h('span', { class: 'pill ' + (l.status === 'active' ? 'ok' : l.status === 'cancelled' ? '' : 'bad') }, l.status)),

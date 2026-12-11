@@ -459,6 +459,22 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // ---- licences (CG Motion and other apps with plans): the plans on the app's page, and My licences
   const zarR = (n) => 'R' + Number(n || 0).toLocaleString('en-ZA', { maximumFractionDigits: 0 }).replace(/\u00a0|,/g, ' ');
   const PER = { month: ' / month', year: ' / year', once: ' once-off', updates: ' / year' };
+  // approximate prices in the visitor's currency (1.23.2): chosen from the browser's region, changeable, remembered
+  const EURO = 'AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK'.split(' ');
+  const CCY_OF = { US: 'USD', GB: 'GBP', AU: 'AUD', NZ: 'NZD', CA: 'CAD', IN: 'INR' };
+  function myCcy(fx) {
+    let c = null;
+    try { c = localStorage.getItem('rfp-ccy'); } catch { c = null; }
+    if (c === null) {
+      const region = ((navigator.languages || [navigator.language || '']).map((l) => (String(l).split('-')[1] || '').toUpperCase()).find(Boolean)) || '';
+      c = CCY_OF[region] || (EURO.includes(region) ? 'EUR' : region === 'ZA' || !region ? '' : 'USD');
+    }
+    return fx && fx.rates && fx.rates[c] ? c : '';
+  }
+  const approx = (zar, c, fx) => {
+    const v = zar * fx.rates[c];
+    try { return '≈ ' + new Intl.NumberFormat(undefined, { style: 'currency', currency: c, maximumFractionDigits: v < 20 ? 2 : 0, minimumFractionDigits: v < 20 ? 2 : 0 }).format(v); } catch { return `≈ ${c} ${v.toFixed(2)}`; }
+  };
   function plansBox(p, slug) {
     const box = el('div');
     get('/api/licenses/status/' + encodeURIComponent(slug)).then((st) => {
@@ -469,15 +485,25 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         btn.disabled = true;
         try { await payGo(`/api/public/software/${encodeURIComponent(slug)}/plans/${encodeURIComponent(plan.id)}/buy`); } catch (x) { say(x.message); btn.disabled = false; }
       };
-      box.replaceChildren(el('h2', { class: 'sec' }, 'Plans'),
+      const fx = st.fx && st.fx.currencies && st.fx.currencies.length ? st.fx : null;
+      let ccy = myCcy(fx);
+      const approxEls = [];
+      const paintFx = () => approxEls.forEach(([n, price]) => { n.textContent = ccy ? approx(price, ccy, fx) : ''; });
+      const ccyPick = fx ? el('label', { class: 'lic-ccy sub' }, 'Show prices also in ', el('select', { onchange: (e) => { ccy = e.target.value; try { localStorage.setItem('rfp-ccy', ccy); } catch { /* private window */ } paintFx(); note.hidden = !ccy; } },
+        el('option', { value: '' }, 'Rand only'), fx.currencies.map((c) => el('option', { value: c, selected: c === ccy }, c)))) : null;
+      const note = el('p', { class: 'sub lic-fxnote', hidden: !ccy }, `Prices are charged in South African rand (ZAR); your bank converts them. Other currencies are approximate${fx && fx.date ? `, at the European Central Bank rate of ${new Date(fx.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}.`);
+      const fxLine = (price) => { if (!fx) return null; const n = el('div', { class: 'lic-approx' }); approxEls.push([n, price]); return n; };
+      box.replaceChildren(el('div', { class: 'lic-top' }, el('h2', { class: 'sec' }, 'Plans'), ccyPick),
         !st.enforce ? el('div', { class: 'push-inline lic-beta' }, el('span', {}, el('b', {}, 'Free while in beta. '), `Every feature of ${p.name} is unlocked for now, no licence needed. Buying a plan now supports the work and your licence is ready the day plans switch on.`)) : null,
         el('div', { class: 'lic-plans' },
-          el('div', { class: 'lic-plan' }, el('div', { class: 'lic-name' }, 'Free'), el('div', { class: 'lic-price' }, 'R0'), el('div', { class: 'sub' }, 'Every tool, with a small watermark on exports. For learning and trying it out.')),
+          el('div', { class: 'lic-plan' }, el('div', { class: 'lic-name' }, 'Free'), el('div', { class: 'lic-price' }, 'R0'), fx ? el('div', { class: 'lic-approx' }) : null, el('div', { class: 'sub' }, 'Every tool, with a small watermark on exports. For learning and trying it out.')),
           plans.map((x) => el('div', { class: 'lic-plan' + (x.id === 'pro-year' ? ' best' : '') }, x.id === 'pro-year' ? el('div', { class: 'lic-tag' }, 'Best value') : null,
-            el('div', { class: 'lic-name' }, x.name), el('div', { class: 'lic-price' }, zarR(x.price), el('span', { class: 'sub' }, PER[x.kind] || '')),
+            el('div', { class: 'lic-name' }, x.name), el('div', { class: 'lic-price' }, zarR(x.price), el('span', { class: 'sub' }, PER[x.kind] || '')), fxLine(x.price),
             el('div', { class: 'sub' }, [x.note, x.seats ? `${x.seats} computer${x.seats === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')),
             st.payments ? el('button', { class: 'primary', onclick: (e) => buy(x, e.target) }, x.kind === 'month' || x.kind === 'year' ? 'Subscribe' : 'Buy') : el('span', { class: 'sub' }, 'Buying here is coming soon.')))),
+        note,
         D.me ? el('p', { class: 'sub' }, 'Already bought? Your keys are on ', el('a', { href: '/account/licences', 'data-nav': '' }, 'My licences'), '.') : null);
+      paintFx();
     }).catch(() => {});
     return box;
   }
