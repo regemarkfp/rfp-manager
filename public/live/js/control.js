@@ -30,8 +30,8 @@
     const key = m + items.length;
     if (navMode !== key) {
       navMode = key;
-      $('#side').innerHTML = items.map(([p, l]) => `<button class="tab${p === 'production' ? ' sm' : ''}" data-page="${p}">${l}</button>`).join('') +
-        '<button class="tab sm" data-page="log">AMCP Log</button><button class="tab sm" data-page="settings">Settings</button>';
+      $('#side').innerHTML = items.map(([p, l]) => `<button class="tab${p === 'production' ? ' sm' : ''}" data-page="${p}" data-hk="tab:${p}">${l}</button>`).join('') +
+        '<button class="tab sm" data-page="log" data-hk="tab:log">AMCP Log</button><button class="tab sm" data-page="settings" data-hk="tab:settings">Settings</button>';
       $$('#side .tab').forEach(t => t.onclick = () => { page = t.dataset.page; CG.store.set('ctlPage', page); renderCenter(); });
     }
     if (page === 'match' && m === 'cricket') page = 'main';
@@ -82,6 +82,7 @@
     if (cas && s) cas.textContent = s.caspar.enabled === false ? 'BROWSER OUTPUT' : 'CASPARCG';
     if (srv) srv.innerHTML = CG.connected ? `SERVER<br>${esc((s && s.rfp && s.rfp.version) || '')}` : 'SERVER<br>OFFLINE';
   };
+  const phone = () => document.documentElement.classList.contains('gc-phone-doc');
   // PREVIOUS MATCH / NEXT MATCH: the match before / after the one on air (same sport, by date and time). Press twice: it changes what is on air.
   let sure = null;
   function nearMatches() {
@@ -97,7 +98,7 @@
       const b = $(id), f = i >= 0 ? list[i + step] : null;
       b.disabled = !r.local || !f;
       b.title = f ? `${step < 0 ? 'Before' : 'After'} this: ${f.name} · ${f.date} ${f.time}` + '\nPress twice to put it on air' : r.local ? 'No other match' : 'Only on the production PC';
-      if (!(sure && sure.id === id)) { b.classList.remove('sure'); b.textContent = step < 0 ? 'PREVIOUS MATCH' : 'NEXT MATCH'; }
+      if (!(sure && sure.id === id)) { b.classList.remove('sure'); b.textContent = phone() ? (step < 0 ? '◀ MATCH' : 'MATCH ▶') : step < 0 ? 'PREVIOUS MATCH' : 'NEXT MATCH'; }
       b.onclick = () => {
         if (!f) return;
         if (sure && sure.id === id && sure.f === f.id) {
@@ -107,7 +108,7 @@
         }
         if (sure) clearTimeout(sure.t);
         sure = { id, f: f.id, t: setTimeout(() => { sure = null; renderMatchNav(); }, 4000) };
-        b.classList.add('sure'); b.textContent = 'SURE? ' + (f.name || '').toUpperCase().slice(0, 26);
+        b.classList.add('sure'); b.textContent = phone() ? 'SURE?' : 'SURE? ' + (f.name || '').toUpperCase().slice(0, 26);
       };
     }
   }
@@ -120,7 +121,7 @@
     if (!d) return '';
     const params = opts.params || {};
     const kind = { bug: 'BUG', lt: 'LT', fs: 'FS', wipe: 'WIPE' }[d.kind] || '';
-    return `<button class="gbtn" data-g="${id}" data-name="${esc(opts.label || d.name)}" data-params='${esc(JSON.stringify(params))}' title="${esc(d.name + (d.description ? ' – ' + d.description : ''))}">
+    return `<button class="gbtn" data-g="${id}" data-hk="${esc('g:' + id + ':' + (opts.label || d.name))}" data-name="${esc(opts.label || d.name)}" data-params='${esc(JSON.stringify(params))}' title="${esc(d.name + (d.description ? ' – ' + d.description : ''))}">
       <span class="kind">${kind}${d.replacedBy ? ' · THEME' : ''}</span><span class="nm">${esc(opts.label || d.name)}</span>${opts.sub ? `<span class="ds">${esc(opts.sub)}</span>` : ''}</button>`;
   }
   function groupButtons(group, params) {
@@ -175,6 +176,7 @@
     center.appendChild(fn());
     wireButtons(center);
     center.scrollTop = scroll;
+    if (CG.paintKeys) CG.paintKeys();
   }
 
   function inningsPicker(onPick) {
@@ -216,7 +218,7 @@
             ${P('batting_card', 'Batting card fullscreen', inn)}${P('player_lt', 'On strike batsman LT', who(striker))}${P('batter_lt', 'On strike batsman stats', Object.assign(who(striker), inn))}${P('partnerships_fs', 'Partnerships fullscreen', inn)}
             ${P('batters_lt', 'Batting card mini')}${P('player_lt', 'Off strike batsman LT', who(other))}${P('batter_lt', 'Off strike batsman stats', Object.assign(who(other), inn))}${P('partnership_lt', 'Current partnership')}</div>`)}
           <div class="panel gc-bug" data-seg data-own="1"><h4>SCOREBAR <span class="st" id="bug-st">OFF AIR</span></h4>
-            <div class="acts"><button class="gc-b" id="bug-to" title="Takes the score bar to air, or animates it to the variant chosen below">ANIMATE TO</button><button class="gc-b" id="bug-out" title="Takes the score bar off air">ANIMATE OUT</button></div>
+            <div class="acts"><button class="gc-b" id="bug-to" data-hk="bug:to" title="Takes the score bar to air, or animates it to the variant chosen below">ANIMATE TO</button><button class="gc-b" id="bug-out" data-hk="bug:out" title="Takes the score bar off air">ANIMATE OUT</button></div>
             <div class="kv"><span>VARIANT</span><select id="bug-var"><option value="large">LARGE SCOREBAR</option><option value="mini">MINI SCOREBAR</option></select>
               <span>LABEL</span><input id="bug-label" list="bug-labels" placeholder="DROPDOWN OR TEXT VALUE" title="The line under the score (bug strip / ticker line). Pick one or type, then Enter. Empty: the last wicket or the partnership."><datalist id="bug-labels"></datalist></div>
             <div class="gbtns" style="display:none">${gbtn('scorebug')}</div></div>
@@ -253,7 +255,7 @@
         const first = full.toUpperCase().endsWith(sur) ? full.slice(0, full.length - sur.length).trim() : full.split(' ').slice(0, -1).join(' ');
         return `<td class="nm"><i>${esc(first.toUpperCase())}</i> <b>${esc(sur)}</b>${extra ? `<span class="st">${esc(extra)}</span>` : ''}</td>`;
       };
-      const sb = (id, label, params) => def(id) ? `<button class="sb" data-g="${id}" data-name="${esc(label)}" data-params='${esc(JSON.stringify(params))}'>${label}</button>` : '';
+      const sb = (id, label, params) => def(id) ? `<button class="sb" data-g="${id}" data-hk="${esc(`g:${id}:${label}:${params.playerId || ''}`)}" data-name="${esc(label)}" data-params='${esc(JSON.stringify(params))}'>${label}</button>` : '';
       const tb = $('#t-bat', el), tw = $('#t-bowl', el);
       tb.innerHTML = `<h4>CURRENT INNINGS - <b>BATTING</b> <span class="st"></span></h4>`;
       tw.innerHTML = `<h4>CURRENT INNINGS - <b>BOWLING</b> <span class="st"></span></h4>`;
@@ -279,7 +281,7 @@
         (c.overList || []).forEach(o => { let n = 0; (o.balls || []).forEach(l => { const legal = !/wd|nb/.test(l); const pos = (o.over - 1) * bpo + n; if (/W/.test(l)) evs.push(['w', 'W', pos, o.over, n]); else if (/^(4|6)$/.test(l)) evs.push(['b', l, pos, o.over, n]); if (legal) n++; }); at = Math.max(at, (o.over - 1) * bpo + n); });
         const len = Math.max(c.maxBalls || 0, at, 1);
         let last = -9, up = false;      // two events close together: the second one sits above
-        tl.innerHTML = `<span class="tl-l">TIMELINE:</span><div class="tl-line">${evs.map(([k, l, pos, ov, n]) => { const x = pos / len * 100; up = x - last < 1.6 ? !up : false; last = x; return `<span class="${k}${up ? ' up' : ''}" style="left:${x.toFixed(2)}%" title="Over ${ov - 1}.${n + 1}">${esc(l)}</span>`; }).join('')}<i style="left:${(at / len * 100).toFixed(2)}%"></i></div>`;
+        tl.innerHTML = `<span class="tl-l">TIMELINE:</span><div class="tl-line">${evs.map(([k, l, pos, ov, n]) => { const x = pos / len * 100; up = x - last < 1.6 ? !up : false; last = x; return `<span class="${k}${up ? ' up' : ''}" style="left:${x.toFixed(2)}%" title="Over ${ov - 1}.${n + 1}">${esc(l)}</span>`; }).join('')}<i style="left:${(at / len * 100).toFixed(2)}%"></i>${Array.from({ length: Math.floor(len / bpo) }, (_, o) => `<em class="${(o + 1) % 5 ? '' : 'five'}" style="left:${((o + 1) * bpo / len * 100).toFixed(2)}%" title="End of over ${o + 1}">${(o + 1) % 5 ? '' : `<span>${o + 1}</span>`}</em>`).join('')}</div>`;
       } else tl.remove();
       // the score bar: variant (large / mini) and label (the line under the score)
       const bugE = () => st().gfx.onAir.find(x => x.graphicId === 'scorebug' && !x.preview);
@@ -290,7 +292,7 @@
       $('#bug-to', el).classList.toggle('on', !!on);
       $('#bug-var', el).value = size();
       $('#bug-to', el).onclick = () => {
-        const e = bugE(), v = $('#bug-var').value;
+        const e = bugE(), v = ($('#bug-var') || {}).value || size();
         CG.store.set('bugSize', v);
         if (e) CG.gfx('invoke', { key: e.key, method: v });
         else { CG.gfx('show', { id: 'scorebug', params: {}, overrides: {}, preview: false }); if (v === 'mini') setTimeout(() => { const x = bugE(); if (x) CG.gfx('invoke', { key: x.key, method: 'mini' }); }, 1200); }
@@ -638,6 +640,14 @@
 
     settings() {
       const s = st(), c = s.caspar.settings;
+      const keys = Object.entries(s.hotkeys || {}).sort((a, b) => String(a[1].key).localeCompare(String(b[1].key)));
+      const nice = hk => { const [t, a, b, pid] = hk.split(':'); if (t === 'g') { const d = def(a); const pl = pid ? (CG.team('A').players.concat(CG.team('B').players).find(x => x.id === pid) || {}).name : ''; return `${b || (d ? d.name : a)}${pl ? ' · ' + pl : ''}`; } return { tab: 'Tab: ' + a, inv: 'Invoke ' + (Number(a) + 1), bug: a === 'to' ? 'Scorebar: animate to' : 'Scorebar: animate out', pvw: 'PREVIEW', take: 'TAKE', update: 'UPDATE', out: 'OUT', hideall: 'HIDE ALL', clearpvw: 'Clear preview', prev: 'Previous match', next: 'Next match' }[t] || hk; };
+      const el0 = h(`<div class="panel" data-nofold><h4>KEYBOARD SHORTCUTS <span class="sp"></span><button class="btn sm" data-hk-go>Assign shortcuts</button>${keys.length ? '<button class="btn sm ghost" data-hk-clear>Remove all</button>' : ''}</h4>
+        <p class="small muted">Press <b>Assign shortcuts</b> (or OPEN → Keyboard shortcuts), click any button, then press its key. A graphic's key takes it to air, and off again while it is on air. Always there: Enter = TAKE, Esc = OUT, F2 = PREVIEW, F4 = UPDATE, Shift+Esc = HIDE ALL (a key you choose wins over these). Kept for the team.</p>
+        <table class="t">${keys.length ? keys.map(([hk, v]) => `<tr><td style="width:120px"><kbd>${esc(v.key)}</kbd></td><td>${esc(nice(hk))}</td><td class="n"><button class="btn sm ghost" data-hk-del="${esc(hk)}">Remove</button></td></tr>`).join('') : '<tr><td class="muted">No shortcuts yet.</td></tr>'}</table></div>`);
+      $('[data-hk-go]', el0).onclick = () => hkStart();
+      const clr = $('[data-hk-clear]', el0); if (clr) clr.onclick = () => { if (clr.dataset.sure) { st().hotkeys = {}; CG.gfx('hotkeys', { map: {} }); } else { clr.dataset.sure = '1'; clr.textContent = 'Sure? Press again'; } };
+      $$('[data-hk-del]', el0).forEach(b => b.onclick = () => saveKey(b.dataset.hkDel, '', ''));
       const el = h(`<div>
         <div class="panel"><h4>CasparCG connection</h4>
           <label class="chk" style="margin-bottom:10px"><input type="checkbox" id="cs-enabled" ${c.enabled !== false ? 'checked' : ''}> Send to CasparCG (untick for standalone: graphics only in the browser outputs)</label>
@@ -665,6 +675,7 @@
       };
       $('#cs-rc', el).onclick = () => CG.send('caspar', 'reconnect', {}).catch(() => { });
       if (s.devices) el.appendChild(devicesPanel(s.devices));
+      el.prepend(el0);
       return el;
     },
   };
@@ -714,6 +725,7 @@
     sel = { id, params: params || {}, overrides: overrides || {} };
     data = null;
     $('#sel-title').textContent = d.name;
+    $('.gc-take').dataset.sel = d.name;                       // phones: the bar at the bottom says what TAKE takes
     renderParams();
     requestData();
     markButtons();
@@ -1217,13 +1229,84 @@
     const sig = (e ? e.key : '') + '|' + (sel ? sel.id : '') + '|' + JSON.stringify(list);
     if (box.dataset.sig === sig) return;
     box.dataset.sig = sig;
-    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = list[i]; return `<button class="gc-b inv" data-inv="${i}" ${e && v ? '' : 'disabled'} title="${esc(v ? v.label + ' – ' + btnTitle(v) + (e ? '' : ' (take the graphic first)') : 'No invoke ' + (i + 1) + ' on this graphic')}">${esc(v ? v.label : 'INVOKE ' + (i + 1))}</button>`; }).join('');
+    box.innerHTML = Array.from({ length: n }, (_, i) => { const v = list[i]; return `<button class="gc-b inv" data-inv="${i}" data-hk="inv:${i}" ${e && v ? '' : 'disabled'} title="${esc(v ? v.label + ' – ' + btnTitle(v) + (e ? '' : ' (take the graphic first)') : 'No invoke ' + (i + 1) + ' on this graphic')}">${esc(v ? v.label : 'INVOKE ' + (i + 1))}</button>`; }).join('');
     $$('[data-inv]', box).forEach(b => b.onclick = () => { const x = st().gfx.onAir.find(y => y.graphicId === sel.id && !y.preview); if (x) CG.gfx('button', { graphic: sel.id, index: Number(b.dataset.inv), key: x.key, fresh: freshFor(sel.id) }); });
   }
 
   document.addEventListener('click', e => { $$('details.pill-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('a')) d.removeAttribute('open'); }); });
 
   // ---------------------------------------------------------------- keyboard
+  // ---------------------------------------------------------------- keyboard shortcuts you choose (1.21.12)
+  // SHORTCUTS: press it, click any button (graphic, STATS / LT, tab, TAKE / OUT, invoke, ANIMATE TO …), then press a key.
+  // A graphic's key takes it to air, and takes it off again when it is on air. Kept for the team, on every PC.
+  let hkMode = false, hkWait = null;
+  const hkMap = () => Object.assign({}, (st() && st().hotkeys) || {});
+  const comboOf = e => {
+    if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock'].includes(e.key)) return '';
+    const k = /^Key[A-Z]$/.test(e.code) ? e.code.slice(3) : /^Digit\d$/.test(e.code) ? e.code.slice(5) : /^Numpad/.test(e.code) ? e.code.replace('Numpad', 'Num ') : e.key === ' ' ? 'Space' : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+    return (e.ctrlKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.metaKey ? 'Cmd+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
+  };
+  const RESERVED = ['Shift+Escape'];
+  function paintKeys() {
+    const m = hkMap();
+    $$('[data-hk]').forEach(el => { const v = m[el.dataset.hk]; if (v && v.key) el.dataset.key = v.key; else delete el.dataset.key; });
+    document.querySelector('.app').classList.toggle('hk-mode', hkMode);
+    const bar = $('#hk-bar');
+    bar.hidden = !hkMode;
+    if (hkMode) bar.innerHTML = hkWait ? `Press a key for <b>${esc(hkWait.label)}</b> · Backspace: no key · Esc: cancel` : `<b>SHORTCUTS</b> · click a button, then press its key <button class="gc-b" id="hk-done">DONE</button>`;
+    const d = $('#hk-done'); if (d) d.onclick = () => { hkMode = false; hkWait = null; paintKeys(); };
+  }
+  CG.paintKeys = paintKeys;
+  function hkStart() { hkMode = true; hkWait = null; paintKeys(); }
+  const labelOf = el => (el.dataset.name || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50) + (el.dataset.hk.startsWith('g:') && el.closest('tr') ? ' · ' + ((el.closest('tr').querySelector('.nm') || {}).textContent || '').trim() : '');
+  document.addEventListener('click', e => {
+    if (!hkMode) return;
+    const el = e.target.closest('[data-hk]');
+    if (!el || e.target.closest('#hk-bar')) return;
+    e.preventDefault(); e.stopPropagation();
+    $$('.hk-wait').forEach(x => x.classList.remove('hk-wait'));
+    el.classList.add('hk-wait');
+    hkWait = { hk: el.dataset.hk, page: $('#center').contains(el) ? page : '', label: labelOf(el) };
+    paintKeys();
+  }, true);
+  function saveKey(hk, key, pg) {
+    const m = hkMap();
+    for (const [k, v] of Object.entries(m)) if (v.key === key || k === hk) delete m[k];
+    if (key) m[hk] = { key, page: pg || '' };
+    if (st()) st().hotkeys = m;
+    CG.gfx('hotkeys', { map: m });
+  }
+  function runKey(hk, v) {
+    let el = document.querySelector(`[data-hk="${CSS.escape(hk)}"]`);
+    if (!el && v.page && pages[v.page]) { try { el = pages[v.page]().querySelector(`[data-hk="${CSS.escape(hk)}"]`); } catch (err) { el = null; } }
+    if (!el) return CG.toast('That button is not on this match', 'err');
+    if (el.disabled) return;
+    if (el.dataset.g) {
+      const id = el.dataset.g, p = JSON.parse(el.dataset.params || '{}');
+      const on = st().gfx.onAir.some(x => x.graphicId === id && !x.preview && sameFor(x, p));
+      if (on) CG.gfx('hide', { id }); else { select(id, p); take(); }
+    } else el.click();
+  }
+  document.addEventListener('keydown', e => {
+    if (hkWait) {
+      e.preventDefault(); e.stopPropagation();
+      if (e.key === 'Escape') { hkWait = null; $$('.hk-wait').forEach(x => x.classList.remove('hk-wait')); return paintKeys(); }
+      const key = (e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey ? '' : comboOf(e);
+      if (key === null || (key === '' && e.key !== 'Backspace' && e.key !== 'Delete')) return;
+      if (RESERVED.includes(key)) return CG.toast('Shift+Esc is HIDE ALL', 'err');
+      saveKey(hkWait.hk, key, hkWait.page);
+      hkWait = null; $$('.hk-wait').forEach(x => x.classList.remove('hk-wait'));
+      return paintKeys();
+    }
+    if (hkMode && e.key === 'Escape') { hkMode = false; return paintKeys(); }
+    if (document.querySelector('.modal') || e.target.matches('input,textarea,select')) return;
+    const combo = comboOf(e);
+    const hit = combo && Object.entries(hkMap()).find(([, v]) => v.key === combo);
+    if (hit) { e.preventDefault(); e.stopImmediatePropagation(); runKey(hit[0], hit[1]); }
+  }, true);
+  CG.on('state', () => paintKeys());
+  $('#hk-open').onclick = e => { e.preventDefault(); hkStart(); };
+
   document.addEventListener('keydown', e => {
     if (document.querySelector('.modal')) return;
     const typing = e.target.matches('input,textarea,select');
@@ -1237,7 +1320,15 @@
 
   // one 16:9 screen (1.21.10): the 1920 × 1080 page is scaled to fit the window, black bars where the window is another shape
   // it fills the window: at least 1920 × 1080 of layout, the longer side gets more room (no black bars, never a scroll bar)
-  const fitScreen = () => { const k = Math.min(innerWidth / 1920, innerHeight / 1080), a = document.querySelector('.app.gc'); a.style.setProperty('--gcs', k); a.style.width = (innerWidth / k) + 'px'; a.style.height = (innerHeight / k) + 'px'; };
+  // phones and tablets held upright (1.21.11): no scaling – one column that scrolls, TAKE / OUT always at the bottom
+  const fitScreen = () => {
+    const a = document.querySelector('.app.gc'), small = innerWidth < 900 || innerHeight > innerWidth * 1.1;
+    const was = a.classList.contains('gc-phone');
+    a.classList.toggle('gc-phone', small); document.documentElement.classList.toggle('gc-phone-doc', small);
+    if (small) { a.style.width = a.style.height = ''; a.style.removeProperty('--gcs'); }
+    else { const k = Math.min(innerWidth / 1920, innerHeight / 1080); a.style.setProperty('--gcs', k); a.style.width = (innerWidth / k) + 'px'; a.style.height = (innerHeight / k) + 'px'; }
+    if (was !== small && st()) renderMatchNav();
+  };
   addEventListener('resize', fitScreen); fitScreen();
   renderCenter();
   CG.connect('control');
