@@ -19,7 +19,7 @@
   // ================================================================ navigation (depends on the live event: cricket or another sport)
   const NAV = {
     // 1.21.9 (Ruan's design): the Match page's quick graphics live on Main / Bug, the rest under "All match graphics" there
-    cricket: [['main', 'Main / Bug'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
+    cricket: [['main', 'Main / Bug'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['competition', 'Competition'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
     sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
   };
   let navMode = null;
@@ -285,7 +285,8 @@
       } else tl.remove();
       // the score bar: variant (large / mini) and label (the line under the score)
       const bugE = () => st().gfx.onAir.find(x => x.graphicId === 'scorebug' && !x.preview);
-      const size = () => CG.store.get('bugSize', 'large');
+      // the size on air comes from the server (lower thirds turn the bar mini by themselves, 1.21.14); off air it is the one chosen
+      const size = () => (bugE() && st().gfx.bugSize) || CG.store.get('bugSize', 'large');
       const bugSeg = $('.gc-bug', el), on = bugE();
       bugSeg.classList.toggle('pgm', !!on);
       $('#bug-st', el).textContent = on ? `CRICKET ${size().toUpperCase()} SCOREBAR ON AIR` : 'OFF AIR';
@@ -295,7 +296,7 @@
         const e = bugE(), v = ($('#bug-var') || {}).value || size();
         CG.store.set('bugSize', v);
         if (e) CG.gfx('invoke', { key: e.key, method: v });
-        else { CG.gfx('show', { id: 'scorebug', params: {}, overrides: {}, preview: false }); if (v === 'mini') setTimeout(() => { const x = bugE(); if (x) CG.gfx('invoke', { key: x.key, method: 'mini' }); }, 1200); }
+        else CG.gfx('show', { id: 'scorebug', params: v === 'mini' ? { size: 'mini' } : {}, overrides: {}, preview: false });   // mini: straight in as the mini bar
       };
       $('#bug-out', el).onclick = () => CG.gfx('hide', { id: 'scorebug' });
       $('#bug-var', el).onchange = e => { CG.store.set('bugSize', e.target.value); const x = bugE(); if (x) CG.gfx('invoke', { key: x.key, method: e.target.value }); renderCenter(); };
@@ -416,6 +417,14 @@
             <tr><td class="muted">Commentators</td><td>${esc((su.commentators || []).join(', ')) || '<span class="muted">–</span>'}</td></tr>
             <tr><td class="muted">Coaches</td><td>${esc(t.A.coach || '')} (${esc(t.A.short || '')}) · ${esc(t.B.coach || '')} (${esc(t.B.short || '')})</td></tr>
           </table></div></div>`);
+    },
+
+    // Competition (1.21.14): the tournament and this match's boundaries, the standings and the DRS timer
+    competition() {
+      const comp = (st().match && st().match.tournament) || '';
+      return h(`<div><div class="panel"><h4>Competition${comp ? ` <span class="small muted">${esc(comp)}</span>` : ''}</h4>
+        <div class="gbtns">${['tour_fours', 'tour_sixes', 'match_sixes', 'match_fours', 'standings_mini', 'standings_fs', 'drs_timer'].map(id => gbtn(id, id === 'standings_fs' ? { label: 'Fullscreen Standings' } : {})).join('')}</div>
+        <p class="small muted">The tournament numbers add up every match of the competition scored in RFP Manager, this one live. A lower third turns a large score bar mini while it is on, and the bar grows back when the last one goes off.</p></div></div>`);
     },
 
     officials() {
