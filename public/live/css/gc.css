@@ -219,3 +219,10 @@ html.gc-phone-doc .rh-btn { bottom: 104px; right: 10px; width: 40px; height: 34p
 .gc [data-hk] { position: relative; }
 .gc .sb[data-key], .gc.hk-mode .sb[data-hk] { padding-right: 26px; }
 .gc .sb[data-key]::after, .gc.hk-mode .sb[data-hk]:not([data-key])::after { top: 50%; transform: translateY(-50%); left: auto; right: 9px; margin: 0; }
+/* 1.21.15: score bar strip – typed text goes on air with UPDATE; automatic moments */
+.gc-bug .bl-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.gc-bug .bl-row .gc-b { padding: 4px 14px; font-size: 13px; }
+.gc-bug .bl-auto { font: 400 12px Barlow, sans-serif; color: #bbb; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.gc-bug .bl-auto input { width: auto; clip-path: none; padding: 0; }
+.gc-bug .bl-auto b { color: #3df25c; font-weight: 600; }
+.gc-bug .kv select option { text-transform: none; text-align: left; }
