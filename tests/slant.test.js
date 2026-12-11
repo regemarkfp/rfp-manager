@@ -25,7 +25,7 @@ test('slanted full frames: standings with NR/NRR/PTS, both squads with markers, 
 
   const st = app.gfx.buildData('standings_fs', {});
   assert.equal(st.layout, 'standings');
-  assert.deepEqual([st.h1, st.h2, st.h3, st.h4, st.h5], ['P', 'W', 'L', 'DIF', 'BP']);
+  assert.deepEqual([st.h1, st.h2, st.h3, st.h4, st.h5], ['P', 'W', 'L', 'DIF', 'PTS']);
   assert.equal(st.rows, '2');
   assert.equal(st.r1_hl, '1');
   assert.equal(st.r1_c4, '–', 'no run rate before a match is played');
@@ -43,6 +43,6 @@ test('slanted full frames: standings with NR/NRR/PTS, both squads with markers, 
   const pics = app.gfx.buildData('squad', { team: 'B' });
   assert.equal(pics.layout, 'squadpics');
   assert.equal(pics.name, 'HAWKS'); assert.equal(pics.subtitle, 'SQUAD vs EAGLES');
-  assert.equal(pics.count, '10', '5 + 5 as designed');
+  assert.equal(pics.count, '11', '6 + 5 as designed (1.21.14)');
   assert.equal(pics.color1, '#0049a0');
 });
