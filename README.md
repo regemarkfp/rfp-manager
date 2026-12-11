@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.21.14
+- Graphics control → **Competition** tab (cricket): Tournament 4's, Tournament 6's, 6's This match, 4's This match, Mini Standings, Fullscreen Standings and the DRS Timer. Tournament numbers add up every scored match of the competition, the one on air live.
+- Lower thirds are made for the mini score bar: taking one turns a large score bar mini first, then the lower third comes in; when the last one goes off the bar grows back. An operator's own mini bar stays mini.
+- The score bar switches size in one movement (no more out-then-in), can go straight in as the mini bar (Mini scorebar → TAKE), and NEXT on it switches size. The size on air is kept on the server, so every Graphics control shows it.
+- Every graphic sends the competition's colours and logo (`comp_color1`, `comp_color2`, `comp_text1/2`, `comp_logo`, `comp_name`, `comp_season`, `comp_title`): the navy and green of Ruan's designs follow the competition.
+- New graphics: Mini Batting Card, Mini Bowling Card, Mini Standings (short names), DRS Timer (15 s, counts down and goes off by itself), the four tournament / match numbers. The fixture (Match Intro FS) has an Open invoke.
+- Standings: BP became PTS. Squad with pictures: 11 players (6 + 5). Names come as first name and surname (`_first`, `_last`, `_fl`); the batting card marks not-out rows (`_bg`, `_runs_s`).
+- RFP Cricket CG Motion package rebuilt to the 14 designs (50 templates).
+
 ### 1.21.13
 
 - **A theme can replace single graphics**: a template named after a graphic (batter_lt.html, bowling_card.html, wipe_four.html …) plays for that graphic only, with the same data, buttons and invokes – so a whole TV package made in CG Motion (one template per graphic) loads as a theme. Other graphics keep their template.
