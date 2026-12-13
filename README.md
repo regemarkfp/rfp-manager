@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.25.3
+
+- **Check for updates** button under the version in the menu (sidebar foot on a PC, the More page on a phone). On the production PC it asks the website now and answers every time: **Update available** with Later / Install now (downloads from the website, RFP Manager restarts by itself), **RFP Manager is up to date**, or why it could not check (not linked, no internet). In the Android app it uses the app's own check (Checking… / up to date / the update offer; a failed check now says so). The automatic check at start stays as it was.
+- **RFP Scopes 1.0.5**: an **Updates** button in the top bar, and a quiet check once a day at start. It reads the RFP Scopes releases on GitHub (the releases feed, so no API limit) and offers **Update now** / Later; Update now downloads RFPScopes-Setup.exe from this repository's scopes-v release, starts it and closes RFP Scopes (settings stay). Later skips that version until the next one.
+
 ### 1.25.2
 
 - **Status strip** (Ruan's STATUS_LT design, templates/rfp/strip.html): two slanted boxes bottom left – the match ("SA v BAN - 3RD T20": team short names, the match's name, else the competition; a small light v) in the dark box and what is going on in the accent box. Colours from the competition (comp_color1 / comp_color2), else the team's dark grey and accent. Small enough to stay up during a weather delay, a drinks break or a highlights package; a new text slides in while it is on air. Graphics control → Production → Status strip: Status strip (your text), Play suspended: weather, Rain delay, Play suspended: lightning, Drinks break, Highlights (all on layer 33, line1 / line2 can be changed in the Data panel). Works for every sport.
