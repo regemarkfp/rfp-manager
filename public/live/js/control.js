@@ -54,11 +54,43 @@
   CG.on('log', e => { if (page === 'log') appendLog(e); });
   CG.on('logReset', () => { if (page === 'log') renderCenter(); });
 
+  // weather at the venue (1.25.0): a small tag in the header; the Weather graphics are on the Production tab
+  function renderWeather(w) {
+    const el = $('#gc-wx'); if (!el) return;
+    if (!w || (!w.on && !w.error) || !w.venue) { el.hidden = true; return; }
+    el.hidden = false;
+    if (!w.on) { el.className = 'gc-wx off'; el.textContent = 'WEATHER –'; el.title = w.error; return; }
+    el.className = 'gc-wx';
+    el.innerHTML = (w.icon ? `<img src="${esc(w.icon)}" alt="" onerror="this.remove()">` : '') + `<b>${esc(w.temp)}</b> <small>${esc(w.wind)}${w.rain ? ' · RAIN ' + esc(w.rain) : ''}</small>` + (w.alert ? ` <span class="wx-alert">${esc(w.alert)}</span>` : '');
+    el.title = `${w.place}: ${w.line}${w.today ? '\n' + w.today : ''}${w.alert ? '\nWarning: ' + w.alert : ''}\nUpdated ${w.updated}${w.error ? ' (last try: ' + w.error + ')' : ''}`;
+  }
+  // the lightning watch (1.25.0): a button in the header (on / off, nearest strike), a banner and a beep when it gets close
+  let ltLevel = '', ltOn = null;
+  const ltBeep = (n) => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); const t = a.currentTime + i * 0.35; g.gain.setValueAtTime(0.25, t); g.gain.setValueAtTime(0, t + 0.2); o.start(t); o.stop(t + 0.22); } } catch (e) { /* no sound */ } };
+  function renderLightning(l) {
+    const b = $('#gc-lt'), banner = $('#gc-ltb'); if (!b) return;
+    if (!l) { b.hidden = true; banner.hidden = true; return; }
+    b.hidden = false;
+    if (ltOn === null) b.onclick = () => { const on = !(st().lightning || {}).on; CG.gfx('lightning', { enabled: on }).then(() => CG.toast(on ? 'Lightning watch on' : 'Lightning watch off', 'ok')).catch(e => CG.toast(e.message, 'err')); };
+    ltOn = l.on;
+    const n = l.nearest, lvl = l.on ? l.level : 'off';
+    b.className = 'gc-lt ' + lvl;
+    b.innerHTML = !l.on ? '⚡ <small>WATCH OFF</small>' : n ? `⚡ <b>${esc(n.km)} km</b> <small>${esc(n.bearing)}</small>` : '⚡ <small>' + (l.checked ? 'CLEAR' : 'CHECKING…') + '</small>';
+    b.title = (l.on ? 'Lightning watch on: click to stop.\n' : 'Click to start the lightning watch for the venue of the match on air.\n') + (l.line || '') + (l.allclear ? '\n' + l.allclear : '') +
+      (l.cfg ? `\nWarning within ${l.cfg.warnKm} km, danger within ${l.cfg.dangerKm} km, all clear ${l.cfg.clearMin} min after the last close strike. Checked every ${l.cfg.everyMin} min.` : '') + (l.error ? '\n' + l.error : '');
+    const show = l.on && (lvl === 'danger' || lvl === 'warn');
+    banner.hidden = !show;
+    if (show) { banner.className = 'gc-ltb ' + lvl; banner.innerHTML = `<b>${lvl === 'danger' ? 'LIGHTNING WITHIN ' + esc(l.cfg.dangerKm) + ' KM' : 'LIGHTNING WITHIN ' + esc(l.cfg.warnKm) + ' KM'}</b> ${esc(l.line || '')} <span>${esc(l.allclear || '')}</span>`; }
+    if (l.on && lvl !== ltLevel && (lvl === 'danger' || lvl === 'warn') && (ltLevel === '' || ltLevel === 'clear' || ltLevel === 'near' || (ltLevel === 'warn' && lvl === 'danger'))) ltBeep(lvl === 'danger' ? 3 : 1);
+    ltLevel = lvl;
+  }
   // header (1.21.9): the stream title in the middle, the innings and what is needed on the right
   const ord = n => n + (['th', 'st', 'nd', 'rd'][(n % 100 > 10 && n % 100 < 14) ? 0 : n % 10] || 'th');
   const dash = x => String(x == null ? '' : x).replace('/', '-');
   function renderHeader() {
     const s = st(), r = s.rfp || {};
+    renderWeather(s.weather);
+    renderLightning(s.lightning);
     $('#gc-title').textContent = r.title || r.name || '';
     if (CG.isSportMode()) {
       const v = CG.sportView();
