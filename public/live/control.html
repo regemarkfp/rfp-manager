@@ -11,11 +11,14 @@
 </head>
 <body>
 <div class="app gc">
+  <div class="gc-ltb" id="gc-ltb" hidden></div>
   <!-- Graphics control (1.21.9, Ruan's GRAPHICS CONTROL design): header, tabs along the top, preview + data on the right -->
   <header class="gc-top">
     <div class="gc-brand"><img src="/brand/rfp-logo-sm.png" alt=""><b>GRAPHICS CONTROL</b></div>
     <div class="gc-title" id="gc-title"></div>
     <div class="gc-status" id="matchline"></div>
+    <div class="gc-wx" id="gc-wx" hidden></div>
+    <button class="gc-lt" id="gc-lt" type="button" hidden></button>
     <div class="gc-pills">
       <details class="pill-menu"><summary class="pill gc-open" title="Other screens">OPEN</summary><div class="pill-menu-list">
       <a class="pm" href="/" title="Back to RFP Manager">RFP Manager</a>
