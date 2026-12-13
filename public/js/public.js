@@ -424,6 +424,16 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       m.kind === 'video' ? [el('video', { src: m.url + '#t=0.5', muted: true, preload: 'metadata', playsinline: true }), el('span', { class: 'play' }, '▶')] : el('img', { src: m.url, alt: m.caption || '', loading: 'lazy' }),
       m.caption ? el('span', { class: 'cap' }, m.caption) : null)));
   }
+  // the app's first video plays at the top of its page (muted, looping; tap for sound and full screen)
+  function heroVideo(media) {
+    const v = media.find((m) => m.kind === 'video');
+    if (!v) return null;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const vid = el('video', { src: v.url, muted: true, loop: true, playsinline: true, preload: 'metadata', autoplay: !still, controls: still, 'aria-label': v.caption || 'Video' });
+    vid.muted = true;
+    const sound = el('button', { class: 'app-hero-snd', type: 'button', onclick: () => { vid.muted = false; vid.controls = true; vid.currentTime = 0; vid.play().catch(() => {}); sound.remove(); } }, '🔊 Watch with sound');
+    return el('figure', { class: 'app-hero' }, vid, still ? null : sound, v.caption ? el('figcaption', {}, v.caption) : null);
+  }
   function softwarePage() {
     const box = el('div', {}, el('div', { class: 'empty' }, 'Loading…'));
     get('/api/public/software').then((r) => box.replaceChildren(r.list.length ? el('div', { class: 'tgrid' }, r.list.map(appCard)) : el('div', { class: 'empty' }, 'No apps yet.'))).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
@@ -445,6 +455,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
             p.payments ? el('button', { class: 'primary', onclick: async (e) => { if (!D.me) return signIn(`Sign in to buy ${p.name}: it is kept on your account.`); e.target.disabled = true; try { await payGo(`/api/public/software/${encodeURIComponent(slug)}/buy`); } catch (x) { say(x.message); e.target.disabled = false; } } }, `Buy · R ${Number(p.price).toFixed(2)}`) : el('span', { class: 'sub' }, ' Buying it here is coming soon.')) : null,
           el('div', { class: 'dls' }, mine.length ? mine.map((a, i) => dl(a, i === 0)) : null, r.assets.filter((a) => a.platform !== os).map((a) => dl(a, !mine.length && false))),
           os && !mine.length ? el('p', { class: 'sub' }, `No ${OS[os]} version yet.`) : null],
+        heroVideo(p.media || []),
         plansBox(p, slug),
         gallery(p.media || []),
         p.description ? el('div', { class: 'desc-box' }, p.description) : null,
