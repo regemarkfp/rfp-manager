@@ -33,6 +33,21 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.25.0
+
+- **Weather at the venue** for graphics, from OpenWeatherMap (lib/weather.js). An Admin pastes the team's OpenWeatherMap API key on the website: Settings → Production team → Weather (kept on the server only, checked with OpenWeatherMap before it is saved; "Weather now" shows a venue's weather). A production PC asks the website with its machine key (GET /api/weather?team=&venue= or &fixture=), so the key never sits on a PC. Answers are kept 10 minutes per venue; when a new answer comes in, graphics on air update.
+- A venue's place: new Latitude / Longitude fields (Venue → Location), else its city and country looked up once with OpenWeatherMap's geocoding. A match without a venue uses the home team's ground.
+- With the free "One Call API 3.0" subscription on the key: hourly forecast, UV index and weather warnings. Any other key works with the basic current weather + 3-hourly forecast.
+- Graphics: every template, the vMix / data API and Variables get {weather_…} values for the match on air: weather_temp (23°), weather_feels, weather_desc, weather_icon (picture address), weather_wind (18 km/h NW), weather_wind_kmh, weather_wind_dir, weather_gust_kmh, weather_rain_chance, weather_rain_mm, weather_humidity, weather_clouds, weather_uv, weather_sunrise, weather_sunset, weather_min, weather_max, weather_today, weather_alert, weather_line, weather_venue, weather_updated, weather_on, and weather_h1…h6_time/temp/rain/desc/icon/wind. New built-in graphics on the Production tab: Weather (LT) and Weather (FS) (now + the next hours).
+- Graphics control: the weather at the venue in the header (temperature, wind, rain chance, a warning tag), details on hover.
+- **Lightning near the venue** from Xweather (lib/lightning.js). An Admin pastes the team's Xweather client ID + secret on the website (Settings → Production team → Weather → Lightning; checked with Xweather, kept on the server only) and sets the distances: warning (20 km), danger (10 km), all clear after (30 min), check every (5 min). Graphics control gets a ⚡ button in its header: it starts / stops the **lightning watch** for the venue of the match on air (the PC asks the website, GET /api/lightning, which asks Xweather for the strikes of the past 5 minutes within 100 km; answers shared between PCs for 4 minutes; requests counted per month). Levels: clear, lightning in the area, warning, danger; a banner and a beep when it gets within the warning or danger distance, the all-clear countdown from the last close strike. The watch stops by itself after 8 hours.
+- Graphics: Lightning (LT) on the Production tab (PLAY SUSPENDED: LIGHTNING / LIGHTNING WARNING, nearest strike, all clear in …) and {lightning_…} values: lightning_on, lightning_level, lightning_status, lightning_km, lightning_dir, lightning_ago, lightning_line, lightning_count, lightning_allclear, lightning_allclear_min.
+- OpenWeatherMap / Xweather errors reach the app as 400 / 502 (never their 401, which would look like the app's own sign-in ending).
+
+### 1.24.1
+
+- App pages on the website (/software/<app>) play the app's first video at the top: muted and looping, with a "Watch with sound" button (sound, controls, from the start). People who ask for reduced motion get it paused with controls. The video is the first one in the app's Screenshots & videos (Studio > Settings > Website > the app > Screenshots).
+
 ### 1.24.0
 
 Search engines and link previews (SEO). Before this every website address answered the same empty page titled with the site's name, so WhatsApp, Facebook, LinkedIn and X showed a bare link and Google had to run the scripts to learn anything.
