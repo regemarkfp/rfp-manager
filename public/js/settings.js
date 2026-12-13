@@ -23,7 +23,73 @@
     if (!admin) el.querySelectorAll('input, select, textarea, button').forEach((x) => { x.disabled = true; });
     const others = App.teams.filter((t) => t.id !== App.team && t.role === 'Admin');
     if (admin && others.length && !App.cfg.bridge) el.append(mergeCard(others));
+    if (admin && !App.cfg.bridge && App.cfg.mode !== 'local') el.append(weatherCard());
     return el;
+  }
+
+  // weather at the venue (1.25.0): the team's OpenWeatherMap key (kept on the server only) and a quick look at a venue
+  function weatherCard() {
+    const status = h('p', { class: 'dim' }, 'Checking…'), out = h('div', {});
+    const inp = h('input', { type: 'password', placeholder: 'OpenWeatherMap API key', autocomplete: 'off', style: { maxWidth: '360px' } });
+    const venues = App.list('venue').sort((a, b) => String(a.data.name).localeCompare(String(b.data.name)));
+    const pick = h('select', { style: { maxWidth: '300px' } }, h('option', { value: '' }, 'Choose a venue…'), venues.map((v) => h('option', { value: v.id }, v.data.name + (v.data.city ? ' · ' + v.data.city : ''))));
+    const refresh = async () => { try { const r = await api('GET', '/api/weather/key?team=' + App.team); status.textContent = r.set ? 'A key is set. Graphics, Graphics control and the vMix data get the weather at the venue of the match on air.' : 'No key yet.'; } catch (e) { status.textContent = e.message; } };
+    const look = async () => {
+      if (!pick.value) return;
+      out.replaceChildren(h('p', { class: 'dim' }, 'Asking OpenWeatherMap…'));
+      try {
+        const w = (await api('GET', `/api/weather?team=${App.team}&venue=${pick.value}&fresh=1`)).weather, n = w.now;
+        const hh = (t) => new Date(t + w.tz * 1000).toISOString().slice(11, 16);
+        out.replaceChildren(h('div', { class: 'wx-card' },
+          n.icon ? h('img', { src: `https://openweathermap.org/img/wn/${n.icon}@2x.png`, alt: '' }) : null,
+          h('div', {}, h('b', { style: { fontSize: '26px' } }, n.temp + '°'), ' ', n.desc, h('div', { class: 'dim small' }, [`Feels like ${n.feels}°`, n.windKmh !== null ? `wind ${n.windKmh} km/h` + (n.gustKmh ? ` (gusts ${n.gustKmh})` : '') : '', n.humidity !== null ? `humidity ${n.humidity}%` : '', n.pop !== null ? `rain ${n.pop}%` : '', w.sunset ? 'sunset ' + hh(w.sunset) : ''].filter(Boolean).join(' · ')),
+            h('div', { class: 'dim small' }, (w.venue.how === 'city' ? `Place found from the city${w.venue.found ? ' (' + w.venue.found + ')' : ''}: add the venue's latitude and longitude for the exact spot. ` : '') + (w.source === 'basic' ? 'Basic data (no One Call subscription on this key: no UV index or weather warnings, forecast in 3-hour steps).' : '')),
+            (w.alerts || []).length ? h('div', { class: 'small', style: { color: '#ffb000' } }, 'Warning: ' + w.alerts.map((a) => a.event).join(', ')) : null)));
+      } catch (e) { out.replaceChildren(h('p', { class: 'dim' }, e.message)); }
+    };
+    refresh();
+    return h('div', { class: 'card' }, h('h2', {}, 'Weather'),
+      h('p', { class: 'dim', style: { marginTop: 0 } }, 'The weather at the venue for graphics (Weather lower third and full frame, {weather_…} values in your templates and vMix) and Graphics control. It comes from OpenWeatherMap: make a free account at openweathermap.org, copy the API key from "My API keys" and paste it here. Subscribing the key to "One Call API 3.0" (1,000 free calls a day) adds hourly forecasts, the UV index and weather warnings.'),
+      status,
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, inp,
+        h('button', { onclick: async (e) => { e.target.disabled = true; try { const r = await api('PUT', '/api/weather/key?team=' + App.team, { key: inp.value }); inp.value = ''; toast(r.set ? 'Weather key saved' : 'Weather key removed'); refresh(); } catch (err) { oops(err); } e.target.disabled = false; } }, 'Save key')),
+      h('p', { class: 'help' }, 'Kept on the server only; nobody sees it again here. Empty and Save removes it. Production PCs ask the website, so the key never sits on a PC.'),
+      venues.length ? h('div', { class: 'row', style: { gap: '8px', marginTop: '10px' } }, pick, h('button', { class: 'sm', onclick: look }, 'Weather now')) : h('p', { class: 'dim' }, 'Add a venue (with its city) to see its weather.'),
+      out, lightningBox(pick));
+  }
+  // lightning (1.25.0): the team's Xweather client ID + secret, the distances and how often the watch looks
+  function lightningBox(pick) {
+    const status = h('p', { class: 'dim' }, 'Checking…'), out = h('div', {});
+    const id = h('input', { type: 'password', placeholder: 'Xweather client ID', autocomplete: 'off', style: { maxWidth: '260px' } });
+    const secret = h('input', { type: 'password', placeholder: 'Xweather client secret', autocomplete: 'off', style: { maxWidth: '320px' } });
+    const nums = {}, nf = (k, label, min, max) => { nums[k] = h('input', { type: 'number', min, max, style: { width: '70px' } }); return h('label', { class: 'row', style: { gap: '6px' } }, label, nums[k]); };
+    const refresh = async () => {
+      try {
+        const r = await api('GET', '/api/lightning/settings?team=' + App.team);
+        for (const k of Object.keys(nums)) nums[k].value = r.cfg[k];
+        status.textContent = (r.set ? 'Xweather is connected.' : 'No Xweather key yet.') + ` Lightning requests this month: ${r.used} (each counts 10× on Xweather's allowance).`;
+      } catch (e) { status.textContent = e.message; }
+    };
+    const look = async () => {
+      if (!pick.value) return toast('Choose a venue above first', 'error');
+      out.replaceChildren(h('p', { class: 'dim' }, 'Asking Xweather…'));
+      try {
+        const l = (await api('GET', `/api/lightning?team=${App.team}&venue=${pick.value}`)).lightning, n = l.nearest;
+        out.replaceChildren(h('p', {}, n ? `⚡ Nearest strike ${n.km} km ${n.bearing} (${n.type === 'IC' ? 'in the cloud' : 'cloud to ground'}), ${l.count} strike${l.count === 1 ? '' : 's'} within 100 km in the past 5 minutes.` : 'No lightning within 100 km in the past 5 minutes.'));
+        refresh();
+      } catch (e) { out.replaceChildren(h('p', { class: 'dim' }, e.message)); }
+    };
+    refresh();
+    return h('div', { style: { marginTop: '18px', borderTop: '1px solid var(--line)', paddingTop: '12px' } }, h('h3', {}, 'Lightning'),
+      h('p', { class: 'dim', style: { marginTop: 0 } }, 'Lightning near the venue from Xweather: Graphics control gets a lightning watch (a button in its header) that checks the strikes of the past 5 minutes within 100 km, warns with a banner and a beep, counts down to the all clear, and feeds the Lightning lower third and {lightning_…} values. Make an Xweather account, add an app (its namespace: this website\'s address) and paste the client ID and secret here.'),
+      status,
+      h('div', { class: 'row', style: { gap: '8px', flexWrap: 'wrap' } }, id, secret,
+        h('button', { onclick: async (e) => { e.target.disabled = true; try { const r = await api('PUT', '/api/lightning/key?team=' + App.team, { id: id.value, secret: secret.value }); id.value = ''; secret.value = ''; toast(r.set ? 'Xweather connected' : 'Xweather key removed'); refresh(); } catch (err) { oops(err); } e.target.disabled = false; } }, 'Save key')),
+      h('p', { class: 'help' }, 'Kept on the server only. Both empty and Save removes it. The key is checked with Xweather before it is kept.'),
+      h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap', marginTop: '8px' } }, nf('warnKm', 'Warning within (km)', 1, 100), nf('dangerKm', 'Danger within (km)', 1, 100), nf('clearMin', 'All clear after (min)', 5, 120), nf('everyMin', 'Check every (min)', 1, 15),
+        h('button', { class: 'sm', onclick: async () => { try { const b = {}; for (const k of Object.keys(nums)) b[k] = Number(nums[k].value); await api('PUT', '/api/lightning/settings?team=' + App.team, b); toast('Lightning settings saved'); refresh(); } catch (e) { oops(e); } } }, 'Save')),
+      h('p', { class: 'help' }, 'Xweather\'s standard access sees the past 5 minutes, so checking every 5 minutes misses nothing; checking more often uses more of the allowance. The watch stops by itself after 8 hours.'),
+      h('div', { class: 'row', style: { gap: '8px', marginTop: '8px' } }, h('button', { class: 'sm', onclick: look }, 'Lightning now (venue above)')), out);
   }
 
   // two teams that should be one: move everything of another team (you are Admin of both) into this one
