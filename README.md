@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.25.1
+
+- Graphics control → Production → Match on air: a **Venue** list to change the venue of the match on air (the team's venues, or the home team's ground). It is saved on the match, so the scorer, the venue lines on graphics (Live From Venue …), the weather and a running lightning watch follow it. Scorer role and up. Live actions rfp/venues and rfp/setVenue; state rfp.venue {id, name, home}.
+
 ### 1.25.0
 
 - **Weather at the venue** for graphics, from OpenWeatherMap (lib/weather.js). An Admin pastes the team's OpenWeatherMap API key on the website: Settings → Production team → Weather (kept on the server only, checked with OpenWeatherMap before it is saved; "Weather now" shows a venue's weather). A production PC asks the website with its machine key (GET /api/weather?team=&venue= or &fixture=), so the key never sits on a PC. Answers are kept 10 minutes per venue; when a new answer comes in, graphics on air update.
