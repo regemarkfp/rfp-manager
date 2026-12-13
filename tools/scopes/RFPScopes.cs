@@ -366,7 +366,37 @@ class ScopesWindow : Form
         else if (ndi == "ack") { if (rx != null) rx.Ack(); }
         else if (ndi == "tally") { if (rx != null) rx.Tally(Bool(m, "program"), Bool(m, "preview")); }
         else if (app == "newWindow") Open();
-        else if (app == "get") Fetch(Int(m, "id", 0), Str(m, "url"));
+        else if (app == "get") Fetch(Int(m, "id", 0), Str(m, "url"), Int(m, "timeout", 3000));
+        else if (app == "hello") Post("{\"app\":\"about\",\"version\":" + NdiReceiver.Js(Program.Version) + "}");
+        else if (app == "update") Update(Str(m, "url"), Str(m, "version"));
+    }
+
+    // ------------------------------------------------------------ updates (1.0.5): the page finds a newer release on GitHub,
+    // this downloads its installer (only from this repository's scopes-v… releases), starts it and closes RFP Scopes
+    bool updating;
+    void Update(string url, string version)
+    {
+        const string allowed = "https://github.com/regemarkfp/rfp-manager/releases/download/scopes-v";
+        if (updating || !url.StartsWith(allowed) || !url.EndsWith(".exe")) { Post("{\"app\":\"updateError\",\"text\":" + NdiReceiver.Js("That is not an RFP Scopes installer") + "}"); return; }
+        updating = true;
+        string file = Path.Combine(Path.GetTempPath(), "RFPScopes-Setup-" + (version.Length > 0 && version.Length < 20 ? version : "new") + ".exe");
+        Program.Log("Update: downloading " + url);
+        try
+        {
+            ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;   // TLS 1.2 for GitHub
+            WebClient wc = new WebClient();
+            wc.Headers.Add("User-Agent", "RFP Scopes/" + Program.Version);
+            wc.DownloadProgressChanged += delegate (object s, DownloadProgressChangedEventArgs a) { Post("{\"app\":\"updating\",\"pct\":" + a.ProgressPercentage + "}"); };
+            wc.DownloadFileCompleted += delegate (object s, System.ComponentModel.AsyncCompletedEventArgs a)
+            {
+                if (a.Error != null || a.Cancelled) { updating = false; Program.Log("Update failed: " + (a.Error != null ? a.Error.Message : "cancelled")); Post("{\"app\":\"updateError\",\"text\":" + NdiReceiver.Js(a.Error != null ? a.Error.Message : "The download stopped") + "}"); return; }
+                Program.Log("Update: starting the installer " + file);
+                try { Process.Start(file); } catch (Exception ex) { updating = false; Post("{\"app\":\"updateError\",\"text\":" + NdiReceiver.Js(ex.Message) + "}"); return; }
+                OnUi(delegate { Application.Exit(); });
+            };
+            wc.DownloadFileAsync(new Uri(url), file);
+        }
+        catch (Exception ex) { updating = false; Post("{\"app\":\"updateError\",\"text\":" + NdiReceiver.Js(ex.Message) + "}"); }
     }
     bool warned;
     void StopRx() { if (rx != null) { rx.Stop(); rx = null; } }
@@ -375,7 +405,7 @@ class ScopesWindow : Form
     static bool Bool(Dictionary<string, object> m, string k) { object v; return m.TryGetValue(k, out v) && v is bool && (bool)v; }
 
     // RFP Manager's values for the tally (another address: fetched here, the page cannot because of CORS)
-    void Fetch(int id, string url)
+    void Fetch(int id, string url, int timeout)
     {
         if (!(url.StartsWith("http://") || url.StartsWith("https://"))) return;
         ThreadPool.QueueUserWorkItem(delegate
@@ -384,7 +414,9 @@ class ScopesWindow : Form
             try
             {
                 HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url);
-                r.Timeout = 3000; r.ReadWriteTimeout = 3000; r.UserAgent = "RFP Scopes/" + Program.Version;
+                int ms = Math.Max(1000, Math.Min(20000, timeout));
+                if (url.StartsWith("https://")) ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072;   // TLS 1.2
+                r.Timeout = ms; r.ReadWriteTimeout = ms; r.UserAgent = "RFP Scopes/" + Program.Version; r.Accept = "application/json, application/atom+xml;q=0.9, */*;q=0.8";
                 using (HttpWebResponse res = (HttpWebResponse)r.GetResponse()) using (StreamReader sr = new StreamReader(res.GetResponseStream(), Encoding.UTF8)) { status = (int)res.StatusCode; body = sr.ReadToEnd(); }
             }
             catch (WebException we) { HttpWebResponse res = we.Response as HttpWebResponse; status = res != null ? (int)res.StatusCode : 0; error = we.Message; }
