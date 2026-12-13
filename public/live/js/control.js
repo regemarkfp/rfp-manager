@@ -658,6 +658,8 @@
         <div class="panel"><h4>Template triggers</h4>
           <label class="chk"><input type="checkbox" id="trig-on" ${s.gfx.triggersOn ? 'checked' : ''}> Let templates show, hide and update by themselves (${CG.catalog.filter(g => g.rules && g.rules.some(r => r.then !== 'set' && !r.off)).length} template${CG.catalog.filter(g => g.rules && g.rules.some(r => r.then !== 'set' && !r.off)).length === 1 ? '' : 's'} with triggers)</label>
           <p class="small muted">Triggers are the IF … THEN rules set on a template in RFP Manager → Templates. Untick to take full manual control; rules that only set a field keep working.</p></div>
+        <div class="panel"><h4>Status strip</h4>${groupButtons('Status')}
+          <p class="small muted">The match and what is going on, small enough to stay up during a weather delay, a drinks break or a highlights package. Change the text in the Data panel; TAKE another one to swap.</p></div>
         <div class="panel"><h4>Production graphics</h4>${groupButtons('Production')}
           <p class="small muted">Countdown: type a label and a time of day (HH:MM) in the Data panel, then TAKE. Log table and fixtures use the competition of the match on air.
           Adverts and ad playlists are played from <a href="/#/adverts">RFP Manager → Adverts</a>${r.playlist ? ` · playlist running: <b>${esc(r.playlist.name)}</b>` : ''}.</p></div>
