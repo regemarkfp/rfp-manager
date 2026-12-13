@@ -325,6 +325,9 @@
         case 'varSet':
           CG.emit(msg.type, msg);
           break;
+        case 'rfpVenues':
+          CG.emit('rfpVenues', msg.venues || []);
+          break;
         case 'rfpFixtures':
           CG.emit('rfpFixtures', msg.fixtures || []);
           break;

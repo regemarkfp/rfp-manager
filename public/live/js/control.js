@@ -14,6 +14,8 @@
   const def = id => CG.catalog.find(g => g.id === id);
   let fixtureList = null, fixtureAt = 0;
   CG.on('rfpFixtures', list => { const first = !fixtureList; fixtureList = list; if (first && page === 'production') renderCenter(); });
+  let venueList = null, venueAt = 0;
+  CG.on('rfpVenues', list => { const first = !venueList; venueList = list; if (first && page === 'production') renderCenter(); });
   const st = () => CG.state;
 
   // ================================================================ navigation (depends on the live event: cricket or another sport)
@@ -643,7 +645,10 @@
         <div class="panel"><h4>Match on air</h4>
           <div class="row"><select id="rfp-fx" class="grow"><option value="">${esc(r.name ? r.name : 'No match (captions, countdown and adverts only)')}</option></select>
           <a class="btn" href="/#/fixtures">Fixtures in RFP Manager ↗</a></div>
-          <p class="small muted">Every screen opened without a match in its address (control, outputs, commentary, rundown monitor) follows this match.</p></div>
+          <p class="small muted">Every screen opened without a match in its address (control, outputs, commentary, rundown monitor) follows this match.</p>
+          ${r.venue ? `<div class="row" style="margin-top:10px"><label class="small" style="min-width:60px">VENUE</label><select id="rfp-venue" class="grow"></select>
+          <a class="btn" href="/#/list/venue">Venues ↗</a></div>
+          <p class="small muted">Saved on the match: the scorer, the venue lines on graphics, the weather and the lightning watch follow it.</p>` : ''}</div>
         <div class="panel"><h4>Theme <span class="sp"></span>${r.theme && r.theme.active ? `<span class="badge pp">${esc(r.theme.active.name)}</span>` : '<span class="small muted">standard graphics</span>'}</h4>
           <div class="row"><select id="rfp-theme" class="grow"><option value="" ${r.theme && !r.theme.choice ? 'selected' : ''}>Automatic: the competition's theme, else the team's default</option>
             <option value="none" ${r.theme && r.theme.choice === 'none' ? 'selected' : ''}>Standard graphics only</option>
@@ -665,6 +670,17 @@
       if (fixtureList) fill(fixtureList);
       if (!fixtureList || Date.now() - fixtureAt > 15000) { fixtureAt = Date.now(); CG.send('rfp', 'fixtures', {}).catch(() => { }); }
       $$('[data-strm]', el).forEach(b => b.onclick = () => CG.send('rfp', 'streamMatch', { on: b.dataset.strm === 'on' }).then(() => CG.toast(b.dataset.strm === 'on' ? 'The match has started in the stream' : 'The match has ended in the stream')).catch(err => CG.toast(err.message, 'err')));
+      const vs = $('#rfp-venue', el);
+      if (vs) {
+        const fillV = list => {
+          const cur = r.venue.id || '', known = list.some(v => v.id === cur);
+          vs.innerHTML = `<option value="">${esc(r.venue.home ? 'Home team\'s ground: ' + r.venue.home : 'No venue')}</option>` + (cur && !known ? `<option value="${esc(cur)}" selected>${esc(r.venue.name || cur)}</option>` : '') +
+            list.map(v => `<option value="${esc(v.id)}" ${v.id === cur ? 'selected' : ''}>${esc(v.name)}${v.city ? ' · ' + esc(v.city) : ''}</option>`).join('');
+        };
+        fillV(venueList || []);
+        if (!venueList || Date.now() - venueAt > 15000) { venueAt = Date.now(); CG.send('rfp', 'venues', {}).catch(() => { }); }
+        vs.onchange = () => CG.send('rfp', 'setVenue', { venue: vs.value }).then(() => CG.toast('Venue changed', 'ok')).catch(e => { CG.toast(e.message, 'err'); renderCenter(); });
+      }
       sel.onchange = () => CG.send('rfp', 'onAir', { fixtureId: sel.value }).then(() => CG.toast('Match on air changed', 'ok')).catch(e => CG.toast(e.message, 'err'));
       const tg = $('#trig-on', el); if (tg) tg.onchange = e => CG.gfx('triggers', { enabled: e.target.checked });
       return el;
