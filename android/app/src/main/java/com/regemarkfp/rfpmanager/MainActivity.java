@@ -574,12 +574,13 @@ public class MainActivity extends AppCompatActivity implements App.TokenListener
         long last = App.get().prefs().getLong("updateCheck", 0);
         if (!byHand && System.currentTimeMillis() - last < 12 * 3600e3) return;
         App.get().prefs().edit().putLong("updateCheck", System.currentTimeMillis()).apply();
+        if (byHand) Toast.makeText(this, "Checking for updates…", Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             try {
                 HttpURLConnection c = (HttpURLConnection) new URL(SITE + "/app/rfp-manager.json?t=" + System.currentTimeMillis()).openConnection();
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(10000);
-                if (c.getResponseCode() != 200) return;
+                if (c.getResponseCode() != 200) throw new Exception("the website answered " + c.getResponseCode());
                 JSONObject j = new JSONObject(App.read(c.getInputStream()));
                 int code = j.optInt("versionCode", 0);
                 String name = j.optString("versionName", "");
@@ -598,6 +599,7 @@ public class MainActivity extends AppCompatActivity implements App.TokenListener
                 });
             } catch (Exception e) {
                 Log.w(App.TAG, "Update check: " + e.getMessage());
+                if (byHand) runOnUiThread(() -> Toast.makeText(this, "Couldn't check for updates. Check the internet connection and try again.", Toast.LENGTH_LONG).show());
             }
         }, "rfp-update").start();
     }
