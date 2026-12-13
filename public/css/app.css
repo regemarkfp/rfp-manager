@@ -590,3 +590,7 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .mon-m.on { box-shadow: inset 3px 0 0 var(--accent); } .mon-m.done { opacity: .6; }
 .mon-h { margin: 18px 0 8px; } .mon-scopes { display: block; width: 100%; height: 540px; border: 0; border-radius: 8px; background: #0b0b0b; }   /* scopes inside the monitor (1.21.8) */
 @media (max-width: 700px) { .mon-scopes { height: 1100px; } }
+
+/* weather at the venue (1.25.0) */
+.wx-card { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
+.wx-card img { width: 64px; height: 64px; }
