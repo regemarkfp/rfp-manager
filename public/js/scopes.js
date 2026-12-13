@@ -30,10 +30,60 @@
   }
   // a GET to another address (RFP Manager's values for the tally): the app fetches it (no CORS), a browser itself
   let reqN = 0; const waiting = new Map();
-  function httpGet(url) {
-    if (!WV) return fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-    return new Promise((resolve, reject) => { const id = ++reqN; waiting.set(id, { resolve, reject }); post({ app: 'get', id, url }); setTimeout(() => { if (waiting.has(id)) { waiting.delete(id); reject(new Error('No answer')); } }, 4000); });
+  function httpGet(url, timeout, raw) {
+    if (!WV) return fetch(url, { credentials: 'same-origin' }).then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return raw ? r.text() : r.json(); });
+    return new Promise((resolve, reject) => { const id = ++reqN; waiting.set(id, { resolve, reject, raw }); post({ app: 'get', id, url, timeout: timeout || 3000 }); setTimeout(() => { if (waiting.has(id)) { waiting.delete(id); reject(new Error('No answer')); } }, (timeout || 3000) + 1000); });
   }
+
+  // ---------------------------------------------------------------- updates (RFP Scopes 1.0.5): its own releases on GitHub
+  // (tag scopes-v<version>, RFPScopes-Setup.exe), read from the releases feed. Checked once a day at start and with the Updates button; "Update now"
+  // has the app download the installer, start it and close.
+  const updates = (() => {
+    let version = '', box = null;
+    const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+    function show(title, text, buttons) {
+      if (box) box.remove();
+      box = document.createElement('div');
+      box.style.cssText = 'position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:rgba(0,0,0,.6)';
+      const card = document.createElement('div');
+      card.style.cssText = 'width:min(420px,92vw);background:#1b1b1b;border:1px solid #333;border-left:3px solid #00ff82;padding:18px 20px;color:#eee;font:14px/1.45 Barlow,Segoe UI,sans-serif';
+      card.innerHTML = '<b style="font-size:17px"></b><p style="margin:8px 0 14px;color:#bbb"></p><div style="display:flex;gap:8px;justify-content:flex-end"></div>';
+      card.querySelector('b').textContent = title; card.querySelector('p').textContent = text;
+      for (const b of buttons) { const el = document.createElement('button'); el.textContent = b.label; if (b.primary) el.style.cssText = 'background:#00ff82;color:#111;font-weight:700'; el.onclick = () => (b.onClick ? b.onClick() : box.remove()); card.lastChild.append(el); }
+      box.append(card); document.body.append(box);
+      return card;
+    }
+    async function check(byHand) {
+      if (!WV) return;
+      if (!byHand) { const last = store('updCheck') || 0; if (Date.now() - last < 20 * 3600e3) return; }
+      store('updCheck', Date.now());
+      if (byHand) show('Checking for updates…', 'Asking GitHub for the newest RFP Scopes.', [{ label: 'Close' }]);
+      let rel = null;
+      try {
+        // the releases feed: no API rate limit (60 an hour per address would run out at a venue with many PCs)
+        const feed = String(await httpGet('https://github.com/regemarkfp/rfp-manager/releases.atom', 10000, true) || '');
+        for (const m of feed.matchAll(/releases\/tag\/scopes-v(\d+\.\d+\.\d+)"/g)) {
+          if (!rel || newer(m[1], rel.version)) rel = { version: m[1], url: `https://github.com/regemarkfp/rfp-manager/releases/download/scopes-v${m[1]}/RFPScopes-Setup.exe` };
+        }
+        if (!/<feed/.test(feed)) throw new Error('GitHub did not answer as expected');
+      } catch (e) { if (byHand) show('Could not check for updates', e.message + '. Check the internet connection and try again.', [{ label: 'Close' }]); return; }
+      if (!rel || !version || !newer(rel.version, version)) {
+        if (byHand) show('RFP Scopes is up to date', `This is version ${version || '?'}, the newest one.`, [{ label: 'Close' }]);
+        else if (box) box.remove();
+        return;
+      }
+      if (!byHand && store('updSkip') === rel.version) return;
+      show('Update available', `RFP Scopes ${rel.version} is available (this is ${version}). Update now? RFP Scopes downloads the installer, starts it and closes; your settings stay.`, [
+        { label: 'Later', onClick: () => { store('updSkip', rel.version); box.remove(); } },
+        { label: 'Update now', primary: true, onClick: () => { post({ app: 'update', url: rel.url, version: rel.version }); show('Updating…', 'Downloading RFP Scopes ' + rel.version + '…', []); } }]);
+    }
+    function message(m) {
+      if (m.app === 'about') { version = m.version || ''; $('upd').title = 'RFP Scopes ' + version + ': check for a newer version'; check(false); }
+      else if (m.app === 'updating' && box) { const p = box.querySelector('p'); if (p) p.textContent = 'Downloading… ' + m.pct + '%'; }
+      else if (m.app === 'updateError') show('The update did not work', m.text + '. You can also download it from the RFP Scopes page on GitHub.', [{ label: 'Close' }]);
+    }
+    return { check, message };
+  })();
 
   // ---------------------------------------------------------------- sources
   let hls = null, ctx = null, srcNode = null, stream = null, elemSource = null, started = false, current = '', pic = 'video';
@@ -145,7 +195,8 @@
     });
     WV.addEventListener('message', (e) => {
       const m = e.data || {};
-      if (m.app === 'got') { const w = waiting.get(m.id); if (w) { waiting.delete(m.id); if (m.status >= 200 && m.status < 300) { try { w.resolve(JSON.parse(m.body)); } catch (x) { w.reject(x); } } else w.reject(new Error(m.error || 'HTTP ' + m.status)); } return; }
+      if (m.app === 'about' || m.app === 'updating' || m.app === 'updateError') { updates.message(m); return; }
+      if (m.app === 'got') { const w = waiting.get(m.id); if (w) { waiting.delete(m.id); if (m.status >= 200 && m.status < 300) { if (w.raw) w.resolve(m.body); else { try { w.resolve(JSON.parse(m.body)); } catch (x) { w.reject(x); } } } else w.reject(new Error(m.error || 'HTTP ' + m.status)); } return; }
       if (m.ndi === 'sources') { const before = ndi.list.join('|'); ndi.list = m.list || []; if (before !== ndi.list.join('|')) sources(); return; }
       if (m.ndi === 'error') { if (!current) ndi.problem = m.text; say(m.text, 'bad'); return; }
       if (m.ndi === 'status') { ndi.status = m.text; if (current.startsWith('ndi:') && !ndi.at) ndiWait(m.text); return; }
@@ -164,6 +215,8 @@
     post({ ndi: 'list' });
     setInterval(() => post({ ndi: 'list' }), 3000);
     $('newwin').hidden = false; $('newwin').onclick = () => post({ app: 'newWindow' });
+    $('upd').hidden = false; $('upd').onclick = () => updates.check(true);
+    post({ app: 'hello' });
   }
   const nctx = ndiC.getContext('2d');
   function drawNdi(m) {

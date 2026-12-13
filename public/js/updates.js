@@ -2,7 +2,9 @@
  *  - Production PC (Windows): asks this PC whether the website it is linked to has a newer RFP Manager; if so,
  *    offers to install it (downloaded from the website, then RFP Manager restarts by itself).
  *  - Android app: the app opens the website with ?android=<build>; when a newer APK is on the website, offers it.
- * "Later" hides the offer for that version until the next start of the app. */
+ * "Later" hides the offer for that version until the next start of the app.
+ * RFPUpdates.check() (1.25.3): the "Check for updates" button under the version (sidebar and More page) asks again now
+ * and always answers: the offer, "up to date" or why it could not check. */
 'use strict';
 (() => {
   const ANDROID_KEY = 'rfp-android-build';
@@ -84,6 +86,37 @@
       { label: 'Later', onClick: () => later('android-' + a.versionCode) },
       { label: 'Install', primary: true, href: '/app/rfp-manager.apk', onClick: () => later('android-' + a.versionCode) }]);
   }
+
+  // ---- by hand: the "Check for updates" button
+  const canCheck = () => !!(window.RFPNative && window.RFPNative.checkForUpdate) || (typeof App !== 'undefined' && App.cfg && App.cfg.mode === 'local') || store.get(ANDROID_KEY) !== null;
+  async function checkNow() {
+    if (window.RFPNative && window.RFPNative.checkForUpdate) { window.RFPNative.checkForUpdate(); return; }   // the app asks and answers itself
+    box('Checking for updates…', 'Asking the website for the newest RFP Manager.', [{ label: 'Close' }]);
+    const say = (text) => box('Could not check for updates', text, [{ label: 'Close' }]);
+    let cfg;
+    try { cfg = await getJson('/api/config'); } catch (e) { say(e.message + '. Check the internet connection and try again.'); return; }
+    if (cfg.mode === 'local') {
+      let st;
+      try { st = await getJson('/api/update/check', { method: 'POST', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: '{}' }); }
+      catch (e) { say(e.message + '. Check the internet connection and try again.'); return; }
+      if (!st.canUpdate) { say('This PC gets updates from the website it is linked to. Link it to the website first.'); return; }
+      if (st.error) { say(st.error + '. Check the internet connection and try again.'); return; }
+      if (!st.available) { box('RFP Manager is up to date', `This PC has ${st.current}, the newest version.`, [{ label: 'Close' }]); return; }
+      box('Update available', `RFP Manager ${st.latest} is available. This PC has ${st.current}. Install it now? RFP Manager restarts by itself (about 15 seconds). Your settings, data and images stay as they are.`, [
+        { label: 'Later' },
+        { label: 'Install now', primary: true, close: false, onClick: () => install(st.latest, cfg.version) }]);
+      return;
+    }
+    // an older Android app without the native check: compare its build with the one on the website
+    let info;
+    try { info = await getJson('/api/update/info'); } catch (e) { say(e.message + '. Check the internet connection and try again.'); return; }
+    const a = info.android, have = store.get(ANDROID_KEY);
+    if (!a || !(Number(a.versionCode) > Number(have))) { box('The app is up to date', 'This is the newest RFP Manager app.', [{ label: 'Close' }]); return; }
+    box('New version of the app', `A new version of the RFP Manager app (${a.versionName || 'build ' + a.versionCode}) is ready. Install it? Android asks to update the app; your sign-in stays.`, [
+      { label: 'Later' },
+      { label: 'Install', primary: true, href: '/app/rfp-manager.apk' }]);
+  }
+  window.RFPUpdates = { check: checkNow, canCheck };
 
   async function run() {
     let cfg;
