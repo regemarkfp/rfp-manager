@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.25.2
+
+- **Status strip** (Ruan's STATUS_LT design, templates/rfp/strip.html): two slanted boxes bottom left – the match ("SA v BAN - 3RD T20": team short names, the match's name, else the competition; a small light v) in the dark box and what is going on in the accent box. Colours from the competition (comp_color1 / comp_color2), else the team's dark grey and accent. Small enough to stay up during a weather delay, a drinks break or a highlights package; a new text slides in while it is on air. Graphics control → Production → Status strip: Status strip (your text), Play suspended: weather, Rain delay, Play suspended: lightning, Drinks break, Highlights (all on layer 33, line1 / line2 can be changed in the Data panel). Works for every sport.
+
 ### 1.25.1
 
 - Graphics control → Production → Match on air: a **Venue** list to change the venue of the match on air (the team's venues, or the home team's ground). It is saved on the match, so the scorer, the venue lines on graphics (Live From Venue …), the weather and a running lightning watch follow it. Scorer role and up. Live actions rfp/venues and rfp/setVenue; state rfp.venue {id, name, home}.
