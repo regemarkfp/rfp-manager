@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.30.1
+
+- **Website updates show straight away:** the public pages (home, browse, book, matches …) now load their scripts and styles with the version in the address (`/js/public.js?v=1.30.1`), like the app already did. Before, Cloudflare told browsers to keep them for 4 hours, so after an update visitors kept seeing the old home page until they pressed Ctrl+F5.
+
 ### 1.30.0
 
 - **Home page – slideshow or video behind the opening text:** Settings → Website → Home page has *More pictures* (a slideshow after the background picture: they cross-fade with a slow zoom, *Seconds per picture* 3–20) and a *Background video* (a muted loop behind the text: upload an MP4 / WebM of up to 95 MB – Cloudflare takes 100 MB per request – or give an https:// address). The video is kept on the website's server (data/site-media, a new upload replaces the old one) and served with byte ranges at /site-media/…; the first picture shows while it loads and on phones that ask to save data. POST /api/site/hero-video (site admins).
