@@ -212,6 +212,13 @@
       const t = Math.floor(ms / 1000);
       return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
     },
+    // the race clock with its decimals (athletics): 9.87 under a minute, 1:45.32 over (it was called but missing – 1.35.0)
+    raceClock(ms, digits) {
+      const d = Math.max(0, Math.min(3, Number(digits) || 0)), f = 10 ** d, t = Math.floor(Math.max(0, ms) / (1000 / f)) / f;
+      const m = Math.floor(t / 60), sec = t - m * 60;
+      const ss = sec.toFixed(d);
+      return m ? m + ':' + (sec < 10 ? '0' : '') + ss : ss;
+    },
     isSportMode() { return !!(CG.state && CG.state.mode === 'sport'); },
 
     askName() { return store.get('cgName', '') || 'Screen'; },      // signed-in people are named by the server

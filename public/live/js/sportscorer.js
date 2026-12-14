@@ -202,7 +202,7 @@
     if (v.kind === 'baseball') wireBaseball(v);
     if (v.kind === 'athletics') {
       wireAthletics(v);
-      if (focusNext) { const b = document.querySelector(`tr[data-entry="${CSS.escape(focusNext)}"] [data-res]`); focusNext = ''; if (b) { b.focus(); b.select(); } }
+      if (focusNext) { const b = document.querySelector(focusNext); focusNext = ''; if (b) { b.focus(); b.select(); } }
     }
   }
 
@@ -580,117 +580,115 @@
 
   // ---------------------------------------------------------------- athletics
   const NOTES = ['', 'PB', 'SB', 'NR', 'AR', 'CR', 'MR', 'WR', 'Q', 'q', 'DNF', 'DNS', 'DQ'];
+  // 1.35.0: one scorer per field of play. Tabs for the track and every field (the areas the events are at); each unit
+  // remembers its own tab and the event chosen there. Track: a final time per athlete. Jumps and throws: six attempt boxes.
+  // High jump / pole vault: the bar with O / X / – per athlete. "Live" (field pages) loads that athlete's data into the
+  // graphics PC for its field; the graphics PC plays the graphics.
+  const areaOf = e => e.area || (e.kind === 'field' ? 'Field' : 'Track');
+  function athFull(id) {
+    const s0 = sm(); if (!s0 || !s0.setup || !s0.setup.ath) return null;
+    const def = Sports.SPORTS.athletics, st = def.init(s0.setup);
+    (s0.events || []).forEach(ev => { if (!ev.void) def.apply(st, ev); });
+    const e = (s0.setup.ath.events || []).find(x => x.id === id);
+    return e ? def.eventView(st, e) : null;
+  }
+  function athPick(v) {
+    const x = v.extra, fields = (x.fields || []).map(f => f.area);
+    let field = CG.store.get('athField', 'Track');
+    if (!fields.includes(field)) field = fields[0] || 'Track';
+    const evs = x.events.filter(e => areaOf(e) === field);
+    let id = CG.store.get('athEv:' + field, '');
+    if (!evs.some(e => e.id === id)) id = (evs.find(e => e.status === 'Currently live' && !e.complete) || evs.find(e => !e.complete) || evs[0] || {}).id || '';
+    return { field, fields, evs, c: id ? athFull(id) : null };
+  }
   function athleticsHtml(v) {
-    const x = v.extra, c = x.current;
-    const evBtns = x.events.map(e => `<button class="btn sm ${c && c.id === e.id ? 'on' : ''}" data-cur="${esc(e.id)}">${e.num ? `<span class="muted">#${esc(e.num)}</span> ` : ''}${esc(e.name)}${e.round ? ' · ' + esc(e.round) : ''} <span class="muted">(${e.results}/${e.entries})</span>${e.complete ? ' ✓' : ''}</button>`).join(' ');
-    const auto = x.auto || {};
+    const x = v.extra, { field, fields, evs, c } = athPick(v);
     const dg = x.clockDigits === undefined || x.clockDigits === null || x.clockDigits === '' ? 2 : +x.clockDigits;
     const clockRow = `<div class="row" style="justify-content:center;margin-top:12px;gap:14px"><span class="muted">RACE CLOCK</span><div class="clock" data-sclock="game" style="min-width:3.6em;text-align:right">--:--</div>
       <button class="btn go" id="ck-toggle">START / STOP <span class="kbd">Space</span></button><button class="btn" id="ck-zero">Reset to 0</button>
       <select id="ck-digits" style="width:auto" title="Decimals on the race clock (scorer and graphics)">${[[0, '9'], [1, '9.8'], [2, '9.87'], [3, '9.876']].map(([n, l]) => `<option value="${n}" ${n === dg ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
-    if (!c) return `<div class="panel"><h4>Events</h4><p class="muted">No events yet – add events and entries on the Setup tab.</p></div>` + clockRow;
-    const field = c.kind === 'field';
-    const head = `<div class="panel"><h4>Event <span class="sp"></span>${auto.mode === 'results' ? '<span class="badge" title="Set in graphics control → Athletics">AUTO NEXT</span> ' : ''}${esc(v.status)}</h4><div class="row">${evBtns}</div>${field ? '' : clockRow}</div>`;
-    if (!field) {
+    const liveHere = ((x.fields || []).find(f => f.area === field) || {}).live;
+    const tabs = `<div class="ath-fields">${fields.map(f => { const lf = (x.fields.find(y => y.area === f) || {}).live; return `<button class="btn ${f === field ? 'on' : ''}" data-afield="${esc(f)}">${esc(f)}${lf ? ' <span class="ath-dot" title="Live athlete on the graphics PC">●</span>' : ''}</button>`; }).join('')}</div>`;
+    const pick = `<div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><select id="ath-ev" style="min-width:280px;max-width:100%">${evs.map(e => `<option value="${esc(e.id)}" ${c && c.id === e.id ? 'selected' : ''}>${e.num ? '#' + esc(e.num) + ' · ' : ''}${esc(e.name)}${e.round ? ' · ' + esc(e.round) : ''}${e.time ? ' · ' + esc(e.time) : ''} (${e.results}/${e.entries})${e.complete ? ' ✓' : e.status === 'Currently live' ? ' ●' : ''}</option>`).join('') || '<option value="">No events at this field</option>'}</select>
+      ${c ? (x.current && x.current.id === c.id ? '<span class="badge live" title="The event the graphics show">GRAPHICS EVENT</span>' : '<button class="btn sm" id="ath-gfx" title="Make this the event the graphics show (start lists, results, the race clock)">Use for graphics</button>') : ''}<span class="grow"></span>
+      ${liveHere ? `<span class="small muted">Live on graphics PC: <b>${esc(liveHere.name)}</b> <button class="btn sm ghost" id="ath-unlive" title="Stop sending this athlete">✕</button></span>` : ''}</div>`;
+    const top = `<div class="panel">${tabs}${pick}${field === 'Track' && c && c.kind !== 'field' ? clockRow : ''}</div>`;
+    if (!c) return top + `<div class="panel" style="margin-top:12px"><p class="muted">${evs.length ? 'Choose an event.' : 'No events at this field yet. Add them to the match\'s Events on the website (each with its field of play), or on the Setup tab.'}</p></div>`;
+    const title = `<h4>${c.num ? 'EVENT ' + esc(c.num) + ' · ' : ''}${esc(U.up(c.name))} ${c.round ? '· ' + esc(U.up(c.round)) : ''} ${c.wind ? '· WIND ' + esc(c.wind) : ''}</h4>`;
+    const noteSel = r => `<select data-note>${NOTES.map(n => `<option ${n === r.note ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    const isLive = r => liveHere && liveHere.entry === r.id && liveHere.eventId === c.id;
+    const liveBtn = r => `<button class="btn sm ${isLive(r) ? 'go' : ''}" data-live="${esc(r.id)}" title="Load this athlete's data into the graphics PC for ${esc(field)}">${isLive(r) ? '● Live' : 'Live'}</button>`;
+    if (c.kind !== 'field') {
       const rows = c.startlist.map(r => `<tr data-entry="${esc(r.id)}"><td class="n">${esc(r.lane)}</td><td class="muted">${esc(r.bib)}</td><td><b>${esc(r.tvName)}</b></td><td class="muted">${esc(r.team)}</td><td class="muted small">${esc(r.pb)}${r.sb ? ' / ' + esc(r.sb) : ''}</td>
-        <td><input type="text" data-res style="width:100px" value="${esc(r.result)}" placeholder="10.23">${r.reaction ? ` <span class="small muted" title="Reaction time">RT ${esc(r.reaction)}</span>` : ''}</td>
-        <td><select data-note>${NOTES.map(n => `<option ${n === r.note ? 'selected' : ''}>${n}</option>`).join('')}</select></td><td class="n"><b>${esc(r.rank || '')}</b></td><td><button class="btn sm ghost" data-lt="${esc(r.id)}" title="Lower third on air">LT</button></td></tr>`).join('');
-      return head + `<div class="panel" style="margin-top:12px"><h4>${c.num ? 'EVENT ' + esc(c.num) + ' · ' : ''}${esc(U.up(c.name))} ${c.round ? '· ' + esc(U.up(c.round)) : ''} ${c.wind ? '· WIND ' + esc(c.wind) : ''}</h4>
-        <table class="t"><tr><th class="n">Lane</th><th>Bib</th><th>Athlete</th><th>Team</th><th>PB / SB</th><th>Result</th><th>Note</th><th class="n">Pos</th><th></th></tr>${rows}</table>
-        <p class="small muted">Type a time (10.23 or 1:45.32) and press Enter.</p></div>`;
+        <td><input type="text" data-res style="width:100px" value="${esc(r.result)}" placeholder="10.23" inputmode="decimal">${r.reaction ? ` <span class="small muted" title="Reaction time">RT ${esc(r.reaction)}</span>` : ''}</td>
+        <td>${noteSel(r)}</td><td class="n"><b>${esc(r.rank || '')}</b></td></tr>`).join('');
+      return top + `<div class="panel" style="margin-top:12px">${title}
+        <table class="t"><tr><th class="n">Lane</th><th>Bib</th><th>Athlete</th><th>Team</th><th>PB / SB</th><th>Final time</th><th>Note</th><th class="n">Pos</th></tr>${rows}</table>
+        <p class="small muted">Type the final time (10.23 or 1:45.32) and press Enter for the next athlete.</p></div>`;
     }
-    // ---- field events: the athlete who is up, their attempt, then the next one
-    const up = c.rows.find(r => r.id === c.up);
-    const heights = (() => { const l = []; const lo = /pole/i.test(c.discipline || c.name) ? 100 : 60, hi = /pole/i.test(c.discipline || c.name) ? 650 : 260; for (let h = lo; h <= hi; h++) l.push((h / 100).toFixed(2)); return l; })();
-    const chips = r => (r.attempts.length ? r.attempts : []).map(a => `<span class="att ${/X/i.test(a) ? 'x' : /-/.test(a) && !/\d/.test(a.replace(/-$/, '')) ? 'p' : /O|\d/.test(a) ? 'ok' : ''}">${esc(String(a).toUpperCase())}</span>`).join('') || '<span class="muted small">no attempts yet</span>';
-    const settings = c.vertical
-      ? `<span class="small muted">Bar</span><select id="fe-bar" style="width:auto"><option value="">–</option>${heights.map(hh => `<option ${hh === c.bar ? 'selected' : ''}>${hh}</option>`).join('')}</select><button class="btn sm" data-raise="0.03">+3 cm</button><button class="btn sm" data-raise="0.05">+5 cm</button><button class="btn sm" data-raise="0.10">+10 cm</button>`
-      : `<span class="small muted">Round <b>${esc(c.attemptRound || '–')}</b> of</span><select id="fe-rounds" style="width:auto">${[3, 4, 5, 6].map(n => `<option ${n === c.rounds ? 'selected' : ''}>${n}</option>`).join('')}</select>
-         <label class="row small" style="gap:4px"><input type="checkbox" id="fe-cut" ${c.cut ? 'checked' : ''}> Top 8 after round 3</label>`;
-    const upPanel = `<div class="panel fe-up" style="margin-top:12px"><h4>Up now <span class="sp"></span>${settings}</h4>
-      ${up ? `<div class="row" style="gap:16px;align-items:center;flex-wrap:wrap"><div class="fe-name">${esc(up.tvName)}</div><div class="muted">${esc(up.team)}${up.lane ? ' · order ' + esc(up.lane) : ''}</div>
-          <div class="fe-chips">${chips(up)}</div>${up.best != null ? `<div>Best <b>${esc(up.best.toFixed(2))}</b>${up.rank ? ` · pos ${esc(up.rank)}` : ''}</div>` : ''}</div>
-        <div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">
-          ${c.vertical ? `<button class="btn go big" data-mk="O">O Clear</button><button class="btn danger big" data-mk="X">X Fail</button><button class="btn big" data-mk="-">– Pass</button><span class="muted small">at ${esc(c.bar || '–')} · try ${esc((up.atBar || '').length + 1)} of 3</span>`
-            : `<input type="text" id="fe-mark" inputmode="decimal" placeholder="7.85" style="width:120px;font-size:20px" autocomplete="off"><button class="btn go big" id="fe-rec">Record</button><button class="btn danger big" data-mk="X">X Foul</button><button class="btn big" data-mk="-">– Pass</button>`}
-          <span class="grow"></span><button class="btn" id="fe-skip">Skip ▶</button><button class="btn" id="fe-lt">LT on air</button></div>`
-        : `<p class="muted">${c.complete ? 'The event is complete.' : c.vertical ? (c.bar ? 'Everyone still in has cleared or passed this height: raise the bar.' : 'Choose the starting height.') : 'Nobody is up.'}</p>`}</div>`;
-    const rows = c.startlist.map(r => `<tr data-entry="${esc(r.id)}" class="${r.id === c.up ? 'hl' : ''} ${r.out || r.status ? 'out' : ''}"><td class="n">${esc(r.lane)}</td><td><b>${esc(r.tvName)}</b></td><td class="muted">${esc(r.team)}</td>
-      <td class="fe-chips">${chips(r)}</td><td><b>${esc(r.result)}</b></td><td class="n"><b>${esc(r.rank || '')}</b></td>
-      <td><select data-note>${NOTES.map(n => `<option ${n === r.note ? 'selected' : ''}>${n}</option>`).join('')}</select></td>
-      <td class="n" style="white-space:nowrap"><button class="btn sm" data-upnow="${esc(r.id)}" title="Make this athlete up now">Up</button><button class="btn sm ghost" data-undo="${esc(r.id)}" title="Remove the last attempt" ${r.attempts.length ? '' : 'disabled'}>↶</button><button class="btn sm ghost" data-lt="${esc(r.id)}" title="Lower third on air">LT</button></td></tr>`).join('');
-    return head + upPanel + `<div class="panel" style="margin-top:12px"><h4>${c.num ? 'EVENT ' + esc(c.num) + ' · ' : ''}${esc(U.up(c.name))} ${c.round ? '· ' + esc(U.up(c.round)) : ''}</h4>
-      <table class="t"><tr><th class="n">Order</th><th>Athlete</th><th>Team</th><th>Attempts</th><th>Best</th><th class="n">Pos</th><th>Note</th><th></th></tr>${rows}</table>
-      <p class="small muted">${c.vertical ? 'O = cleared, X = failed, – = passed. Three failures in a row and the athlete is out; the best cleared height counts (ties: fewer failures).' : 'Type the mark and press Enter (or X / – for a foul or a pass). The next athlete comes up by themselves: fewest attempts first, in competition order.'}</p></div>`;
+    if (c.vertical) {
+      const heights = (() => { const l = []; const lo = /pole/i.test(c.discipline || c.name) ? 100 : 60, hi = /pole/i.test(c.discipline || c.name) ? 650 : 260; for (let hh = lo; hh <= hi; hh++) l.push((hh / 100).toFixed(2)); return l; })();
+      const chips = r => (r.attempts.length ? r.attempts : []).map(a => `<span class="att ${/X/i.test(a) ? 'x' : /O/i.test(a) ? 'ok' : 'p'}">${esc(String(a).toUpperCase())}</span>`).join('') || '<span class="muted small">–</span>';
+      const rows = c.startlist.map(r => { const done = r.out || r.status || /[O-]/.test(r.atBar || '') || (r.atBar || '').length >= 3;
+        return `<tr data-entry="${esc(r.id)}" class="${r.out || r.status ? 'out' : ''} ${isLive(r) ? 'hl' : ''}"><td class="n">${esc(r.lane)}</td><td><b>${esc(r.tvName)}</b></td><td class="muted">${esc(r.team)}</td><td class="fe-chips">${chips(r)}</td><td><b>${esc(r.result)}</b></td><td class="n"><b>${esc(r.rank || '')}</b></td><td>${noteSel(r)}</td>
+        <td class="n" style="white-space:nowrap">${c.bar && !done ? `<button class="btn sm go" data-vmk="O">O</button><button class="btn sm danger" data-vmk="X">X</button><button class="btn sm" data-vmk="-">–</button>` : `<span class="small muted">${esc(r.atBar || '')}</span>`}<button class="btn sm ghost" data-undo="${esc(r.id)}" title="Remove the last try" ${r.attempts.length ? '' : 'disabled'}>↶</button>${liveBtn(r)}</td></tr>`; }).join('');
+      return top + `<div class="panel" style="margin-top:12px">${title}<div class="row" style="gap:8px;margin-bottom:8px"><span class="small muted">Bar</span><select id="fe-bar" style="width:auto"><option value="">–</option>${heights.map(hh => `<option ${hh === c.bar ? 'selected' : ''}>${hh}</option>`).join('')}</select><button class="btn sm" data-raise="0.03">+3 cm</button><button class="btn sm" data-raise="0.05">+5 cm</button><button class="btn sm" data-raise="0.10">+10 cm</button></div>
+        <table class="t"><tr><th class="n">Order</th><th>Athlete</th><th>Team</th><th>Tries</th><th>Best</th><th class="n">Pos</th><th>Note</th><th></th></tr>${rows}</table>
+        <p class="small muted">O = cleared, X = failed, – = passed, at the bar height above. Three failures in a row and the athlete is out.</p></div>`;
+    }
+    const n = Math.max(1, Math.min(12, c.rounds || 6));
+    const rows = c.startlist.map(r => `<tr data-entry="${esc(r.id)}" class="${r.out || r.status ? 'out' : ''} ${isLive(r) ? 'hl' : ''}"><td class="n">${esc(r.lane)}</td><td><b>${esc(r.tvName)}</b></td><td class="muted small">${esc(r.team)}</td>
+      ${Array.from({ length: n }, (_, i) => `<td><input type="text" class="att-in ${/^X$/i.test(r.attempts[i] || '') ? 'x' : ''}" data-att="${i}" value="${esc(r.attempts[i] || '')}" inputmode="decimal" autocomplete="off" style="width:64px"></td>`).join('')}
+      <td><b>${esc(r.result)}</b></td><td class="n"><b>${esc(r.rank || '')}</b></td><td>${noteSel(r)}</td><td>${liveBtn(r)}</td></tr>`).join('');
+    return top + `<div class="panel" style="margin-top:12px">${title}
+      <table class="t"><tr><th class="n">Order</th><th>Athlete</th><th>Team</th>${Array.from({ length: n }, (_, i) => `<th>${i + 1}</th>`).join('')}<th>Best</th><th class="n">Pos</th><th>Note</th><th></th></tr>${rows}</table>
+      <p class="small muted">Type each attempt: a mark (7.85), X for a foul, – for a pass. Enter goes to the next athlete in the same round.</p></div>`;
   }
 
   function wireAthletics(v) {
-    const c = v.extra.current;
+    const { field, c } = athPick(v);
+    $$('[data-afield]').forEach(b => b.onclick = () => { CG.store.set('athField', b.dataset.afield); render(); });
+    const sel = $('#ath-ev'); if (sel) sel.onchange = () => { CG.store.set('athEv:' + field, sel.value); render(); };
     const ck = $('#ck-toggle'); if (ck) ck.onclick = () => clock('toggle');
     const cd = $('#ck-digits'); if (cd) cd.onchange = () => CG.send('sport', 'athClock', { digits: +cd.value }).catch(e => CG.toast(e.message, 'err'));
     const cz = $('#ck-zero'); if (cz) cz.onclick = () => CG.send('sport', 'clock', { name: 'game', action: 'reset', dir: 1, limitMs: 0, startMs: 0, stopAtLimit: false }).catch(() => { });
-    $$('[data-cur]').forEach(b => b.onclick = () => commit(setup => { setup.ath.current = b.dataset.cur; }));
+    const un = $('#ath-unlive'); if (un) un.onclick = () => commit(setup => { const l = Object.assign({}, setup.ath.live || {}); delete l[field]; setup.ath.live = l; });
     if (!c) return;
-    $$('[data-lt]').forEach(b => b.onclick = () => {
-      const on = (CG.state.gfx.onAir || []).some(e => !e.preview && e.graphicId === 'ath_athlete_lt' && e.params && String(e.params.playerId) === b.dataset.lt);
-      CG.gfx(on ? 'hide' : 'show', on ? { id: 'ath_athlete_lt' } : { id: 'ath_athlete_lt', params: { playerId: b.dataset.lt } });
-    });
+    const g = $('#ath-gfx'); if (g) g.onclick = () => commit(setup => { setup.ath.current = c.id; });
+    $$('[data-live]').forEach(b => b.onclick = () => commit(setup => {
+      const l = Object.assign({}, setup.ath.live || {}), was = l[field];
+      if (was && was.eventId === c.id && was.entry === b.dataset.live) delete l[field]; else l[field] = { eventId: c.id, entry: b.dataset.live, at: Date.now() };
+      setup.ath.live = l;
+    }));
     const ev = setup => setup.ath.events.find(e => e.id === c.id);
     $$('tr[data-entry]').forEach(tr => {
-      const id = tr.dataset.entry;
-      const res = $('[data-res]', tr), note = $('[data-note]', tr);
-      const save = () => addEvent({ type: 'result', eventId: c.id, entry: id, value: res ? res.value.trim() : (v.extra.current.rows.find(r => r.id === id) || {}).result || '', note: note.value });
+      const id = tr.dataset.entry, note = $('[data-note]', tr), res = $('[data-res]', tr);
       if (res) {
-        res.onkeydown = e => {
-          if (e.key !== 'Enter') return;
-          e.preventDefault();
-          res.onchange = null;
-          const rows = $$('tr[data-entry]'), i = rows.indexOf(tr);
-          focusNext = rows[i + 1] ? rows[i + 1].dataset.entry : '';
-          res.blur();                                        // the screen updates once the box is left, then on to the next athlete
-          save();
-        };
+        const save = () => addEvent({ type: 'result', eventId: c.id, entry: id, value: res.value.trim(), note: note.value });
+        res.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); res.onchange = null; const rows = $$('tr[data-entry]'), i = rows.indexOf(tr); focusNext = rows[i + 1] ? `tr[data-entry="${CSS.escape(rows[i + 1].dataset.entry)}"] [data-res]` : ''; res.blur(); save(); };
         res.onchange = save;
-      }
-      if (c.kind === 'field') note.onchange = () => addEvent({ type: 'result', eventId: c.id, entry: id, value: '', note: note.value });
-      else note.onchange = save;
+        note.onchange = save;
+      } else note.onchange = () => addEvent({ type: 'result', eventId: c.id, entry: id, value: '', note: note.value });
+      $$('[data-att]', tr).forEach(inp => {
+        const i = +inp.dataset.att;
+        const save = () => {
+          let value = inp.value.trim().toUpperCase().replace(',', '.');
+          if (value === '—' || value === '–') value = '-';
+          if (value && !/^(X|-|\d+(\.\d+)?)$/.test(value)) { CG.toast('A mark like 7.85, or X / –', 'err'); return; }
+          if (value === ((c.rows.find(r => r.id === id) || {}).attempts || [])[i]) return;
+          addEvent({ type: 'attempt_set', eventId: c.id, entry: id, index: i, value });
+        };
+        inp.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); inp.onchange = null; const rows = $$('tr[data-entry]'), k = rows.indexOf(tr); const nx = rows[k + 1] ? rows[k + 1].dataset.entry : rows[0] && i + 1 < 12 ? rows[0].dataset.entry : ''; focusNext = nx ? `tr[data-entry="${CSS.escape(nx)}"] [data-att="${rows[k + 1] ? i : i + 1}"]` : ''; inp.blur(); save(); };
+        inp.onchange = save;
+      });
+      $$('[data-vmk]', tr).forEach(b => b.onclick = () => { if (!c.bar) { CG.toast('Choose the bar height first', 'err'); return; } addEvent({ type: 'attempt', eventId: c.id, entry: id, value: `${c.bar} ${b.dataset.vmk}` }); });
     });
-    if (c.kind !== 'field') return;
-    const up = c.rows.find(r => r.id === c.up);
-    const record = mark => {
-      if (!up) return;
-      let value = String(mark).trim().toUpperCase().replace(',', '.');
-      if (!value) return;
-      if (c.vertical) { if (!c.bar) { CG.toast('Choose the bar height first', 'err'); return; } value = `${c.bar} ${value}`; }
-      else if (!/^(X|-|\d+(\.\d+)?)$/.test(value)) { CG.toast('A mark like 7.85, or X / –', 'err'); return; }
-      const id = U.id();
-      const mkEl = $('#fe-mark'); if (mkEl) { mkEl.value = ''; mkEl.blur(); }     // let the screen move on to the next athlete
-      commit((setup, events) => { events.push({ id, t: Date.now(), type: 'attempt', eventId: c.id, entry: up.id, value }); const e = ev(setup); if (e) e.up = ''; }, id)
-        .then(() => { const m2 = $('#fe-mark'); if (m2 && (!document.activeElement || document.activeElement === document.body)) m2.focus(); });
-    };
-    $$('[data-mk]').forEach(b => b.onclick = () => record(b.dataset.mk));
-    const mk = $('#fe-mark');
-    if (mk) {
-      mk.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); record(mk.value); } };
-      if (!document.activeElement || document.activeElement === document.body) setTimeout(() => mk.focus(), 30);
-    }
-    const rec = $('#fe-rec'); if (rec) rec.onclick = () => record(mk.value);
-    const skip = $('#fe-skip'); if (skip) skip.onclick = () => {
-      const act = c.startlist.filter(r => c.active.includes(r.id));
-      const i = act.findIndex(r => r.id === c.up);
-      const next = act[(i + 1) % act.length];
-      if (next) commit(setup => { const e = ev(setup); if (e) e.up = next.id; });
-    };
-    const lt = $('#fe-lt'); if (lt) lt.onclick = () => CG.gfx('show', { id: 'ath_up_lt' });
-    $$('[data-upnow]').forEach(b => b.onclick = () => commit(setup => { const e = ev(setup); if (e) e.up = b.dataset.upnow; }));
     $$('[data-undo]').forEach(b => b.onclick = () => commit((setup, events) => {
       for (let i = events.length - 1; i >= 0; i--) if (events[i].type === 'attempt' && events[i].eventId === c.id && events[i].entry === b.dataset.undo) { events.splice(i, 1); return; }
       return false;
     }));
     const bar = $('#fe-bar'); if (bar) bar.onchange = () => commit(setup => { const e = ev(setup); if (e) { e.bar = bar.value; e.up = ''; } });
     $$('[data-raise]').forEach(b => b.onclick = () => commit(setup => { const e = ev(setup); if (!e) return false; const h0 = parseFloat(e.bar) || (/pole/i.test(c.discipline || c.name) ? 3.00 : 1.50); e.bar = (h0 + Number(b.dataset.raise)).toFixed(2); e.up = ''; }));
-    const rounds = $('#fe-rounds'); if (rounds) rounds.onchange = () => commit(setup => { const e = ev(setup); if (e) e.rounds = Number(rounds.value); });
-    const cut = $('#fe-cut'); if (cut) cut.onchange = () => commit(setup => { const e = ev(setup); if (e) e.cut = cut.checked ? 8 : 0; });
   }
 
   // ---------------------------------------------------------------- keyboard
@@ -699,11 +697,7 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); const u = $('#btn-undo'); if (u) u.click(); return; }
     if (e.target.matches('input,select,textarea') || e.ctrlKey || e.metaKey || e.altKey) return;
     const v = view(); if (!v) return;
-    if (v.kind === 'athletics' && v.extra.current && v.extra.current.kind === 'field') {
-      const k = e.key.toUpperCase(), b = document.querySelector(`[data-mk="${k === '-' ? '-' : k}"]`);
-      if (b && ['X', 'O', '-'].includes(k)) { e.preventDefault(); b.click(); }
-      return;
-    }
+    if (v.kind === 'athletics' && !document.getElementById('ck-toggle')) return;   // field pages: no race clock
     if (e.key === ' ' && (v.kind === 'timed' || v.kind === 'athletics')) { e.preventDefault(); clock('toggle'); }
     if (v.kind === 'sets' && (e.key === 'q' || e.key === 'Q')) addEvent({ type: 'point', team: 'A', how: '' });
     if (v.kind === 'sets' && (e.key === 'p' || e.key === 'P')) addEvent({ type: 'point', team: 'B', how: '' });
