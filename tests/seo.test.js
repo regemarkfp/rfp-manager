@@ -35,7 +35,7 @@ test('SEO: titles, previews, structured data, robots.txt, sitemap.xml', async (t
   assert.ok(tag(html, /<meta name="description" content="([^"]+)"/));
   assert.equal(tag(html, /<link rel="canonical" href="([^"]+)"/), 'https://site.example/');
   let g = jsonld(html);
-  assert.ok(g.some((x) => x['@type'] === 'Organization') && g.some((x) => x['@type'] === 'WebSite' && x.potentialAction));
+  assert.ok(g.some((x) => [].concat(x['@type']).includes('Organization') && [].concat(x['@type']).includes('LocalBusiness')) && g.some((x) => x['@type'] === 'WebSite' && x.potentialAction));
 
   // a match: teams in the title, a preview picture, a SportsEvent
   ({ html } = await page('/match/fixture_1'));
