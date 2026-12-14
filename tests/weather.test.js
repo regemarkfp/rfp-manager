@@ -89,7 +89,7 @@ test('weather at the venue: key on the website, One Call, basic fallback, cache,
   if (app.gfx && app.gfx.buildData) {
     await app.gfx.setFixture('fixture_1').catch(() => {});
     const lt = app.gfx.buildData('weather_lt', {}, {}, team);
-    assert.equal(lt.line1, 'WEATHER · TEST OVAL'); assert.match(lt.line2, /^23° · FEW CLOUDS/);
+    assert.equal(lt.venue, 'TEST OVAL'); assert.equal(lt.weather_line.slice(0, 15), '23° · Few clouds');   // Ruan's weather bar (1.26.1)
     const fs = app.gfx.buildData('weather_fs', {}, {}, team);
     assert.equal(fs.layout, 'table'); assert.equal(fs.r1_c1, 'NOW'); assert.equal(fs.r1_c2, '23°'); assert.ok(Number(fs.rows) >= 2);
     assert.equal(fs.weather_temp, '23°');
@@ -141,7 +141,7 @@ test('weather on a production PC: asked from the website with the machine key, o
   assert.equal(w.now.temp, 23); assert.equal(w.venue.how, 'venue');
   await pc.gfx.setFixture('fixture_1');
   const lt = pc.gfx.buildData('weather_lt', {}, {}, team);
-  assert.equal(lt.line1, 'WEATHER · TEST OVAL'); assert.equal(lt.line2, '23° · FEW CLOUDS · WIND 18 KM/H NW · RAIN 0%');
+  assert.equal(lt.venue, 'TEST OVAL'); assert.equal(lt.wind, '18km/h'); assert.equal(lt.wind_dir, 'NW'); assert.equal(lt.rain, '0%');   // Ruan's weather bar (1.26.1)
   const fs = pc.gfx.buildData('weather_fs', {}, {}, team);
   assert.equal(fs.title, 'WEATHER'); assert.equal(fs.r1_c3, 'FEW CLOUDS'); assert.equal(fs.r2_c3, 'LIGHT RAIN'); assert.match(fs.subtitle, /^TEST OVAL · LOW 12°/);
   // every graphic and the vMix data get the {weather_…} values of the match on air
@@ -155,13 +155,14 @@ test('weather on a production PC: asked from the website with the machine key, o
 test('lightning: Xweather key and settings on the website, the watch on a production PC, levels and all clear', async (t) => {
   const { until } = require('./helpers');
   const ID = 'testclientid123', SECRET = 'testsecret_abcdefghij';
-  let strikes = [], hits = 0;
+  let strikes = [], hits = 0, down = 0;
   const xw = http.createServer((req, res) => {
     const u = new URL(req.url, 'http://x');
     const send = (code, o) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
     if (u.searchParams.get('client_id') !== ID || u.searchParams.get('client_secret') !== SECRET) return send(401, { success: false, error: { code: 'invalid_client', description: 'bad' }, response: [] });
     if (u.pathname !== '/lightning/closest') return send(400, { success: false, error: { code: 'invalid_request' } });
     hits++;
+    if (down) return send(down, { success: false, error: { code: 'internal_error', description: 'Service unavailable' }, response: [] });
     assert.match(u.searchParams.get('p'), /^-?\d/); assert.equal(u.searchParams.get('radius'), '100km');
     if (u.searchParams.get('p') === '0,0') return send(200, { success: true, error: { code: 'warn_no_data', description: 'No data' }, response: [] });
     send(200, { success: true, error: null, response: strikes.map((s) => ({ id: 'x', loc: {}, ob: { timestamp: Math.floor((Date.now() - s.ago * 1000) / 1000), pulse: { type: s.type || 'cg', peakamp: -7000 } }, relativeTo: { distanceKM: s.km, bearingENG: s.dir, bearing: 300 } })) });
@@ -224,6 +225,14 @@ test('lightning: Xweather key and settings on the website, the watch on a produc
   strikes = [];
   s = await pc.lightning.start(team, 'fixture_1');
   assert.equal(s.level, 'danger'); assert.equal(pc.lightning.vars().lightning_line, 'No lightning within 100 km');
+  // Xweather has a bad moment (1.25.4): the reason reaches the PC (not "502 Bad Gateway"; status 424 so Cloudflare leaves it), tried again after 1 minute
+  down = 503;
+  const bad = await web.get(`/api/lightning?team=${team}&venue=venue_v`);
+  assert.equal(bad.status, 424); assert.equal(bad.data.error, 'Service unavailable');
+  s = await pc.lightning.start(team, 'fixture_1');
+  assert.equal(s.error, 'Service unavailable'); assert.ok(s.errorAt > 0); assert.ok(s.next - Date.now() <= 61000 && s.next - Date.now() > 50000, 'retry in a minute');
+  assert.equal(s.level, 'danger');   // the last reading stays
+  down = 0;
   // off
   s = pc.lightning.stop();
   assert.equal(s.on, false);
