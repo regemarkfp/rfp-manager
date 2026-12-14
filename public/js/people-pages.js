@@ -125,13 +125,150 @@
       } }, rep ? 'Update the result' : 'Confirm the result') : null);
   }
 
+  // ---- an athletics meeting's events (1.32.0) ------------------------------------------------------------------------------
+  // replaces "Result from the officials" on an Athletics fixture: number, event, age group, field of play, heats and athletes
+  // (worked out from the start list), status, and Setup item (settings + start list). Saved with PUT /api/fixtures/:id/programme;
+  // the production PC's scorer gets every heat as an event, so Graphics control shows it.
+  const isAthletics = (f) => /^athletics$/i.test(String(f.sport || '').trim()) || (Scoring.sportFor && (Scoring.sportFor(f.sport) || {}).id === 'athletics');
+  const STATUS_CLASS = { Upcoming: '', 'Currently live': 'live', Finished: 'ok' };
+  function venueAreas(f) {
+    const v = App.get(f.venue) || {};
+    return Array.isArray(v.athleticsAreas) ? v.athleticsAreas.filter((a) => a && a.name) : [];
+  }
+  // athletes to pick from: players with Athletics (or no sport) and the club of their team
+  function athletePool() {
+    const club = new Map();
+    for (const sq of App.list('squad')) for (const r of sq.data.players || []) if (r.player && !club.has(r.player)) club.set(r.player, App.title('club', sq.data.club) || App.title('squad', sq.id));
+    return App.list('player').filter((p) => !(p.data.sports || []).length || (p.data.sports || []).some((x) => /athletic/i.test(x)))
+      .map((p) => ({ id: p.id, name: [p.data.name, p.data.surname].filter(Boolean).join(' '), team: club.get(p.id) || '' })).filter((p) => p.name).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  async function saveProgramme(doc, list, form) {
+    const r = await api('PUT', `/api/fixtures/${encodeURIComponent(doc.id)}/programme?team=${App.team}`, { programme: list });
+    App.docs.set(r.doc.id, r.doc);
+    if (form && form.data) form.data.programme = r.doc.data.programme;   // the match form's Save keeps them
+    return r.doc.data.programme;
+  }
+  function eventsCard(doc, form) {
+    const can = App.can('edit');
+    let list = JSON.parse(JSON.stringify(doc.data.programme || []));
+    const box = h('div', { class: 'card' });
+    const paint = () => {
+      const rows = list.map((it) => ({ it, s: Meet.summary(it) })).sort((a, b) => (parseInt(a.s.num, 10) || 9999) - (parseInt(b.s.num, 10) || 9999) || String(a.s.time).localeCompare(String(b.s.time)));
+      const live = rows.filter((r) => r.s.status === 'Currently live').length, done = rows.filter((r) => r.s.status === 'Finished').length;
+      box.replaceChildren(
+        h('div', { class: 'spread' }, h('h2', {}, 'Events'),
+          h('span', { class: 'dim small' }, rows.length ? `${rows.length} event${rows.length === 1 ? '' : 's'} · ${live} live · ${done} finished` : 'No events yet')),
+        rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't meet-events' },
+          h('thead', {}, h('tr', {}, ['Item no.', 'Item', 'Age group', 'Field of play', 'Heats', 'Athletes', 'Status', ''].map((x, i) => h('th', { class: i === 4 || i === 5 ? 'n' : '' }, x)))),
+          h('tbody', {}, rows.map(({ it, s }) => h('tr', { class: s.status === 'Currently live' ? 'meet-live' : '' },
+            h('td', { class: 'mono' }, s.num || '–'),
+            h('td', {}, h('b', {}, s.name || 'Unnamed event'), s.time ? h('span', { class: 'dim small' }, ' · ' + s.time) : null),
+            h('td', {}, s.age),
+            h('td', {}, s.area || h('span', { class: 'dim' }, '–')),
+            h('td', { class: 'n' }, String(s.heats)),
+            h('td', { class: 'n' }, String(s.athletes)),
+            h('td', {}, can ? h('select', { class: 'meet-status ' + (STATUS_CLASS[s.status] || ''), onchange: async (e) => {
+              it.status = e.target.value;
+              try { list = await saveProgramme(doc, list, form); toast(`${s.name}: ${it.status}`); } catch (er) { oops(er); }
+              paint();
+            } }, Meet.STATUSES.map((x) => h('option', { value: x, selected: x === s.status }, x))) : h('span', { class: 'pill ' + (STATUS_CLASS[s.status] || '') }, s.status)),
+            h('td', { class: 'n' }, can ? h('button', { class: 'sm', onclick: () => setupItem(it) }, 'Setup item') : null)))))) : h('p', { class: 'dim' }, can ? 'Add the events of the meeting: each one gets its field of play, age group and start list; the heats are made from the start list.' : 'No events yet.'),
+        can ? h('div', { class: 'row', style: { marginTop: '10px' } },
+          h('button', { class: 'primary', onclick: () => { const it = newItem(); setupItem(it, true); } }, '+ Event'),
+          venueAreas(doc.data).length ? null : h('span', { class: 'dim small' }, doc.data.venue ? 'Tip: give the venue its athletics field of play areas (Venue → Athletics) to choose them here.' : 'Tip: choose the venue (When & where) to pick its fields of play.')) : null);
+    };
+    const nextNum = () => String(Math.max(0, ...list.map((x) => parseInt(x.num, 10) || 0)) + 1);
+    const newItem = () => { const prev = list[list.length - 1] || {}; return { id: Meet.uid(), num: nextNum(), discipline: '', gender: prev.gender || '', age: prev.age || 'Open', round: 'Final', area: '', time: '', status: 'Upcoming', lanes: '', seeding: 'pb', athletes: [] }; };
+
+    // ---- Setup item: settings and the start list
+    function setupItem(orig, isNew) {
+      const it = JSON.parse(JSON.stringify(orig));
+      const areas = venueAreas(doc.data), pool = athletePool();
+      const sel = (val, opts, on, blank) => h('select', { onchange: (e) => on(e.target.value) }, blank !== undefined ? h('option', { value: '' }, blank) : null,
+        opts.map((o) => (typeof o === 'object' && o.group ? h('optgroup', { label: o.group }, o.list.map((x) => h('option', { value: x, selected: x === val }, x))) : h('option', { value: Array.isArray(o) ? o[0] : o, selected: (Array.isArray(o) ? o[0] : o) === val }, Array.isArray(o) ? o[1] : o))));
+      const settings = h('div', { class: 'form' }), startBox = h('div', {}), info = h('p', { class: 'dim small' });
+      const datalist = h('datalist', { id: 'meet-pool' }, pool.map((p) => h('option', { value: p.name }, p.team)));
+      const paintInfo = () => {
+        const n = Meet.heatCount(it), lanes = Meet.lanesOf(it);
+        info.textContent = `${Meet.nameOf(it) || 'Choose the event'} · ${it.athletes.length} athlete${it.athletes.length === 1 ? '' : 's'} · ${n} ${Meet.kindOf(it) === 'field' ? (n === 1 ? 'group' : 'groups') : (n === 1 ? 'heat' : 'heats')}` + (it.lockHeats ? ' (heats and lanes as you set them)' : lanes ? ` (${lanes} lanes a heat)` : ' (one group)');
+      };
+      const paintSettings = () => {
+        const kinds = Meet.areaKinds(it), fit = areas.filter((a) => !kinds.length || kinds.includes(a.kind)), other = areas.filter((a) => !fit.includes(a));
+        if (!it.area && it.discipline) it.area = Meet.suggestArea(it, areas);
+        const f = (label, el, wide) => h('label', { class: 'f', style: wide ? { gridColumn: '1 / -1' } : null }, h('span', {}, label), el);
+        settings.replaceChildren(
+          f('Item no.', h('input', { value: it.num || '', style: { maxWidth: '110px' }, oninput: (e) => { it.num = e.target.value.trim(); } })),
+          f('Event', sel(it.discipline, Athletics.groups().map((g) => ({ group: g.group, list: g.list.map((d) => d.name) })), (v) => { it.discipline = v; it.area = Meet.suggestArea(it, areas) || it.area; paintSettings(); paintStart(); }, 'Choose…')),
+          it.discipline ? null : f('Name (no event chosen)', h('input', { value: it.name || '', placeholder: 'Relay for parents', oninput: (e) => { it.name = e.target.value; paintInfo(); } })),
+          f('Gender', sel(it.gender, Athletics.GENDERS, (v) => { it.gender = v; paintInfo(); }, '–')),
+          f('Age group', sel(it.age || 'Open', Athletics.AGES, (v) => { it.age = v; paintInfo(); })),
+          f('Round', sel(it.round || 'Final', Athletics.ROUNDS, (v) => { it.round = v; })),
+          f('Field of play', areas.length ? h('select', { onchange: (e) => { it.area = e.target.value; } }, h('option', { value: '' }, '–'),
+            fit.length ? h('optgroup', { label: 'Suits this event' }, fit.map((a) => h('option', { value: a.name, selected: a.name === it.area }, a.name))) : null,
+            other.length ? h('optgroup', { label: 'Other areas' }, other.map((a) => h('option', { value: a.name, selected: a.name === it.area }, a.name))) : null,
+            it.area && !areas.some((a) => a.name === it.area) ? h('option', { value: it.area, selected: true }, it.area) : null)
+            : h('input', { value: it.area || '', placeholder: 'Track, Long Jump pit …', oninput: (e) => { it.area = e.target.value; } })),
+          f('Time', h('input', { type: 'time', value: it.time || '', oninput: (e) => { it.time = e.target.value; } })),
+          f('Status', sel(it.status || 'Upcoming', Meet.STATUSES, (v) => { it.status = v; })),
+          f(Meet.kindOf(it) === 'field' ? 'Athletes per group (0 = all in one)' : 'Lanes per heat', h('input', { type: 'number', min: 0, max: 20, value: it.lanes === '' || it.lanes == null ? Meet.lanesOf(it) : it.lanes, oninput: (e) => { it.lanes = e.target.value === '' ? '' : Number(e.target.value); remake(); } })),
+          f('Heats and lanes', sel(it.lockHeats ? 'lock' : it.seeding || 'pb', Meet.SEEDING.concat([['lock', 'As I set them (no automatic heats)']]), (v) => { if (v === 'lock') it.lockHeats = true; else { it.lockHeats = false; it.seeding = v; } remake(); })));
+        paintInfo();
+      };
+      const remake = () => { Meet.makeHeats(it); paintStart(); };
+      const rowOf = new WeakMap(), keep = (a, tr) => { rowOf.set(a, tr); return tr; };
+      const paintStart = () => {
+        const field = Meet.kindOf(it) === 'field';
+        const rows = it.athletes.slice().sort((a, b) => (Number(a.heat) || 1) - (Number(b.heat) || 1) || (Number(a.lane) || 99) - (Number(b.lane) || 99));
+        // a new PB / SB moves heats and lanes without drawing the list again (that would swallow the click on the next button)
+        const quiet = () => { Meet.makeHeats(it); for (const x of it.athletes) { const tr = rowOf.get(x); if (tr) { const ins = tr.querySelectorAll('input'); ins[0].value = x.heat || ''; ins[1].value = x.lane || ''; } } paintInfo(); };
+        const cell = (a, k, w, ph, on) => h('td', {}, h('input', { value: a[k] || '', placeholder: ph || '', style: { width: w + 'px' }, list: k === 'name' ? 'meet-pool' : null, oninput: (e) => { a[k] = e.target.value; if (on) on(e); }, onchange: k === 'pb' || k === 'sb' ? quiet : null }));
+        startBox.replaceChildren(datalist,
+          rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't sub' }, h('thead', {}, h('tr', {}, [field ? 'Group' : 'Heat', field ? 'Order' : 'Lane', 'Athlete', 'Team / club', 'Bib', 'PB', 'SB', ''].map((x) => h('th', {}, x)))),
+            h('tbody', {}, rows.map((a) => keep(a, h('tr', {},
+              h('td', {}, h('input', { value: a.heat || '', style: { width: '48px' }, oninput: (e) => { a.heat = e.target.value; it.lockHeats = true; paintSettings(); } })),
+              h('td', {}, h('input', { value: a.lane || '', style: { width: '48px' }, oninput: (e) => { a.lane = e.target.value; it.lockHeats = true; paintSettings(); } })),
+              cell(a, 'name', 200, 'Name', (e) => { const p = pool.find((x) => x.name === e.target.value); if (p) { a.player = p.id; if (!a.team) { a.team = p.team; e.target.closest('tr').querySelectorAll('input')[3].value = p.team; } } }),
+              cell(a, 'team', 150, 'Club / school'), cell(a, 'bib', 60), cell(a, 'pb', 70, field ? '6.12' : '11.85'), cell(a, 'sb', 70),
+              h('td', {}, h('button', { class: 'ghost sm danger', title: 'Remove', onclick: () => { it.athletes = it.athletes.filter((x) => x !== a); remake(); paintInfo(); } }, '✕')))))))) : h('p', { class: 'dim' }, 'No athletes yet.'),
+          h('div', { class: 'row', style: { marginTop: '8px' } },
+            h('button', { class: 'sm', onclick: () => { it.athletes.push({ id: Meet.uid(), name: '', team: '', bib: '', pb: '', sb: '', heat: '', lane: '' }); paintStart(); paintInfo(); const ins = startBox.querySelectorAll('tbody tr'); const last = [...ins].find((tr) => !tr.querySelectorAll('input')[2].value); if (last) last.querySelectorAll('input')[2].focus(); } }, '+ Athlete'),
+            h('button', { class: 'sm', onclick: async () => {
+              const text = await new Promise((res) => { const ta = h('textarea', { rows: 12, placeholder: 'Name | Club | PB | SB | Bib\nAlex Demo | Demo High | 12.40' }); modal({ title: 'Paste athletes', body: h('div', {}, h('p', { class: 'dim small' }, 'One athlete per line: Name | Club | PB | SB | Bib (only the name is needed). They are added to the start list.'), ta), actions: [{ label: 'Cancel', onClick: () => res('') }, { label: 'Add', primary: true, onClick: () => res(ta.value) }] }); });
+              for (const line of String(text || '').split('\n').map((x) => x.trim()).filter(Boolean)) {
+                const p = line.split(/\s*[|\t;]\s*/);
+                const known = pool.find((x) => x.name.toLowerCase() === p[0].toLowerCase());
+                it.athletes.push({ id: Meet.uid(), player: known ? known.id : '', name: p[0], team: p[1] || (known ? known.team : ''), pb: p[2] || '', sb: p[3] || '', bib: p[4] || '', heat: '', lane: '' });
+              }
+              remake(); paintInfo();
+            } }, 'Paste a list…'),
+            h('button', { class: 'sm', title: 'Make the heats and lanes again from the PBs / SBs', onclick: () => { it.lockHeats = false; remake(); paintSettings(); } }, 'Make heats again')));
+      };
+      paintSettings(); paintStart();
+      const close = modal({ title: isNew ? 'New event' : 'Setup item: ' + (Meet.nameOf(it) || 'event'), wide: true,
+        body: h('div', { class: 'meet-setup' }, settings, info, h('h3', { style: { margin: '14px 0 6px' } }, 'Start list'), startBox),
+        actions: [
+          isNew ? null : { label: 'Delete event', danger: true, onClick: async () => { if (!(await confirmBox(`Delete ${Meet.nameOf(it) || 'this event'} and its start list?`))) return false; list = await saveProgramme(doc, list.filter((x) => x.id !== orig.id), form); toast('Event deleted'); paint(); } },
+          { label: 'Cancel' },
+          { label: 'Save', primary: true, onClick: async () => {
+            if (!it.discipline && !String(it.name || '').trim()) { toast('Choose the event (or type its name)', 'error'); return false; }
+            it.athletes = it.athletes.filter((a) => String(a.name || '').trim());
+            const next = isNew ? list.concat([it]) : list.map((x) => (x.id === orig.id ? it : x));
+            list = await saveProgramme(doc, next, form);
+            toast('Event saved'); paint();
+          } }].filter(Boolean) });
+      return close;
+    }
+    paint();
+    return box;
+  }
+
   const fixturePanel = App.panels.fixture;
   App.panels.fixture = (doc, form) => {
     const cur = App.docs.get(doc.id) || doc;
     const coachOnly = App.role === 'Coach' || App.role === 'Official';
     return h('div', {}, coachOnly ? h('div', { class: 'card' }, h('h2', { style: { marginBottom: '4px' } }, App.fixtureName(cur.data)), h('div', { class: 'dim' }, [UI.fmtDate(cur.data.startDate), cur.data.startTime, App.title('venue', cur.data.venue)].filter(Boolean).join(' · '))) : fixturePanel(doc, form),
-      [cur.data.team1, cur.data.team2].filter(Boolean).map((s) => teamSheetCard(cur, s)),
-      reportCard(cur));
+      isAthletics(cur.data) ? null : [cur.data.team1, cur.data.team2].filter(Boolean).map((s) => teamSheetCard(cur, s)),
+      isAthletics(cur.data) ? (App.role === 'Coach' || App.role === 'Official' ? null : eventsCard(cur, form)) : reportCard(cur));
   };
 
   // ---- a production: expenses and receipts -------------------------------------------------
