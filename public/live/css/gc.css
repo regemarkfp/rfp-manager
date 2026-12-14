@@ -236,3 +236,19 @@ html.gc-phone-doc .rh-btn { bottom: 104px; right: 10px; width: 40px; height: 34p
 .gc-bug .bl-auto input { width: auto; clip-path: none; padding: 0; }
 .gc-bug .bl-auto b { color: #3df25c; font-weight: 600; }
 .gc-bug .kv select option { text-transform: none; text-align: left; }
+
+/* Weather tab (1.26.0) */
+.gc .wxnow { display: flex; align-items: center; gap: 12px; margin: 4px 0 10px; } .gc .wxnow img { width: 64px; height: 64px; margin: -8px -6px; }
+.gc .wxt { font: 700 44px/1 Saira, Barlow, sans-serif; color: var(--gc-green); margin-right: 10px; } .gc .wxd { font: 400 20px Barlow, sans-serif; text-transform: capitalize; }
+.gc .wxgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; margin: 8px 0; }
+.gc .wxc { background: #1f1f1f; padding: 8px 10px; display: flex; flex-direction: column; min-width: 0; }
+.gc .wxc small { font: 400 11px Barlow, sans-serif; text-transform: uppercase; color: #aaa; letter-spacing: .04em; } .gc .wxc b { font: 700 22px Saira, Barlow, sans-serif; color: #fff; }
+.gc .wxc span { font: 400 12.5px Barlow, sans-serif; color: #bbb; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gc .wxh { width: 100%; border-collapse: collapse; margin: 6px 0; font: 400 13px Barlow, sans-serif; } .gc .wxh th { font-weight: 600; color: #aaa; text-align: left; padding: 3px 6px; }
+.gc .wxh td { padding: 3px 6px; border-top: 1px solid #333; } .gc .wxh img { width: 30px; height: 30px; margin: -6px 0; }
+.gc .wxalert { background: #ffb000; color: #111; padding: 6px 10px; font: 700 14px Barlow, sans-serif; margin: 6px 0; }
+.gc .ltrow { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; } .gc .ltrow .sp { flex: 1; }
+.gc .ltlvl { font: 700 16px Saira, Barlow, sans-serif; padding: 4px 12px; background: #3a3a3a; color: #ccc; }
+.gc .ltlvl.clear { background: var(--gc-green); color: #0b0b0b; } .gc .ltlvl.near { background: #ffd23f; color: #111; } .gc .ltlvl.warn { background: #ffb000; color: #111; }
+.gc .ltlvl.danger { background: #ff2d2d; color: #fff; animation: gcLtBlink 1s steps(2) infinite; }
+.gc .lterr { color: #ff8a8a; font: 400 13px Barlow, sans-serif; margin: 6px 0; }
