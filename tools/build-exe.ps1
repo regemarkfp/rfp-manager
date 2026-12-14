@@ -5,7 +5,10 @@
 # windows in Edge / Chrome app mode instead.
 #   powershell -ExecutionPolicy Bypass -File tools\build-exe.ps1            (or double-click "Build RFP Manager app.cmd")
 #   -Ci: on GitHub (Actions): no running-app check, no shortcuts, WebView2 required
-param([switch]$Ci)
+#   -Update (1.26.1): after an update from the website changed the launcher or its icon, while RFP Manager runs: the new exe
+#     is built beside it, the running one is renamed "RFP Manager.old.exe" (Windows allows that) and the new one takes its
+#     name; Windows' icon cache is refreshed. The new exe (and icon) is used from the next start of RFP Manager.
+param([switch]$Ci, [switch]$Update)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $PSScriptRoot 'launcher\RFPManager.cs'
@@ -21,7 +24,9 @@ foreach ($c in @(
 if (-not $csc) { Write-Host 'The C# compiler of .NET Framework 4 was not found (it comes with Windows 10 and 11).' -ForegroundColor Red; exit 1 }
 
 # a running RFP Manager.exe holds the file: ask it to close first
-$running = if ($Ci) { $null } else { Get-Process -Name 'RFP Manager' -ErrorAction SilentlyContinue }
+$running = if ($Ci -or $Update) { $null } else { Get-Process -Name 'RFP Manager' -ErrorAction SilentlyContinue }
+$final = $out
+if ($Update) { $out = Join-Path $root 'RFP Manager.new.exe'; Remove-Item $out -Force -ErrorAction SilentlyContinue }
 if ($running) { Write-Host 'Close RFP Manager (tray icon -> Quit) and run this again.' -ForegroundColor Yellow; exit 1 }
 
 # ---- the WebView2 SDK (once)
@@ -79,7 +84,26 @@ if ($hasWv) {
   if (-not $rt) { Write-Host 'The Microsoft Edge WebView2 Runtime seems to be missing. Install it from https://go.microsoft.com/fwlink/p/?LinkId=2124703 (RFP Manager uses Edge / Chrome windows until then).' -ForegroundColor Yellow }
 }
 
+# what this exe was built from (the launcher code and the icon): RFP Manager rebuilds it when an update changes them (1.26.1)
+try {
+  $bytes = [IO.File]::ReadAllBytes($src) + [IO.File]::ReadAllBytes($ico)
+  $hash = -join ([Security.Cryptography.SHA256]::Create().ComputeHash([byte[]]$bytes) | ForEach-Object { $_.ToString('x2') })
+  Set-Content -Path ($final + '.stamp') -Value $hash.Substring(0, 16) -NoNewline
+} catch { }
+
 if ($Ci) { Write-Host "Built $out"; exit 0 }
+
+if ($Update) {
+  # swap: the running exe can be renamed but not overwritten
+  $old = Join-Path $root 'RFP Manager.old.exe'
+  Remove-Item $old -Force -ErrorAction SilentlyContinue
+  if (Test-Path $final) { Rename-Item -Path $final -NewName 'RFP Manager.old.exe' -Force }
+  Rename-Item -Path $out -NewName 'RFP Manager.exe' -Force
+  # Windows keeps icons in a cache: ask it to look again (Windows 10 / 11)
+  try { Start-Process -FilePath (Join-Path $env:WINDIR 'System32\ie4uinit.exe') -ArgumentList '-show' -WindowStyle Hidden -Wait -ErrorAction Stop } catch { }
+  Write-Host "Built $final (used from the next start of RFP Manager)"
+  exit 0
+}
 
 # shortcuts on the desktop and in the Start menu
 $ws = New-Object -ComObject WScript.Shell
