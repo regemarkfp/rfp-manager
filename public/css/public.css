@@ -816,3 +816,9 @@ a.plc:is(:hover, :focus-visible) .plc-num { transform: translateX(-4%); }
 .lic-ccy select { margin-left: 6px; background: var(--panel2); color: var(--text); border: 0; padding: 6px 10px; border-radius: 6px; font: inherit; }
 .lic-approx { font-size: 13px; color: var(--dim); min-height: 1.2em; margin-top: -4px; }
 .lic-fxnote { font-size: 12px; margin-top: -4px; }
+
+/* the landing page's opening picture spans the whole width of the window (1.28.0); its text stays in line with the page */
+body.landing { overflow-x: hidden; }
+body.landing .land-hero { width: 100vw; max-width: none; box-sizing: border-box; margin: 0 calc(50% - 50vw); border: 0; border-radius: 0; clip-path: none; min-height: 560px;
+  padding: 80px max(64px, calc(50vw - 550px + 64px)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; background-position: center; background-size: cover; }
+@media (max-width: 700px) { body.landing .land-hero { min-height: 0; padding: 44px 22px; } }
