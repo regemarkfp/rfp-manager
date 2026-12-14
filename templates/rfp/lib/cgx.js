@@ -6,7 +6,7 @@
  * Both are normalised into a flat object: CGX.data.key === "value".
  *
  * Declarative bindings (re-applied after every update):
- *   <span data-f="striker_name"></span>          text content
+ *   <span data-f="striker_name"></span>          text content (<b> <i> <u> <s> <sup> <sub> <br> shown formatted: RFPRich)
  *   <img data-src="logos/{bat_logo}.png">          src built from a pattern (hidden if a key is empty)
  *   <div data-show="free_hit"></div>               visible only when the key is non-empty
  *   <div data-hide="target"></div>                 hidden when the key is non-empty
@@ -42,6 +42,38 @@
   'use strict';
   var handlers = { update: [], play: [], stop: [], next: [] };
 
+  /* Text formatting (1.27.0): <b> <i> <u> <s> <sup> <sub> <br> in a text value are shown as bold, italic …, safely –
+     only these tags become elements, everything else stays text (no HTML from the data ever runs). RFPRich.set(el, text) */
+  var RFPRich = window.RFPRich || (function () {
+    var TAG = /<(\/?)(b|strong|i|em|u|s|sup|sub|br)\s*\/?>/gi, MAP = { strong: 'b', em: 'i' };
+    function has(t) { TAG.lastIndex = 0; return TAG.test(String(t == null ? '' : t)); }
+    function plain(t) { return String(t == null ? '' : t).replace(TAG, function (m, c, n) { return n.toLowerCase() === 'br' ? '\n' : ''; }); }
+    function set(el, t) {
+      t = String(t == null ? '' : t); el._rfpRaw = t;
+      if (!has(t)) { if (el.textContent !== t || el.children.length) el.textContent = t; return; }
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var stack = [el], at = 0, m, doc = el.ownerDocument;
+      TAG.lastIndex = 0;
+      while ((m = TAG.exec(t))) {
+        if (m.index > at) stack[stack.length - 1].appendChild(doc.createTextNode(t.slice(at, m.index)));
+        at = TAG.lastIndex;
+        var n = m[2].toLowerCase(); n = MAP[n] || n;
+        if (n === 'br') { stack[stack.length - 1].appendChild(doc.createElement('br')); continue; }
+        if (!m[1]) { var e = doc.createElement(n); stack[stack.length - 1].appendChild(e); stack.push(e); continue; }
+        for (var k = stack.length - 1; k > 0; k--) if (stack[k].tagName.toLowerCase() === n) { stack.length = k; break; }
+      }
+      if (at < t.length) stack[stack.length - 1].appendChild(doc.createTextNode(t.slice(at)));
+    }
+    /* where a typewriter may cut the text: after each character, never inside a tag */
+    function cuts(t) {
+      t = String(t); var out = [], i = 0;
+      while (i < t.length) { TAG.lastIndex = i; var m = TAG.exec(t); if (m && m.index === i) { i = TAG.lastIndex; continue; } i++; out.push(i); }
+      return out;
+    }
+    function raw(el) { return el._rfpRaw !== undefined ? el._rfpRaw : el.textContent; }
+    return { set: set, has: has, plain: plain, cuts: cuts, raw: raw };
+  })();
+  window.RFPRich = RFPRich;
   var CGX = {
     data: {},
     playing: false,
@@ -102,12 +134,12 @@
       for (i = 0; i < els.length; i++) {
         el = els[i]; k = el.getAttribute('data-f');
         var nv = d[k] == null ? '' : String(d[k]);
-        if (el._cgxTarget === nv || (el._cgxTarget === undefined && el.textContent === nv)) { el.classList.toggle('cg-ml', nv.indexOf('\n') >= 0); continue; }
-        var from = el._cgxTarget !== undefined ? el._cgxTarget : el.textContent;
+        if (el._cgxTarget === nv || (el._cgxTarget === undefined && RFPRich.raw(el) === nv)) { el.classList.toggle('cg-ml', /\n|<br\s*\/?>/i.test(nv)); continue; }
+        var from = el._cgxTarget !== undefined ? el._cgxTarget : RFPRich.raw(el);
         el._cgxTarget = nv;
         (function (el, nv) {
           Anim.apply(el, live && Anim.triggered(el, [k], ch, from, nv), from, nv, function (v) {
-            el.textContent = v; el.classList.toggle('cg-ml', String(v).indexOf('\n') >= 0);
+            RFPRich.set(el, v); el.classList.toggle('cg-ml', /\n|<br\s*\/?>/i.test(String(v)));
             if (el._cgxFit) CGX.fit(el, el._cgxFit, true);
           });
         })(el, nv);
@@ -258,12 +290,12 @@
         return;
       }
       if (def && def.type === 'type' && !isImage) {
-        var s = String(to), i = 0, per = Math.max(15, t.dur / Math.max(1, s.length));
+        var s = String(to), i = 0, cut = RFPRich.cuts(s), per = Math.max(15, t.dur / Math.max(1, cut.length));
         set('');
         var tick = function () {
           if (tok !== el._cgxTok) return;
-          i++; set(s.slice(0, i));
-          if (i < s.length) setTimeout(tick, per); else accentsAfter();
+          i++; set(s.slice(0, cut[i - 1]));
+          if (i < cut.length) setTimeout(tick, per); else accentsAfter();
         };
         setTimeout(tick, t.delay);
         return;
