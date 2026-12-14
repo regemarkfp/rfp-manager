@@ -33,6 +33,25 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.35.0
+
+- **Athletics: a scorer per field of play.** The scorer's Score page for an athletics meeting has a **tab for the Track and every field** (the fields of play the events are at: Long Jump, High Jump, Shot Put …). Each unit – a laptop, tablet or phone with RFP Production controller in scoring mode, signed in with the same account or a scorer's own, over the internet – remembers its tab, so it opens on its own field (the Track the first time). At the top of each field a **dropdown of that field's events only**, starting on the live one (or the next one not finished); *Use for graphics* makes it the event the graphics show.
+  - **Track:** the start list with the **final time** per athlete (Enter goes to the next athlete), note (PB, SB, Q, DNF …), position; the race clock.
+  - **Jumps and throws:** **six attempt boxes** per athlete – a mark, X for a foul, – for a pass, typed in any order and corrected in place (new scoring event `attempt_set`); best and position worked out; Enter goes to the next athlete in the same round.
+  - **High jump and pole vault:** the bar (and +3 / +5 / +10 cm), and O / X / – per athlete at that height, with undo.
+  - **Live** (field pages): loads that athlete's data – name, team, event, attempts, best, position, bar – into the graphics PC for that field (one per field; press again or ✕ to stop). The graphics PC plays the graphics; there are no on-air buttons on the scoring page. The data is in the athletics view as `extra.fields` [{ area, live }] for Graphics control (next).
+- Fixed: the race clock on the scorer failed to draw (CG.raceClock was missing).
+
+### 1.34.0
+
+- **Athletics meeting page on the website:** opening an event (its card) shows the **event schedule** under the banner: every event of the programme with its number, time, name, field of play, heats, athletes and status (● Live, Upcoming, Results). **Click an event to open its heats**: each heat with its start list (lane or order, athlete, team, PB / SB) or, once the scorer or the timing system has them, the **results** (position, result with PB / SB / Q notes, field events' attempts), the live heat marked; the page follows every 5 seconds while anything is live and keeps open what you opened. Events the scorer or a timing system has that are not on the programme are listed after it. Public match data gains `meet` { events: [{ num, name, age, area, time, kind, status, athletes, heats: [{ label, live, wind, complete, hasResults, rows }] }], live }.
+- **No fan votes at athletics meetings:** no "who wins" or player of the match on an athletics match page or its stream (GET /api/public/match/:id/fans answers 404 for them).
+
+### 1.33.1
+
+- **Event match cards open like the other match cards:** the panel with the name now opens from a slanted line in the middle out to its edges (as the two-team cards do), instead of sliding in from the left.
+- **Event colours default to RFP's:** with no Event colour / Event second colour on the match, the card uses RFP's own dark grey (#232323) and green (#00ff82) – no longer the competition's colours. The logo and background picture still come from the competition when the match has none.
+
 ### 1.33.0
 
 - **Website: events that are not two teams get their own match card** (athletics meetings, and any match with no teams but its own logo), in Ruan's design. Closed: the event's logo on a light card, the same picture big and faded behind it, and a band in the event's second colour leaning 20° on the right. Opened (hover, or the first tap on a phone): a panel in the event's colour comes in from the left with the **event name** big in the middle (two lines at most), the **date – time** and the **venue** under it in light italics, and the logo moves to the top left. While live: ● LIVE with the event on now. Under the card: Watch, Live results or Programme.
