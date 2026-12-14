@@ -301,6 +301,8 @@
           resolvePending(msg.requestId, msg);
           break;
         case 'ack':
+        case 'gfxVars':   // the Data panel's variables (1.26.1)
+        case 'gfxPos':    // a graphic's position and scale (1.26.1)
           resolvePending(msg.requestId, msg);
           break;
         case 'output':

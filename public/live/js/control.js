@@ -18,11 +18,47 @@
   CG.on('rfpVenues', list => { const first = !venueList; venueList = list; if (first && page === 'production') renderCenter(); });
   const st = () => CG.state;
 
+  // ================================================================ text formatting (1.27.0): Ctrl+B / Ctrl+I / Ctrl+U in a text field
+  // wrap the selected text in <b> / <i> / <u> (again: takes them off). Templates show these tags as bold / italic / underline.
+  const RICH_TAGS = /&lt;(\/?)(b|strong|i|em|u|s|sup|sub)&gt;|&lt;br\s*\/?&gt;/gi;
+  const richHtml = t => esc(t == null ? '' : t).replace(RICH_TAGS, (m, c, n) => n ? `<${c}${n.toLowerCase()}>` : '<br>');   // only these exact tags come back
+  const hasRich = t => /<\/?(b|strong|i|em|u|s|sup|sub|br)\s*\/?>/i.test(String(t || ''));
+  function toggleTag(inp, tag) {
+    const v = inp.value, a = inp.selectionStart, b = inp.selectionEnd;
+    if (a == null) return false;
+    const open = `<${tag}>`, close = `</${tag}>`;
+    let nv, s0, s1;
+    const selTxt = v.slice(a, b);
+    if (v.slice(Math.max(0, a - open.length), a).toLowerCase() === open && v.slice(b, b + close.length).toLowerCase() === close) {
+      nv = v.slice(0, a - open.length) + selTxt + v.slice(b + close.length); s0 = a - open.length; s1 = s0 + selTxt.length;           // <b>|text|</b> → text
+    } else if (selTxt.length >= open.length + close.length && selTxt.slice(0, open.length).toLowerCase() === open && selTxt.slice(-close.length).toLowerCase() === close) {
+      const inner = selTxt.slice(open.length, -close.length); nv = v.slice(0, a) + inner + v.slice(b); s0 = a; s1 = a + inner.length;  // |<b>text</b>| → text
+    } else {
+      nv = v.slice(0, a) + open + selTxt + close + v.slice(b); s0 = a + open.length; s1 = s0 + selTxt.length;                        // text → <b>text</b>
+    }
+    inp.value = nv; inp.setSelectionRange(s0, s1);
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+  document.addEventListener('keydown', e => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    const tag = { b: 'b', i: 'i', u: 'u' }[String(e.key).toLowerCase()]; if (!tag) return;
+    const inp = e.target;
+    if (!inp.matches || !inp.matches('#fields input[type="text"][data-k], #fields textarea[data-k], [data-rich]')) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!toggleTag(inp, tag)) return;
+    // the graphic follows: the preview straight away, and the graphic on air when this one is on air
+    if (inp.dataset.k && sel) {
+      const on = st() && st().gfx.onAir.some(x => x.graphicId === sel.id && !x.preview);
+      if (on) CG.gfx('update', payload(false)).catch(err => CG.toast(err.message, 'err'));
+    }
+  }, true);
+
   // ================================================================ navigation (depends on the live event: cricket or another sport)
   const NAV = {
     // 1.21.9 (Ruan's design): the Match page's quick graphics live on Main / Bug, the rest under "All match graphics" there
-    cricket: [['main', 'Main / Bug'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['competition', 'Competition'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
-    sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['production', 'Production']],
+    cricket: [['main', 'Main / Bug'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['competition', 'Competition'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['weather', 'Weather'], ['production', 'Production']],
+    sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['weather', 'Weather'], ['production', 'Production']],
   };
   let navMode = null;
   let bugDraft = null;      // text typed for the score bar strip, kept while the page redraws (1.21.15)
@@ -33,7 +69,7 @@
     const key = m + items.length;
     if (navMode !== key) {
       navMode = key;
-      $('#side').innerHTML = items.map(([p, l]) => `<button class="tab${p === 'production' ? ' sm' : ''}" data-page="${p}" data-hk="tab:${p}">${l}</button>`).join('') +
+      $('#side').innerHTML = items.map(([p, l]) => `<button class="tab${p === 'production' || p === 'weather' ? ' sm' : ''}" data-page="${p}" data-hk="tab:${p}">${l}</button>`).join('') +
         '<button class="tab sm" data-page="log" data-hk="tab:log">AMCP Log</button><button class="tab sm" data-page="settings" data-hk="tab:settings">Settings</button>';
       $$('#side .tab').forEach(t => t.onclick = () => { page = t.dataset.page; CG.store.set('ctlPage', page); renderCenter(); });
     }
@@ -64,8 +100,11 @@
     if (!w.on) { el.className = 'gc-wx off'; el.textContent = 'WEATHER –'; el.title = w.error; return; }
     el.className = 'gc-wx';
     el.innerHTML = (w.icon ? `<img src="${esc(w.icon)}" alt="" onerror="this.remove()">` : '') + `<b>${esc(w.temp)}</b> <small>${esc(w.wind)}${w.rain ? ' · RAIN ' + esc(w.rain) : ''}</small>` + (w.alert ? ` <span class="wx-alert">${esc(w.alert)}</span>` : '');
-    el.title = `${w.place}: ${w.line}${w.today ? '\n' + w.today : ''}${w.alert ? '\nWarning: ' + w.alert : ''}\nUpdated ${w.updated}${w.error ? ' (last try: ' + w.error + ')' : ''}`;
+    el.title = `Click for the Weather tab.\n${w.place}: ${w.line}${w.today ? '\n' + w.today : ''}${w.alert ? '\nWarning: ' + w.alert : ''}\nUpdated ${w.updated}${w.error ? ' (last try: ' + w.error + ')' : ''}`;
   }
+  // the weather tag and the lightning button in the header open the Weather tab (1.26.0)
+  function goWeather() { page = 'weather'; CG.store.set('ctlPage', page); renderCenter(); }
+  { const wx = $('#gc-wx'); if (wx) { wx.style.cursor = 'pointer'; wx.onclick = goWeather; } }
   // the lightning watch (1.25.0): a button in the header (on / off, nearest strike), a banner and a beep when it gets close
   let ltLevel = '', ltOn = null;
   const ltBeep = (n) => { try { const a = new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); const t = a.currentTime + i * 0.35; g.gain.setValueAtTime(0.25, t); g.gain.setValueAtTime(0, t + 0.2); o.start(t); o.stop(t + 0.22); } } catch (e) { /* no sound */ } };
@@ -73,13 +112,13 @@
     const b = $('#gc-lt'), banner = $('#gc-ltb'); if (!b) return;
     if (!l) { b.hidden = true; banner.hidden = true; return; }
     b.hidden = false;
-    if (ltOn === null) b.onclick = () => { const on = !(st().lightning || {}).on; CG.gfx('lightning', { enabled: on }).then(() => CG.toast(on ? 'Lightning watch on' : 'Lightning watch off', 'ok')).catch(e => CG.toast(e.message, 'err')); };
+    if (ltOn === null) b.onclick = () => goWeather();
     ltOn = l.on;
     const n = l.nearest, lvl = l.on ? l.level : 'off';
     b.className = 'gc-lt ' + lvl;
     b.innerHTML = !l.on ? '⚡ <small>WATCH OFF</small>' : n ? `⚡ <b>${esc(n.km)} km</b> <small>${esc(n.bearing)}</small>` : '⚡ <small>' + (l.checked ? 'CLEAR' : 'CHECKING…') + '</small>';
-    b.title = (l.on ? 'Lightning watch on: click to stop.\n' : 'Click to start the lightning watch for the venue of the match on air.\n') + (l.line || '') + (l.allclear ? '\n' + l.allclear : '') +
-      (l.cfg ? `\nWarning within ${l.cfg.warnKm} km, danger within ${l.cfg.dangerKm} km, all clear ${l.cfg.clearMin} min after the last close strike. Checked every ${l.cfg.everyMin} min.` : '') + (l.error ? '\n' + l.error : '');
+    b.title = (l.on ? 'Lightning watch on: click for the Weather tab.\n' : 'Lightning watch off: start it on the Weather tab.\n') + (l.line || '') + (l.allclear ? '\n' + l.allclear : '') +
+      (l.cfg ? `\nWarning within ${l.cfg.warnKm} km, danger within ${l.cfg.dangerKm} km, all clear ${l.cfg.clearMin} min after the last close strike. Checked every ${l.cfg.everyMin} min.` : '') + (l.error ? '\n' + (l.errorAt ? 'Last check failed at ' + new Date(l.errorAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ': ' + l.error + (l.on ? '. Trying again in a minute.' : '') : l.error) : '');
     const show = l.on && (lvl === 'danger' || lvl === 'warn');
     banner.hidden = !show;
     if (show) { banner.className = 'gc-ltb ' + lvl; banner.innerHTML = `<b>${lvl === 'danger' ? 'LIGHTNING WITHIN ' + esc(l.cfg.dangerKm) + ' KM' : 'LIGHTNING WITHIN ' + esc(l.cfg.warnKm) + ' KM'}</b> ${esc(l.line || '')} <span>${esc(l.allclear || '')}</span>`; }
@@ -498,8 +537,8 @@
           <div class="captions" id="caps"></div>
           <hr>
           <div class="stack">
-            <input type="text" id="cap-l1" placeholder="Line 1">
-            <input type="text" id="cap-l2" placeholder="Line 2 (optional)">
+            <input type="text" id="cap-l1" data-rich placeholder="Line 1 (Ctrl+B bold, Ctrl+I italic)">
+            <input type="text" id="cap-l2" data-rich placeholder="Line 2 (optional)">
             <div class="row"><button class="btn" id="cap-add">Add preset</button></div>
           </div>
         </div>
@@ -524,7 +563,7 @@
         caps.innerHTML = '';
         s.captions.forEach((c, i) => {
           if (q && !(c.line1 + ' ' + c.line2).toLowerCase().includes(q)) return;
-          const it = h(`<div class="caption"><div><div class="l1">${esc(c.line1)}</div>${c.line2 ? `<div class="l2">${esc(c.line2)}</div>` : ''}</div><button class="btn sm ghost" title="Delete">✕</button></div>`);
+          const it = h(`<div class="caption"><div><div class="l1">${richHtml(c.line1)}</div>${c.line2 ? `<div class="l2">${richHtml(c.line2)}</div>` : ''}</div><button class="btn sm ghost" title="Delete">✕</button></div>`);
           it.onclick = e => {
             if (e.target.closest('button')) {
               const list = s.captions.slice(); list.splice(i, 1);
@@ -634,6 +673,64 @@
     },
 
     // RFP Manager: which match is on air, plus production graphics that work with or without a match.
+    // Weather (1.26.0): the weather at the venue live, the lightning watch and the weather graphics with the version
+    weather() {
+      const s = st(), w = s.weather, l = s.lightning, r = s.rfp || {}, v = (w && w.values) || {};
+      const cell = (label, value, sub) => `<div class="wxc"><small>${esc(label)}</small><b>${esc(value || '–')}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+      const ago = t => { if (!t) return ''; const m = Math.floor((Date.now() - t) / 60000); return m < 1 ? 'just now' : m + ' min ago'; };
+      const hm = t => t ? new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+      let wxHtml;
+      if (!w || !w.venue) wxHtml = `<p class="muted">${r.onAirFixture ? 'The match on air has no venue: choose one on the Production tab.' : 'Put a match with a venue on air (Production tab) to see its weather.'}</p>`;
+      else if (!w.on) wxHtml = `<p class="muted">${w.error ? esc(w.error) : 'Asking for the weather at the venue…'}</p>`;
+      else {
+        const hours = [1, 2, 3, 4, 5, 6].filter(i => v[`weather_h${i}_time`]);
+        wxHtml = `<div class="wxnow">${v.weather_icon ? `<img src="${esc(v.weather_icon)}" alt="" onerror="this.remove()">` : ''}<div><b class="wxt">${esc(v.weather_temp)}</b><span class="wxd">${esc(v.weather_desc)}</span>
+            <div class="small muted">Feels like ${esc(v.weather_feels || '–')} · today ${esc(v.weather_min || '–')} to ${esc(v.weather_max || '–')}</div></div></div>
+          ${v.weather_alert ? `<div class="wxalert">⚠ ${esc(v.weather_alert)}</div>` : ''}
+          <div class="wxgrid">${cell('Wind', v.weather_wind_kmh ? v.weather_wind_kmh + ' km/h' : '', [v.weather_wind_dir, v.weather_gust_kmh ? 'gusts ' + v.weather_gust_kmh + ' km/h' : ''].filter(Boolean).join(' · '))}
+            ${cell('Rain chance', v.weather_rain_chance, v.weather_rain_mm && v.weather_rain_mm !== '0 mm' ? v.weather_rain_mm + ' in the last hour' : '')}
+            ${cell('Humidity', v.weather_humidity)}${cell('Clouds', v.weather_clouds)}${cell('UV index', v.weather_uv)}${cell('Sunset', v.weather_sunset, v.weather_sunrise ? 'sunrise ' + v.weather_sunrise : '')}</div>
+          ${hours.length ? `<table class="wxh"><tr><th></th>${hours.map(i => `<th>${esc(v[`weather_h${i}_time`])}</th>`).join('')}</tr>
+            <tr><td>Temp</td>${hours.map(i => `<td><b>${esc(v[`weather_h${i}_temp`])}</b></td>`).join('')}</tr>
+            <tr><td>Sky</td>${hours.map(i => `<td>${v[`weather_h${i}_icon`] ? `<img src="${esc(v[`weather_h${i}_icon`])}" alt="" title="${esc(v[`weather_h${i}_desc`])}" onerror="this.remove()">` : esc(v[`weather_h${i}_desc`])}</td>`).join('')}</tr>
+            <tr><td>Rain</td>${hours.map(i => `<td>${esc(v[`weather_h${i}_rain`])}</td>`).join('')}</tr>
+            <tr><td>Wind</td>${hours.map(i => `<td>${esc(v[`weather_h${i}_wind`])}</td>`).join('')}</tr></table>` : ''}
+          <p class="small muted">Updated ${esc(v.weather_updated || '')} (asked again every 10 minutes while a match with a venue is on air)${w.error ? ' · last try: ' + esc(w.error) : ''}</p>`;
+      }
+      // the lightning watch
+      let ltHtml;
+      if (!l) ltHtml = '<p class="muted">The lightning watch runs on the production PC.</p>';
+      else {
+        const n = l.nearest, lvl = l.on ? l.level : 'off', LV = { off: 'OFF', clear: 'CLEAR', near: 'LIGHTNING IN THE AREA', warn: 'WARNING', danger: 'DANGER – PLAY SUSPENDED' };
+        ltHtml = `<div class="ltrow"><span class="ltlvl ${lvl}">${LV[lvl] || lvl}</span><span class="sp"></span>
+            <button class="btn ${l.on ? '' : 'on'}" id="lt-go">${l.on ? 'Stop the watch' : 'Start the lightning watch'}</button></div>
+          ${l.on ? `<div class="wxgrid">${cell('Nearest strike', n ? n.km + ' km' : 'none', n ? [n.bearing, ago(n.at), n.type === 'IC' ? 'in cloud' : 'cloud to ground'].filter(Boolean).join(' · ') : 'within 100 km')}
+              ${cell('Strikes', String(l.count || 0), 'within 100 km, past minutes')}
+              ${cell('All clear', l.allclear ? l.allclear.replace(/^All clear in /i, '') : (lvl === 'danger' || lvl === 'warn' ? '' : 'now'), l.allClearAt ? 'at ' + hm(l.allClearAt) : '')}
+              ${cell('Checks', l.checked ? hm(l.checked) : '–', l.next ? 'next ' + hm(l.next) : '')}</div>
+            ${(l.strikes || []).length ? `<table class="wxh"><tr><th>Closest strikes</th><th>km</th><th>Direction</th><th>When</th><th>Type</th></tr>${l.strikes.map(x => `<tr><td></td><td><b>${esc(x.km)}</b></td><td>${esc(x.bearing)}</td><td>${esc(ago(x.at))}</td><td>${x.type === 'IC' ? 'in cloud' : 'to ground'}</td></tr>`).join('')}</table>` : ''}` : ''}
+          ${l.error ? `<p class="lterr">${esc(l.errorAt ? 'Last check failed at ' + hm(l.errorAt) + ': ' + l.error + (l.on ? '. Trying again in a minute.' : '') : l.error)}</p>` : ''}
+          <p class="small muted">${l.cfg ? `Warning within ${esc(l.cfg.warnKm)} km, danger within ${esc(l.cfg.dangerKm)} km, all clear ${esc(l.cfg.clearMin)} min after the last close strike, checked every ${esc(l.cfg.everyMin)} min. ` : ''}A banner and a beep come up on every tab when it gets close. Distances and key: <a href="/#/settings" target="_blank">Settings → Production team → Weather ↗</a></p>`;
+      }
+      const ver = s.gfx.weatherVersion || 'auto';
+      const el = h(`<div>
+        <div class="panel"><h4>Weather <b>${esc((v.weather_venue || '') + (v.weather_city ? ' · ' + v.weather_city : ''))}</b><span class="sp"></span>${w && w.venue ? '<button class="btn sm" id="wx-refresh">Refresh</button>' : ''}</h4>${wxHtml}</div>
+        <div class="panel"><h4>Lightning watch</h4>${ltHtml}</div>
+        <div class="panel"><h4>Weather graphics</h4>
+          <div class="row" style="margin-bottom:10px"><label class="muted" for="wx-ver">Weather bar version</label>
+            <select id="wx-ver"><option value="auto" ${ver === 'auto' ? 'selected' : ''}>Automatic: MAX / MIN before the match, FEELS LIKE once it is live</option>
+              <option value="day" ${ver === 'day' ? 'selected' : ''}>MAX / MIN (the day)</option><option value="now" ${ver === 'now' ? 'selected' : ''}>FEELS LIKE (now)</option></select></div>
+          ${groupButtons('Weather')}
+          <div class="gbtns" style="margin-top:10px">${['status_weather', 'status_rain', 'status_lightning'].map(id => gbtn(id)).join('')}</div>
+          <p class="small muted">The weather bar changes over straight away when you pick another version while it is on air.</p></div>
+      </div>`);
+      $('#wx-ver', el).onchange = e => CG.gfx('weatherVersion', { version: e.target.value }).then(() => CG.toast('Weather bar: ' + e.target.selectedOptions[0].textContent.split(':')[0], 'ok')).catch(err => CG.toast(err.message, 'err'));
+      const rf = $('#wx-refresh', el); if (rf) rf.onclick = () => { rf.disabled = true; CG.gfx('weatherRefresh', {}).then(() => CG.toast('Weather updated', 'ok')).catch(err => { rf.disabled = false; CG.toast(err.message, 'err'); }); };
+      const go = $('#lt-go', el);
+      if (go) go.onclick = () => { const on = !(st().lightning || {}).on; go.disabled = true; CG.gfx('lightning', { enabled: on }).then(() => CG.toast(on ? 'Lightning watch on' : 'Lightning watch off', 'ok')).catch(e => { go.disabled = false; CG.toast(e.message, 'err'); }); };
+      return el;
+    },
+
     production() {
       const s = st(), r = s.rfp || {};
       const el = h(`<div>
@@ -911,14 +1008,18 @@
       CG.send('gfx', 'data', { id, params: sel.params }).then(msg => {
         if (my !== dataSeq || !sel || sel.id !== id) return;
         data = msg.data || {};
+        if (Object.values(sel.overrides || {}).some(v => /\{[A-Za-z_]\w*\}/.test(String(v)))) loadVars(id).then(() => pushPreview());
         renderFields();
         pushPreview();
       }).catch(() => { });
     }, 60);
   }
 
+  const rawMerged = () => Object.assign({}, data || {}, sel ? sel.overrides : {});
   function merged() {
-    return Object.assign({}, data || {}, sel ? sel.overrides : {});
+    const o = Object.assign({}, data || {});
+    if (sel) for (const [k, v] of Object.entries(sel.overrides)) o[k] = /\{[A-Za-z_]\w*\}/.test(String(v)) ? fillVars(v, data) : v;   // {variables} as they are now (1.26.1)
+    return o;
   }
 
   // ---------------------------------------------------------------- table templates: rows editor
@@ -944,7 +1045,7 @@
     return { n: Math.max(...bases.map(b => Math.max(...by.get(b)))), flags, cols, role, kind, label, nice, owner, has: (b, i) => by.get(b).has(i),
       keys: new Set(keys.filter(k => { const m = /^(.*?)(\d+)$/.exec(k); return m && bases.includes(m[1]); })) };
   }
-  const rv = k => { const m = merged(); return m[k] == null ? '' : String(m[k]); };
+  const rv = k => { const m = rawMerged(); return m[k] == null ? '' : String(m[k]); };
   function rset(k, v) {
     if (!sel || !data || !(k in data || (def(sel.id).inputs || []).includes(k))) return;    // an empty picture is not in the data yet
     v = v == null ? '' : String(v);
@@ -1092,7 +1193,7 @@
     const keys = Object.keys(data).filter(k => k !== 'graphic_id');
     const inputs = (d.inputs || []);
     const ordered = inputs.concat(keys.filter(k => !inputs.includes(k)));
-    const m = merged();
+    const m = rawMerged();   // the fields show what was typed ({variables} and all)
     const rm = d.user ? rowModel(ordered) : null;        // a table template (fixtures, results, standings…): its rows get their own editor
     const same = box.dataset.keys === ordered.join('|') && box.dataset.gid === sel.id;
     if (same) {
@@ -1104,6 +1205,7 @@
           if (i === document.activeElement || (i.dataset.k in sel.overrides)) return;
           i.value = m[i.dataset.k] == null ? '' : m[i.dataset.k];
           if (i.tagName === 'TEXTAREA') fit(i);
+          if (i.__rp) i.__rp();
         });
         return;
       }
@@ -1151,6 +1253,8 @@
           if (again) { if (nv !== v) { again.value = nv; again.oninput && again.oninput(); } again.focus(); try { again.setSelectionRange(caret, caret); } catch (e) { /* not text */ } }
         };
         tg.onclick = () => swap(!ml);
+        const vb = h('<button type="button" class="ml-tg ve-tg" tabindex="-1" title="Variables and the Visual editor: build this field from text and variables of the match">{x}</button>');
+        vb.onclick = () => openVisual(k);
         if (!ml) {
           inp.addEventListener('paste', e => {
             const t = (e.clipboardData || window.clipboardData) ? (e.clipboardData || window.clipboardData).getData('text') : '';
@@ -1158,7 +1262,7 @@
           });
           inp.__shiftEnter = () => swap(true, '\n');
         }
-        cell = h('<div class="fcell"></div>'); cell.append(inp, tg);
+        cell = h('<div class="fcell"></div>'); cell.append(inp, vb, tg);
       }
       const setVal = v => { inp.value = v; inp.oninput(); };
       if (!opts && type === 'image') {
@@ -1195,6 +1299,13 @@
             if (el) { el.value = v; el.dispatchEvent(new Event('input')); }
           });
         });
+      }
+      if (plain) {
+        // formatted text (1.27.0): how <b> / <i> / <u> look, under the field while it has any
+        const rp = h('<div class="rich-pv" title="How the formatting looks (Ctrl+B bold, Ctrl+I italic, Ctrl+U underline)"></div>');
+        const showRp = () => { const on = hasRich(inp.value); rp.hidden = !on; if (on) rp.innerHTML = richHtml(inp.value).replace(/<br>|\n/g, ' ⏎ '); };
+        inp.addEventListener('input', showRp); inp.__rp = showRp; showRp(); cell.appendChild(rp);
+        inp.title = 'Ctrl+B bold · Ctrl+I italic · Ctrl+U underline (on the selected text)';
       }
       if (k in sel.overrides) inp.classList.add('ovr');
       inp.oninput = () => {
@@ -1244,7 +1355,7 @@
   }
   $('#btn-save-preset').onclick = async () => {
     if (!sel || !data) { CG.toast('Select a graphic first', 'err'); return; }
-    const d = def(sel.id), m = merged();
+    const d = def(sel.id), m = rawMerged();
     // what is kept: everything typed or chosen here, plus the fields this graphic is filled in by hand
     const keep = Object.assign({}, sel.overrides);
     (d.inputs || []).forEach(k => { if (!(k in keep) && d.user && m[k] != null && !d.live) keep[k] = String(m[k]); });
@@ -1259,6 +1370,143 @@
   CG.on('state', () => renderPresets());
 
   $('#btn-reset-ovr').onclick = () => { if (sel) { sel.overrides = {}; $('#fields').dataset.keys = ''; renderFields(); pushPreview(); } };
+
+  // ================================================================ variables in fields and the Visual editor (1.26.1)
+  // A typed value can hold {variables} ({teamA_short} v {teamB_short} - {competition}): RFP Manager fills them from the match on
+  // air every time the graphic is played or updated. The Visual editor builds those values from text and variable dropdowns,
+  // and moves / scales the graphic: position and scale go to CasparCG as MIXER FILL on the graphic's layer.
+  const TOKEN = /\{([A-Za-z_]\w*)\}/g;
+  let varList = null, varFor = '', varAt = 0;
+  function loadVars(id, fresh) {
+    if (!fresh && varList && varFor === id && Date.now() - varAt < 15000) return Promise.resolve(varList);
+    return CG.send('gfx', 'vars', { id }).then(m => { varList = m.vars || []; varFor = id; varAt = Date.now(); return varList; }).catch(() => varList || []);
+  }
+  const varValue = (k, base) => { if (base && base[k] != null && base[k] !== '') return String(base[k]); const v = (varList || []).find(x => x.key === k); return v ? String(v.value) : (k === 'nl' ? '\n' : ''); };
+  const fillVars = (t, base) => String(t == null ? '' : t).replace(TOKEN, (m, k) => varValue(k, base));
+  const partsOf = (t) => { const out = []; let at = 0, m; t = String(t || ''); TOKEN.lastIndex = 0; while ((m = TOKEN.exec(t))) { if (m.index > at) out.push({ text: t.slice(at, m.index) }); out.push({ key: m[1] }); at = TOKEN.lastIndex; } if (at < t.length || !out.length) out.push({ text: t.slice(at) }); return out; };
+  const joinParts = (ps) => ps.map(p => (p.key ? `{${p.key}}` : p.text || '')).join('');
+  function varOptions(cur) {
+    const groups = new Map();
+    for (const v of varList || []) { if (!groups.has(v.group)) groups.set(v.group, []); groups.get(v.group).push(v); }
+    const known = (varList || []).some(v => v.key === cur);
+    return (cur && !known ? `<option value="${esc(cur)}" selected>{${esc(cur)}}</option>` : '<option value="">Choose a variable…</option>') +
+      [...groups].map(([g, list]) => `<optgroup label="${esc(g)}">${list.map(v => `<option value="${esc(v.key)}" ${v.key === cur ? 'selected' : ''}>${esc(v.key)}${v.value !== '' ? ' · ' + esc(String(v.value).replace(/\s+/g, ' ').slice(0, 40)) : ''}</option>`).join('')}</optgroup>`).join('');
+  }
+
+  async function openVisual(focusKey) {
+    if (!sel || !data) { CG.toast('Select a graphic first', 'err'); return; }
+    const d = def(sel.id); if (!d) return;
+    await loadVars(sel.id, true);
+    const base = Object.assign({}, data), draft = Object.assign({}, sel.overrides);
+    const cur = k => (k in draft ? draft[k] : (base[k] == null ? '' : String(base[k])));
+    const pos0 = Object.assign({ x: 0, y: 0, s: 100 }, ((st().gfx || {}).pos || {})[sel.id] || {}), pos = Object.assign({}, pos0);
+    // the fields: the ones to fill in, the usual text lines, and any other chosen from the list
+    const plainKey = k => !(d.options && d.options[k]) && !['image', 'color'].includes((d.types && d.types[k]) || '') && typeof base[k] !== 'object';
+    const all = Object.keys(base).filter(k => k !== 'graphic_id' && plainKey(k));
+    const shown = [...new Set([].concat(d.inputs || [], ['line1', 'line2', 'line3', 'title', 'subtitle', 'label'].filter(k => k in base), focusKey ? [focusKey] : [], Object.keys(sel.overrides)))].filter(k => all.includes(k) || k in draft);
+    const SC = 1 / 3;
+    const wrap = h(`<div class="ve-back"><div class="ve" role="dialog" aria-label="Visual editor">
+      <div class="ve-head"><b>Visual editor</b> <span class="muted">${esc(d.name)}</span><span class="sp"></span><button class="btn sm ghost" data-x="close">✕</button></div>
+      <div class="ve-body">
+        <div class="ve-left">
+          <div class="ve-stage"><div class="ve-g"><iframe title="Preview" scrolling="no"></iframe></div><div class="ve-safe"></div><div class="ve-grab" title="Drag to move the graphic"></div></div>
+          <div class="ve-pos">
+            <label>X <input type="number" data-p="x" step="1"></label><label>Y <input type="number" data-p="y" step="1"></label>
+            <label class="grow">Scale <input type="range" data-p="sr" min="25" max="200" step="1"></label><label><input type="number" data-p="s" min="10" max="400" step="1"> %</label>
+            <button class="btn sm ghost" data-x="reset">Reset position</button>
+          </div>
+          <p class="small muted">Drag the graphic, or type X / Y (pixels of 1920 × 1080) and the scale. It goes to CasparCG as MIXER FILL on layer ${esc(d.layer)}, every time this graphic is played (and straight away when it is on air). Arrow keys nudge 1 px, with Shift 10 px.</p>
+        </div>
+        <div class="ve-right"><div class="ve-fields"></div>
+          <div class="row"><select class="ve-more"><option value="">Add another field…</option>${all.filter(k => !shown.includes(k)).map(k => `<option value="${esc(k)}">${esc((d.labels && d.labels[k]) || k)}</option>`).join('')}</select></div>
+          <p class="small muted">Each field is text and variables in a row: pick a variable from the list (its value now is shown next to it), add text between them. Variables follow the match by themselves while the graphic is on air.</p>
+        </div>
+      </div>
+      <div class="ve-foot"><span class="sp"></span><button class="btn ghost" data-x="close">Cancel</button><button class="btn primary" data-x="apply">Apply</button></div>
+    </div></div>`);
+    document.body.appendChild(wrap);
+    const frameEl = $('iframe', wrap), g = $('.ve-g', wrap), stage = $('.ve-stage', wrap);
+    let ready = false;
+    frameEl.src = `templates/${d.template}.html` + (CG.pcQuery || '');
+    const filled = () => { const o = Object.assign({}, base); for (const [k, v] of Object.entries(draft)) o[k] = fillVars(v, base); return o; };
+    const paintFrame = () => { if (!ready) return; try { frameEl.contentWindow.update(JSON.stringify(filled())); } catch (e) { /* not a template */ } };
+    frameEl.onload = () => { ready = true; paintFrame(); try { frameEl.contentWindow.play(); } catch (e) { /* none */ } };
+    const paintPos = () => {
+      g.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${pos.s / 100})`;
+      $('[data-p=x]', wrap).value = pos.x; $('[data-p=y]', wrap).value = pos.y; $('[data-p=s]', wrap).value = pos.s; $('[data-p=sr]', wrap).value = Math.max(25, Math.min(200, pos.s));
+    };
+    paintPos();
+    $$('.ve-pos input', wrap).forEach(i => i.oninput = () => { const v = Number(i.value) || 0; if (i.dataset.p === 'sr' || i.dataset.p === 's') pos.s = Math.max(10, Math.min(400, v || 100)); else pos[i.dataset.p] = Math.round(v); paintPos(); });
+    // drag to move
+    const grab = $('.ve-grab', wrap);
+    grab.onpointerdown = e => {
+      grab.setPointerCapture(e.pointerId); const sx = e.clientX, sy = e.clientY, x0 = pos.x, y0 = pos.y, k = stage.getBoundingClientRect().width / 1920;
+      grab.onpointermove = m => { pos.x = Math.round(x0 + (m.clientX - sx) / k); pos.y = Math.round(y0 + (m.clientY - sy) / k); paintPos(); };
+      grab.onpointerup = () => { grab.onpointermove = null; grab.onpointerup = null; };
+    };
+    grab.tabIndex = 0;
+    grab.onkeydown = e => { const n = e.shiftKey ? 10 : 1, mv = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.key]; if (!mv) return; e.preventDefault(); pos.x += mv[0]; pos.y += mv[1]; paintPos(); };
+    $('[data-x=reset]', wrap).onclick = () => { pos.x = 0; pos.y = 0; pos.s = 100; paintPos(); };
+    const fitStage = () => { const w = stage.clientWidth; $('.ve-g', wrap).parentElement.style.setProperty('--k', w / 1920); };
+    fitStage(); window.addEventListener('resize', fitStage);
+    // the field editors
+    const box = $('.ve-fields', wrap);
+    function fieldEditor(k) {
+      const ps = partsOf(cur(k));
+      const el = h(`<div class="ve-field"><div class="ve-fh"><b>${esc((d.labels && d.labels[k]) || k)}</b><span class="sp"></span><span class="ve-fmt"><button class="btn sm ghost" data-f="b" title="Bold (Ctrl+B): the selected text, or the variable last clicked"><b>B</b></button><button class="btn sm ghost" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button class="btn sm ghost" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button></span><button class="btn sm ghost" data-a="var">+ Variable</button><button class="btn sm ghost" data-a="text">+ Text</button><button class="btn sm ghost" data-a="clear" title="Back to what the graphic sends by itself">Reset</button></div>
+        <div class="ve-parts"></div><div class="ve-out" title="What goes out now"></div></div>`);
+      const list = $('.ve-parts', el), outEl = $('.ve-out', el);
+      const save = () => { draft[k] = joinParts(ps); if (draft[k] === (base[k] == null ? '' : String(base[k]))) delete draft[k]; const ft = fillVars(cur(k), base); outEl.innerHTML = ft ? richHtml(ft).replace(/\n/g, '<br>') : '–'; outEl.classList.toggle('same', !(k in draft)); paintFrame(); };
+      let lastPart = -1;   // the part last clicked: B / I / U work on its selected text, or on the whole variable
+      const paint = () => {
+        list.innerHTML = '';
+        ps.forEach((p, i) => {
+          const row = p.key != null ? h(`<div class="ve-part var"><select>${varOptions(p.key)}</select><span class="ve-val"></span></div>`) : h(`<div class="ve-part txt"><input type="text" spellcheck="false" placeholder="text"></div>`);
+          const tools = h(`<span class="ve-tools"><button class="btn sm ghost" title="Move left / up" data-m="-1">↑</button><button class="btn sm ghost" title="Move right / down" data-m="1">↓</button><button class="btn sm ghost" title="Remove" data-m="x">✕</button></span>`);
+          row.appendChild(tools);
+          if (p.key != null) { const s = $('select', row), val = $('.ve-val', row); const sv = () => { val.textContent = p.key ? '= ' + (varValue(p.key) || '(empty now)') : ''; }; s.onchange = () => { p.key = s.value; sv(); save(); }; s.onfocus = () => { lastPart = i; }; sv(); }
+          else { const t = $('input', row); t.value = p.text; t.dataset.rich = ''; t.title = 'Ctrl+B bold · Ctrl+I italic · Ctrl+U underline on the selected text'; t.oninput = () => { p.text = t.value; save(); }; t.onfocus = () => { lastPart = i; }; }
+          $$('[data-m]', tools).forEach(b => b.onclick = () => { const m = b.dataset.m; if (m === 'x') ps.splice(i, 1); else { const j = i + Number(m); if (j < 0 || j >= ps.length) return; [ps[i], ps[j]] = [ps[j], ps[i]]; } if (!ps.length) ps.push({ text: '' }); paint(); save(); });
+          list.appendChild(row);
+        });
+      };
+      // B / I / U: the selected text of a text part (as Ctrl+B), or a whole variable: <b>{teamA_name}</b>
+      $$('[data-f]', el).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => {
+        const tag = b.dataset.f, p = ps[lastPart], rows = $$('.ve-part', list);
+        if (!p) { CG.toast('Click a text or a variable first', 'err'); return; }
+        if (p.key == null) { const t = $('input', rows[lastPart]); if (t) { t.focus(); if (t.selectionStart === t.selectionEnd) t.select(); toggleTag(t, tag); } return; }
+        const before = ps[lastPart - 1], after = ps[lastPart + 1], open = `<${tag}>`, close = `</${tag}>`;
+        if (before && before.key == null && before.text.endsWith(open) && after && after.key == null && after.text.startsWith(close)) { before.text = before.text.slice(0, -open.length); after.text = after.text.slice(close.length); }
+        else { ps.splice(lastPart + 1, 0, { text: close }); ps.splice(lastPart, 0, { text: open }); lastPart++; }
+        paint(); save();
+      }; });
+      $('[data-a=var]', el).onclick = () => { if (ps.length && ps[ps.length - 1].key != null) ps.push({ text: ' ' }); ps.push({ key: '' }); paint(); save(); const ss = $$('select', list); ss[ss.length - 1].focus(); };
+      $('[data-a=text]', el).onclick = () => { ps.push({ text: '' }); paint(); save(); const ii = $$('input', list); if (ii.length) ii[ii.length - 1].focus(); };
+      $('[data-a=clear]', el).onclick = () => { delete draft[k]; ps.splice(0, ps.length, ...partsOf(cur(k))); paint(); save(); };
+      paint(); save();
+      return el;
+    }
+    shown.forEach(k => box.appendChild(fieldEditor(k)));
+    $('.ve-more', wrap).onchange = e => { const k = e.target.value; if (!k) return; box.appendChild(fieldEditor(k)); e.target.selectedOptions[0].remove(); e.target.value = ''; };
+    if (focusKey) { const f = [...$$('.ve-field', box)].find(x => $('b', x).textContent === ((d.labels && d.labels[focusKey]) || focusKey)); if (f) f.scrollIntoView({ block: 'nearest' }); }
+    const close = () => { wrap.remove(); window.removeEventListener('resize', fitStage); document.removeEventListener('keydown', onKey, true); };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
+    document.addEventListener('keydown', onKey, true);
+    $$('[data-x=close]', wrap).forEach(b => b.onclick = close);
+    $('[data-x=apply]', wrap).onclick = async () => {
+      if (!sel || sel.id !== d.id) { close(); return; }
+      sel.overrides = Object.assign({}, draft);
+      $('#fields').dataset.keys = ''; renderFields(); pushPreview();
+      try {
+        if (pos.x !== pos0.x || pos.y !== pos0.y || pos.s !== pos0.s) await CG.send('gfx', 'position', { id: d.id, x: pos.x, y: pos.y, s: pos.s });
+        const on = st() && st().gfx.onAir.some(e => e.graphicId === d.id && !e.preview);
+        if (on) await CG.gfx('update', payload(false));
+        CG.toast(on ? 'Updated on air' : 'Saved – TAKE to put it on air', 'ok');
+      } catch (e) { CG.toast(e.message, 'err'); }
+      close();
+    };
+  }
+  $('#btn-visual').onclick = () => openVisual();
 
   // ---------------------------------------------------------------- in-browser preview
   const pv = $('#preview');
