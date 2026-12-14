@@ -44,6 +44,14 @@
     .statgrid .btn b { color: var(--accent); margin-left: 4px; }
     .fe-name { font-size: 30px; font-weight: 800; }
     .fe-chips { display: flex; gap: 4px; flex-wrap: wrap; }
+    /* field units (1.35.0): a tab per field of play, attempt boxes, the athlete who is live on the graphics PC */
+    .ath-fields { display: flex; gap: 6px; flex-wrap: wrap; }
+    .ath-fields .btn { font-size: 15px; padding: 8px 16px; }
+    .ath-fields .btn.on { background: var(--accent, #00ff82); color: #0b0b0b; }
+    .ath-dot { color: var(--red, #e53935); }
+    .att-in { text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .att-in.x { color: var(--red, #e53935); }
+    tr.hl td { background: rgba(0,255,130,.07); }
     .att { display: inline-block; min-width: 38px; text-align: center; padding: 3px 6px; border-radius: 5px; background: var(--panel2); border: 1px solid var(--line2); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 13px; }
     .att.x { color: var(--red); border-color: var(--red); } .att.p { color: var(--muted); } .att.ok { color: var(--accent); }
     .btn.big { font-size: 18px; padding: 12px 18px; }
