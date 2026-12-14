@@ -822,3 +822,7 @@ body.landing { overflow-x: hidden; }
 body.landing .land-hero { width: 100vw; max-width: none; box-sizing: border-box; margin: 0 calc(50% - 50vw); border: 0; border-radius: 0; clip-path: none; min-height: 560px;
   padding: 80px max(64px, calc(50vw - 550px + 64px)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; background-position: center; background-size: cover; }
 @media (max-width: 700px) { body.landing .land-hero { min-height: 0; padding: 44px 22px; } }
+/* the picture sits in its own layer, cropped to cover the band and a bit taller, so it can move slower than the page (1.29.0) */
+.land-hero { position: relative; isolation: isolate; overflow: hidden; }
+.land-hero.has-img { background: #0b0b0b; }
+.land-hero > .land-bg { position: absolute; left: 0; right: 0; top: -15%; height: 130%; z-index: -1; background-size: cover; background-position: center; background-repeat: no-repeat; will-change: transform; pointer-events: none; }
