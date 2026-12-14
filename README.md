@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.33.0
+
+- **Website: events that are not two teams get their own match card** (athletics meetings, and any match with no teams but its own logo), in Ruan's design. Closed: the event's logo on a light card, the same picture big and faded behind it, and a band in the event's second colour leaning 20° on the right. Opened (hover, or the first tap on a phone): a panel in the event's colour comes in from the left with the **event name** big in the middle (two lines at most), the **date – time** and the **venue** under it in light italics, and the logo moves to the top left. While live: ● LIVE with the event on now. Under the card: Watch, Live results or Programme.
+- **Event look on the match** (new *Event look* tab on athletics matches and matches without teams): Event logo, Event background picture, Event colour (the panel) and Event second colour (the band). Empty: the competition's logo, watermark and primary / secondary colours, else the production team's logo, dark grey and blue. Text on the panel is black or white, whichever reads.
+- The website's matches carry `event` { logo, watermark, color, color2, events } for these (the programme's events: number, name, time, field of play, status).
+
 ### 1.32.0
 
 - **Athletics meetings: Events on the fixture.** On an Athletics fixture, *Result from the officials* is replaced by **Events**: the programme of the meeting, one row per item with its **Item no.**, **Item** (the event, e.g. 100m Boys U14, with its time), **Age group**, **Field of play** (the venue's athletics areas), **Heats** and **Athletes** (both worked out from the start list), **Status** (Upcoming, Currently live, Finished – changed right in the row) and **Setup item**.
