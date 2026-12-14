@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.30.0
+
+- **Home page – slideshow or video behind the opening text:** Settings → Website → Home page has *More pictures* (a slideshow after the background picture: they cross-fade with a slow zoom, *Seconds per picture* 3–20) and a *Background video* (a muted loop behind the text: upload an MP4 / WebM of up to 95 MB – Cloudflare takes 100 MB per request – or give an https:// address). The video is kept on the website's server (data/site-media, a new upload replaces the old one) and served with byte ranges at /site-media/…; the first picture shows while it loads and on phones that ask to save data. POST /api/site/hero-video (site admins).
+- **Photos on the services ("What we do"):** each service takes a photo and an optional second one. One fills the top of the card; two share it, split by a green line leaning 20°. Cards lift and the photo zooms a little on hover; on wide screens every second card sits a little lower.
+- **Scattered slants:** slanted bars (all 20°: green, outlined and faint) scattered through the opening band – moving against the picture as you scroll, for depth – and behind What we do; headings get a short green slanted bar. Text on the opening picture now sits on a softer shade (dark at the text, lighter on the right).
+
 ### 1.29.0
 
 - **Visual editor – every state of a graphic:** a **State** dropdown in the editor's header shows the graphic as it looks after TAKE, after 1× NEXT, 2× NEXT … so the texts of every state (step) can be clicked and typed in. Going further on plays only the extra NEXTs; going back starts the preview again. CG Motion templates (1.11.0) say how many states they have (their stop markers, `window.stateCount()`); other templates offer four. Only the preview changes, not what is on air.
