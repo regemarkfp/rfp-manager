@@ -636,7 +636,7 @@ function buildForm(type, initial, { fields, onChange, phaseTop, tabExtras, noPha
   const grid = h('div', { class: 'form' });
   const widgets = {};
   let active = formTabMemo[type] || '';
-  const REPAINT = { squad: ['club'], fixture: ['sport', 'competition'], competition: ['sport'] };
+  const REPAINT = { squad: ['club'], fixture: ['sport', 'competition'], competition: ['sport'], venue: ['sports'] };
   const groupOf = (f, i) => f.group || (all.slice(0, i).some((x) => x.group) ? 'More' : 'Details');
   // 1.6.0: records with phases (a production: pre-production, production, post-production) show a phase bar; the
   // tabs under it are the groups of that phase
@@ -647,6 +647,8 @@ function buildForm(type, initial, { fields, onChange, phaseTop, tabExtras, noPha
   const paint = () => {
     const sport = formSport(type, data);
     const shownAll = all.map((f, i) => ({ f, g: groupOf(f, i) })).filter(({ f }) => (!f.sports || (sport && f.sports.includes(sport))) && (!f.when || f.when(data)));
+    // a field that only shows sometimes can start filled the first time it shows (f.defShown), e.g. a venue's athletics areas (1.31.0)
+    for (const { f } of shownAll) if (f.defShown !== undefined && (data[f.k] === undefined || data[f.k] === null)) { data[f.k] = JSON.parse(JSON.stringify(f.defShown)); if (onChange) onChange(f.k, data[f.k]); }
     const shown = PH && active !== '*' ? shownAll.map((x) => ({ ...x, out: phaseOf(x.g) !== phase })) : shownAll;
     const groups = [...new Set(shown.filter((x) => !x.out).map((x) => x.g))];
     const tabbed = PH || groups.length >= 3 || (groups.length === 2 && shown.length >= 10);
