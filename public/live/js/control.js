@@ -701,7 +701,7 @@
       const c = v && v.extra.current;
       if (c) {
         const rows = (c.hasResults ? c.results : c.startlist);
-        const tbl = h(`<div class="panel"><h4>${esc(c.name)} ${esc(c.round || '')} – ${c.hasResults ? 'results' : 'start list'} (click an athlete for a lower third)</h4><table class="t"><tr><th>Pos</th><th>Lane</th><th>Athlete</th><th>Team</th><th>Result</th></tr></table></div>`);
+        const tbl = h(`<div class="panel"><h4>${esc(c.name)} ${esc(c.round || '')}${c.area ? ' · ' + esc(c.area) : ''} – ${c.hasResults ? 'results' : 'start list'} (click an athlete for a lower third)</h4><table class="t"><tr><th>Pos</th><th>Lane</th><th>Athlete</th><th>Team</th><th>Result</th></tr></table></div>`);
         rows.forEach(r => {
           const tr = h(`<table><tr class="click"><td>${esc(r.rank || '')}</td><td>${esc(r.lane)}</td><td><b>${esc(r.tvName)}</b></td><td class="muted">${esc(r.team)}</td><td>${esc(r.result)} ${esc(r.note)}</td></tr></table>`).querySelector('tr');
           tr.onclick = () => select('ath_athlete_lt', { playerId: r.id });
