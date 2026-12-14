@@ -46,6 +46,10 @@
     { k: 'benchSize', l: 'Max bench size', t: 'number', ph: 'sport default', group: g, sports: TEAM },
   ];
   // music rights: how a track was used (as on a SAMRO / broadcaster cue sheet) and where it may be used
+  // a venue's athletics field of play areas (1.31.0): the usual ones, and what kind of event each is for
+  const ATHLETICS_AREA_KINDS = ['Track', 'Horizontal jump', 'Vertical jump', 'Throw', 'Other'];
+  const ATHLETICS_AREAS = [['Track', 'Track'], ['Long Jump', 'Horizontal jump'], ['Triple Jump', 'Horizontal jump'], ['High Jump', 'Vertical jump'], ['Pole Vault', 'Vertical jump'],
+    ['Shot Put', 'Throw'], ['Discus', 'Throw'], ['Hammer', 'Throw'], ['Javelin', 'Throw']];
   const MUSIC_USAGE = ['Theme', 'Opening titles', 'Closing titles', 'Bumper / sting', 'Background', 'Featured', 'Signature', 'Source (live at venue)'];
   const MUSIC_SOURCES = ['Commercial release (SAMRO / NORM)', 'Production music library', 'Royalty-free', 'Commissioned', 'Own composition', 'Public domain'];
   // the post-production report: what is rated (1–5 stars) when a production is completed, and how bad an issue was
@@ -108,6 +112,11 @@
       { k: 'name', l: 'Name', t: 'text', req: true }, { k: 'graphicName', l: 'Graphic name', t: 'text', ph: 'The name' }, { k: 'address', l: 'Address', t: 'text' }, { k: 'city', l: 'City', t: 'text' }, { k: 'country', l: 'Country', t: 'text' },
       { k: 'homeClub', l: 'Home ground of', t: 'ref', ref: 'club' }, { k: 'areas', l: 'Areas / fields', t: 'list', fields: [{ k: 'name', l: 'Name', t: 'text', ph: 'Field 2, Court A …' }] },
       { k: 'sports', l: 'Used for', t: 'multi', opts: 'sports' }, { k: 'capacity', l: 'Capacity', t: 'number' },
+      // 1.31.0: where the events of an athletics meeting happen at this venue (shows when Athletics is ticked under Used for)
+      { k: 'athleticsAreas', l: 'Athletics field of play areas', t: 'list', group: 'Athletics', when: (d) => Array.isArray(d.sports) && d.sports.includes('Athletics'),
+        defShown: ATHLETICS_AREAS.map(([name, kind]) => ({ name, kind })),
+        help: 'The track and each jump and throw area at this venue. Rename them as the venue calls them (High Jump A, Javelin – north end …), add more rows or remove the ones the venue does not have.', fields: [
+        { k: 'name', l: 'Name', t: 'text', ph: 'Long Jump pit 2' }, { k: 'kind', l: 'Kind', t: 'select', opts: ATHLETICS_AREA_KINDS, w: 170 }] },
       { k: 'turf', l: 'Surface', t: 'combo', opts: ['Natural Grass', 'Artificial Turf', 'Hard Court', 'Clay', 'Indoor', 'Stage', 'Auditorium'] }, { k: 'image', l: 'Image', t: 'image' },
       { k: 'lat', l: 'Latitude', t: 'number', group: 'Location', ph: '-29.1167', help: 'For the weather at the venue. Empty: found from the city and country.' }, { k: 'lon', l: 'Longitude', t: 'number', group: 'Location', ph: '26.2083', help: 'In Google Maps: right-click the venue, the first line is latitude, longitude.' },
       { k: 'techContact', l: 'Technical contact', t: 'text', group: 'Technical', ph: 'Stadium / facilities manager' }, { k: 'techPhone', l: 'Phone', t: 'phone', group: 'Technical' }, { k: 'techEmail', l: 'Email', t: 'text', group: 'Technical', help: 'Tech riders for productions here go to this address.' },
@@ -576,6 +585,6 @@
     const b = v(comp); if (b !== null) return b;
     return !!(org && org.publicMatches);
   }
-  return { onWebsite, ENTITIES: E, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
+  return { onWebsite, ENTITIES: E, ATHLETICS_AREAS, ATHLETICS_AREA_KINDS, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
     parseDuration, fmtDuration, rundownTimes, costing, CAN };
 });
