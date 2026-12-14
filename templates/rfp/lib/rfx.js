@@ -15,9 +15,18 @@
   /* Text formatting (1.27.0): <b> <i> <u> <s> <sup> <sub> <br> in a text value are shown as bold, italic …, safely –
      only these tags become elements, everything else stays text (no HTML from the data ever runs). RFPRich.set(el, text) */
   var RFPRich = window.RFPRich || (function () {
-    var TAG = /<(\/?)(b|strong|i|em|u|s|sup|sub|br)\s*\/?>/gi, MAP = { strong: 'b', em: 'i' };
+    /* 1.28.0: also <color=#ff8800>…</color>, <size=150>…</size> (per cent of the line) and <case=upper|lower|title|none>…</case> */
+    /* 1.28.0: and <img=/media/img_…> (or http(s):, file:) – a picture in the line, as high as the text */
+    var TAG = /<(\/?)(b|strong|i|em|u|s|sup|sub|br|color|size|case)(?:=([#\w.]{1,12}))?\s*\/?>|<img=([^\s"'<>]{1,600})\s*\/?>/gi, MAP = { strong: 'b', em: 'i' };
+    var IMG_OK = /^(https?:\/\/|file:\/\/|\/|img_[\w-]+$|data:image\/(png|jpeg|gif|webp);)/i;
+    function styled(doc, n, v) {
+      if (n === 'color') { var sp = doc.createElement('span'); sp.setAttribute('data-tag', 'color'); if (/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v || '')) sp.style.color = v; return sp; }
+      if (n === 'size') { var sz = doc.createElement('span'); sz.setAttribute('data-tag', 'size'); var pc = parseFloat(v); if (pc >= 20 && pc <= 400) sz.style.fontSize = pc + '%'; return sz; }
+      if (n === 'case') { var cs = doc.createElement('span'); cs.setAttribute('data-tag', 'case'); var tt = { upper: 'uppercase', lower: 'lowercase', title: 'capitalize', none: 'none' }[String(v || '').toLowerCase()]; if (tt) cs.style.textTransform = tt; return cs; }
+      return doc.createElement(n);
+    }
     function has(t) { TAG.lastIndex = 0; return TAG.test(String(t == null ? '' : t)); }
-    function plain(t) { return String(t == null ? '' : t).replace(TAG, function (m, c, n) { return n.toLowerCase() === 'br' ? '\n' : ''; }); }
+    function plain(t) { return String(t == null ? '' : t).replace(TAG, function (m, c, n) { return n && n.toLowerCase() === 'br' ? '\n' : ''; }); }
     function set(el, t) {
       t = String(t == null ? '' : t); el._rfpRaw = t;
       if (!has(t)) { if (el.textContent !== t || el.children.length) el.textContent = t; return; }
@@ -27,10 +36,15 @@
       while ((m = TAG.exec(t))) {
         if (m.index > at) stack[stack.length - 1].appendChild(doc.createTextNode(t.slice(at, m.index)));
         at = TAG.lastIndex;
+        if (m[4] !== undefined) {
+          var src = /^img_[\w-]+$/.test(m[4]) ? '/media/' + m[4] : m[4];
+          if (IMG_OK.test(src) && !/^javascript:/i.test(src)) { var im = doc.createElement('img'); im.setAttribute('data-src', m[4]); im.src = src; im.alt = ''; im.style.height = '1.1em'; im.style.width = 'auto'; im.style.verticalAlign = '-0.2em'; im.style.display = 'inline'; stack[stack.length - 1].appendChild(im); }
+          continue;
+        }
         var n = m[2].toLowerCase(); n = MAP[n] || n;
         if (n === 'br') { stack[stack.length - 1].appendChild(doc.createElement('br')); continue; }
-        if (!m[1]) { var e = doc.createElement(n); stack[stack.length - 1].appendChild(e); stack.push(e); continue; }
-        for (var k = stack.length - 1; k > 0; k--) if (stack[k].tagName.toLowerCase() === n) { stack.length = k; break; }
+        if (!m[1]) { var e = styled(doc, n, m[3]); stack[stack.length - 1].appendChild(e); stack.push(e); continue; }
+        for (var k = stack.length - 1; k > 0; k--) if ((stack[k].getAttribute('data-tag') || stack[k].tagName.toLowerCase()) === n) { stack.length = k; break; }
       }
       if (at < t.length) stack[stack.length - 1].appendChild(doc.createTextNode(t.slice(at)));
     }
