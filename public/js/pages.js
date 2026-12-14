@@ -560,6 +560,15 @@
     const eq = {};
     for (const r of p.equipment || []) { const it = App.get(r.item); if (it) (eq[it.category || 'Other'] = eq[it.category || 'Other'] || []).push(`${r.quantity || 1} × ${it.name}${r.notes ? ' (' + r.notes + ')' : ''}`); }
     const company = [org.address, org.phone, org.email, org.website].filter(Boolean).join('  ·  ');
+    // the weather forecast at the venue (1.26.1): filled in when it arrives
+    const wx = h('div', { class: 'cs-more cs-wx', hidden: true });
+    api('GET', `/api/productions/${encodeURIComponent(id)}/forecast?team=${App.team}`).then((r) => {
+      if (r.rows && r.rows.length) {
+        wx.append(h('p', {}, h('b', {}, h('u', {}, 'Weather forecast at the venue'))),
+          h('table', { class: 'cs-plain' }, h('tbody', {}, r.rows.map((w) => h('tr', {}, h('td', {}, h('b', {}, w.day)), h('td', {}, w.sky), h('td', {}, w.temp), h('td', {}, w.rain ? 'Rain ' + w.rain : ''), h('td', {}, w.wind ? 'Wind ' + w.wind : ''), h('td', {}, w.sun ? 'Sun ' + w.sun : ''))))));
+        wx.hidden = false;
+      } else if (r.note) { wx.append(h('p', { class: 'dim no-print' }, r.note)); wx.hidden = false; }
+    }).catch(() => {});
     const sheet = h('div', { class: 'callsheet' },
       h('div', { class: 'cs-box' },
         h('div', { class: 'cs-top' }, h('div', {},
@@ -571,6 +580,7 @@
         h('table', { class: 'cs' }, h('thead', {}, h('tr', {}, ['Role', 'Name', 'Contact', 'Call Time', 'TX Time'].map((x) => h('th', {}, x)))),
           h('tbody', {}, crewRows.length ? crewRows : h('tr', {}, h('td', { colspan: '5' }, 'No crew booked yet.'))))),
       info.length || p.description ? h('div', { class: 'cs-more' }, h('p', {}, h('b', {}, h('u', {}, 'Additional Information'))), p.description ? h('p', {}, p.description) : null, info) : null,
+      wx,
       (p.hospitals || []).some((x) => x.name) ? h('div', { class: 'cs-more' }, h('p', {}, h('b', {}, 'Emergency Contact Details:')), h('p', {}, 'Nearest Hospital'),
         h('table', { class: 'cs-plain' }, h('tbody', {}, p.hospitals.filter((x) => x.name).map((x) => h('tr', {}, h('td', {}, x.name), h('td', {}, x.area || ''), h('td', {}, x.phone || '')))))) : null,
       Object.keys(eq).length ? h('div', { class: 'cs-more' }, h('p', {}, h('b', {}, h('u', {}, 'Equipment'))), Object.entries(eq).map(([c, items]) => h('p', {}, h('b', {}, c + ': '), items.join(', ')))) : null,
