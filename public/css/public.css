@@ -826,3 +826,42 @@ body.landing .land-hero { width: 100vw; max-width: none; box-sizing: border-box;
 .land-hero { position: relative; isolation: isolate; overflow: hidden; }
 .land-hero.has-img { background: #0b0b0b; }
 .land-hero > .land-bg { position: absolute; left: 0; right: 0; top: -15%; height: 130%; z-index: -1; background-size: cover; background-position: center; background-repeat: no-repeat; will-change: transform; pointer-events: none; }
+
+/* ---- landing page, 1.30.0: slideshow / video, scattered 20° slants, photos on the services ---------------------------- */
+.land-hero > .land-bg { overflow: hidden; background: #0b0b0b; }
+.land-slide { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 1.4s ease; transform-origin: 60% 45%; }
+.land-slide.on { opacity: 1; animation: land-zoom linear forwards; }
+@keyframes land-zoom { from { transform: scale(1.0); } to { transform: scale(1.09); } }
+.land-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s ease; }
+.land-bg.vid-on .land-video { opacity: 1; }
+.land-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, rgba(10,10,10,.93) 0%, rgba(10,10,10,.82) 38%, rgba(10,10,10,.35) 75%, rgba(10,10,10,.55) 100%), linear-gradient(0deg, #111 0%, rgba(17,17,17,0) 28%); }
+/* scattered slants: skewX(-20deg) leans every bar exactly 20° from upright, like the rest of the site */
+.scatter { position: absolute; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; will-change: transform; }
+.scatter .sb { position: absolute; display: block; transform: skewX(-20deg); }
+.scatter .sb-g { background: var(--accent, #00ff82); opacity: .85; }
+.scatter .sb-o { border: 2px solid rgba(255,255,255,.16); }
+.scatter .sb-d { background: rgba(255,255,255,.045); }
+.land-hero .scatter .sb-g { box-shadow: 0 0 24px rgba(0,255,130,.35); }
+.land-hero > :not(.land-bg):not(.land-shade):not(.scatter) { position: relative; }
+@media (max-width: 700px) { .scatter-hero .sb { opacity: .35; } .scatter-hero .sb-d { display: none; } }
+@media (prefers-reduced-motion: reduce) { .land-slide.on { animation: none; } }
+/* section headings get a short green slanted bar */
+body.landing h2.sec::before { content: ''; display: inline-block; width: 10px; height: .9em; background: var(--accent, #00ff82); transform: skewX(-20deg); margin-right: 4px; }
+.land-block { position: relative; isolation: isolate; padding: 6px 0 10px; }
+.land-block .scatter { inset: -30px calc(50% - 50vw); }
+/* the services: photos on top, a little stagger, lift on hover */
+.land-services.with-pics { grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+.svc { transition: transform .25s ease, border-color .25s ease; }
+.svc:hover { transform: translateY(-4px); }
+.svc.has-pic { padding: 0; gap: 0; align-content: start; }
+.svc.has-pic .svc-body { display: grid; gap: 6px; padding: 16px 24px 18px; }
+.svc-body { display: grid; gap: 6px; }
+.svc-pics { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #0b0b0b; }
+.svc-pic { position: absolute; inset: 0; background-size: cover; background-position: center; transition: transform .6s ease; }
+.svc:hover .svc-pic { transform: scale(1.05); }
+/* two photos: the line between them leans 20° (the picture is 16:9, so it moves tan 20° × 9/16 ≈ 20.5 % of the width) */
+.svc-pics.two .p1 { clip-path: polygon(0 0, 60.5% 0, 40% 100%, 0 100%); }
+.svc-pics.two .p2 { clip-path: polygon(61.5% 0, 100% 0, 100% 100%, 41% 100%); }
+.svc-pics.two::after { content: ''; position: absolute; top: -5%; bottom: -5%; left: 50.5%; width: 3px; background: var(--accent, #00ff82); transform: translateX(-50%) skewX(-20deg); }
+@media (min-width: 701px) { .land-services.with-pics .svc:nth-child(even) { margin-top: 26px; } }
