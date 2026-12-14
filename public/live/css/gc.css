@@ -252,3 +252,18 @@ html.gc-phone-doc .rh-btn { bottom: 104px; right: 10px; width: 40px; height: 34p
 .gc .ltlvl.clear { background: var(--gc-green); color: #0b0b0b; } .gc .ltlvl.near { background: #ffd23f; color: #111; } .gc .ltlvl.warn { background: #ffb000; color: #111; }
 .gc .ltlvl.danger { background: #ff2d2d; color: #fff; animation: gcLtBlink 1s steps(2) infinite; }
 .gc .lterr { color: #ff8a8a; font: 400 13px Barlow, sans-serif; margin: 6px 0; }
+
+/* weather map (1.28.0) */
+.gc .wxm-bar { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+.gc .wxm-map { position: relative; overflow: hidden; max-width: 100%; background: #1a1a1a; }
+.gc .wxm-map img { position: absolute; width: 256px; height: 256px; max-width: none; user-select: none; pointer-events: none; }
+.gc .wxm-base { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.4); }
+.gc .wxm-wx { opacity: .8; }
+.gc .wxm-svg { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.gc .wxm-svg .wxm-strike { pointer-events: all; }
+.gc .wxm-ring { fill: none; stroke-width: 2; stroke-dasharray: 6 4; } .gc .wxm-ring.warn { stroke: #ffb000; } .gc .wxm-ring.danger { stroke: #ff2d2d; }
+.gc .wxm-lbl { fill: #fff; font: 600 11px Barlow, sans-serif; paint-order: stroke; stroke: #000; stroke-width: 3px; }
+.gc .wxm-venue { fill: var(--gc-green); stroke: #000; stroke-width: 2; }
+.gc .wxm-strike.cg { fill: #ffe14d; stroke: #000; stroke-width: 1; } .gc .wxm-strike.ic { fill: #c9a7ff; stroke: #000; stroke-width: 1; }
+.gc .wxm-attr { position: absolute; right: 0; bottom: 0; font: 400 10px Barlow, sans-serif; background: rgba(0,0,0,.6); color: #ccc; padding: 1px 5px; } .gc .wxm-attr a { color: #ccc; }
+.gc .wxm-bar select { width: auto; min-width: 150px; }
