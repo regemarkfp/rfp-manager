@@ -163,8 +163,8 @@
       // 1.33.0: an event that is not two teams (an athletics meeting …) shows on the website with its own logo and colours
       { k: 'logo', l: 'Event logo', t: 'image', group: 'Event look', when: (d) => /athlet/i.test(d.sport || '') || (!d.team1 && !d.team2), help: 'On the website\'s match card of an event that is not two teams (athletics meetings …). Empty: the competition\'s logo, else the production team\'s.' },
       { k: 'watermark', l: 'Event background picture', t: 'image', group: 'Event look', when: (d) => /athlet/i.test(d.sport || '') || (!d.team1 && !d.team2), help: 'The big faded picture behind the logo. Empty: the competition\'s watermark, else the logo.' },
-      { k: 'primaryColor', l: 'Event colour', t: 'color', group: 'Event look', when: (d) => /athlet/i.test(d.sport || '') || (!d.team1 && !d.team2), help: 'The panel with the name and date (the card opened). Empty: the competition\'s primary colour, else dark grey.' },
-      { k: 'secondaryColor', l: 'Event second colour', t: 'color', group: 'Event look', when: (d) => /athlet/i.test(d.sport || '') || (!d.team1 && !d.team2), help: 'The slanted band on the right. Empty: the competition\'s secondary colour.' },
+      { k: 'primaryColor', l: 'Event colour', t: 'color', group: 'Event look', when: (d) => /athlet/i.test(d.sport || '') || (!d.team1 && !d.team2), help: 'The panel with the name and date (the card opened). Empty: RFP\'s dark grey.' },
+      { k: 'secondaryColor', l: 'Event second colour', t: 'color', group: 'Event look', when: (d) => /athlet/i.test(d.sport || '') || (!d.team1 && !d.team2), help: 'The slanted band on the right. Empty: RFP\'s green.' },
       { k: 'scorer', l: 'Scorer', t: 'member', roles: ['Scorer', 'Producer', 'Admin'], group: 'People' },
       { k: 'commentators', l: 'Commentators', t: 'textarea', group: 'People', help: 'One per line. The scorer and the Commentators graphic take them from here.' },
       { k: 'officials', l: 'Match officials', t: 'textarea', group: 'People', help: 'One per line as Role: Name, for example Referee: A Name. The scorer and the officials graphics take them from here.' },
