@@ -1267,6 +1267,12 @@
         if (en && ev.value) { const text = `${U.up(en.name)} – ${ev.value}${ev.note ? ' ' + U.up(ev.note) : ''}`; st.timeline.push({ id: ev.id, team: '', kind: 'result', text, icon: 'result', ct: e.name }); st.last = { type: 'result', team: '', player: en.id, text, wipe: '' }; }
       } else if (ev.type === 'attempt') {
         (st.attempts[key] = st.attempts[key] || []).push(String(ev.value));
+      } else if (ev.type === 'attempt_set') {        // a field unit's attempt box (1.35.0): round n of an athlete, typed in any order
+        const arr = st.attempts[key] = st.attempts[key] || [];
+        const i = Math.max(0, Math.min(11, Number(ev.index) || 0));
+        while (arr.length < i) arr.push('');
+        arr[i] = String(ev.value == null ? '' : ev.value).trim();
+        while (arr.length && arr[arr.length - 1] === '') arr.pop();
       } else if (ev.type === 'attempt_clear') {
         st.attempts[key] = [];
       } else if (ev.type === 'note') {
@@ -1347,14 +1353,22 @@
           rows.forEach(r => { r.out = !!r.eliminated; });
         }
       } else complete = rows.length > 0 && rows.every(r => r.result);
-      return { id: e.id, num: e.num || '', name: e.name || '', round: e.round || '', area: e.area || '', time: e.time || '', wind: e.wind || '', kind, vertical, rounds, cut: e.cut || 0, bar: e.bar || '', gender: e.gender || '', age: e.age || '', discipline: e.discipline || '',
+      return { id: e.id, num: e.num || '', name: e.name || '', round: e.round || '', area: e.area || '', time: e.time || '', status: e.status || '', wind: e.wind || '', kind, vertical, rounds, cut: e.cut || 0, bar: e.bar || '', gender: e.gender || '', age: e.age || '', discipline: e.discipline || '',
         rows, startlist, results, hasResults: results.length > 0, up: up ? up.id : '', attemptRound: round, active: active.map(r => r.id), complete };
     },
     view(st, setup) {
       const v = baseView(this, setup);
       const evs = (st.ath.events || []).map(e => this.eventView(st, e));
       const cur = evs.find(e => e.id === st.ath.current) || evs[0] || null;
-      v.extra = { events: evs.map(e => ({ id: e.id, num: e.num, name: e.name, round: e.round, area: e.area, kind: e.kind, entries: e.rows.length, results: e.results.length, complete: e.complete })), current: cur, auto: Object.assign({ mode: 'off', delay: 20 }, st.ath.auto || {}), clockDigits: st.ath.clockDigits };
+      // fields of play (1.35.0): the track first, then every area the events are at; each with the athlete a field unit made live
+      const areaOf = e => e.area || (e.kind === 'field' ? 'Field' : 'Track');
+      const lv = st.ath.live || {};
+      const fields = [...new Set(['Track'].concat(evs.map(areaOf)))].map(area => {
+        const l = lv[area], e = l && evs.find(x => x.id === l.eventId), r = e && e.rows.find(x => x.id === l.entry);
+        return { area, events: evs.filter(e2 => areaOf(e2) === area).length, live: r ? { eventId: e.id, event: e.name, round: e.round, entry: r.id, name: r.tvName, team: r.team, lane: r.lane, bib: r.bib,
+          attempts: r.attempts.slice(), best: r.best != null ? r.best.toFixed(2) : '', result: r.result || '', rank: r.rank || '', bar: e.bar || '', at: l.at || 0 } : null };
+      });
+      v.extra = { fields, events: evs.map(e => ({ id: e.id, num: e.num, name: e.name, round: e.round, area: e.area, time: e.time, status: e.status, kind: e.kind, entries: e.rows.length, results: e.results.length, complete: e.complete })), current: cur, auto: Object.assign({ mode: 'off', delay: 20 }, st.ath.auto || {}), clockDigits: st.ath.clockDigits };
       v.periodLabel = cur ? `${U.up(cur.name)}${cur.round ? ' · ' + U.up(cur.round) : ''}` : 'ATHLETICS';
       v.status = cur ? (cur.hasResults ? 'RESULTS' : 'START LIST') : 'NO EVENT';
       v.score = { A: '', B: '' };
