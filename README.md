@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.32.0
+
+- **Athletics meetings: Events on the fixture.** On an Athletics fixture, *Result from the officials* is replaced by **Events**: the programme of the meeting, one row per item with its **Item no.**, **Item** (the event, e.g. 100m Boys U14, with its time), **Age group**, **Field of play** (the venue's athletics areas), **Heats** and **Athletes** (both worked out from the start list), **Status** (Upcoming, Currently live, Finished – changed right in the row) and **Setup item**.
+- **Setup item:** the event (all disciplines, grouped), gender, age group, round, field of play (the venue's areas that suit the event first; the matching one is picked by itself, e.g. Long Jump → the Long Jump pit), time, status, lanes per heat (8 for races; field events in one group unless you set a number) and how heats are made: **best PB / SB in the fastest heat** (last), **spread the best over the heats**, **in the order listed**, or **as I set them**. The **start list**: athletes picked from the players (their club comes with them) or typed, team, bib, PB, SB, and their heat and lane (races: the best in the middle lanes; field events: the best compete last). *Paste a list…* adds many at once (Name | Club | PB | SB | Bib); *Make heats again* redoes the heats from the PBs.
+- **The scorer and Graphics control follow:** every heat of every item becomes an event in the scorer on the production PC (Heat 1, Heat 2 … or Final), with its start list and field of play; events typed in the scorer or brought by a timing system stay. Setting an item to *Currently live* makes its first heat the current event. The field of play is a new variable **{ath_area}**, shows on the Athletics tab of Graphics control and in the Event title lower third.
+- PUT /api/fixtures/:id/programme (Producers; on the website), saved as the fixture's programme (kept when the match form is saved); shared/meet.js does the heats, lanes and the scorer's events.
+
 ### 1.31.0
 
 - **Athletics field of play areas on a venue:** tick *Athletics* under *Used for* and the venue gets an **Athletics** tab with its field of play areas, filled with the usual ones the first time: **Track, Long Jump, Triple Jump, High Jump, Pole Vault, Shot Put, Discus, Hammer, Javelin**, each with its kind (Track, Horizontal jump, Vertical jump, Throw, Other). Rename them as the venue calls them, add rows (a second high jump fan, a warm-up track …) or remove the ones the venue does not have. Saved on the venue as athleticsAreas [{ name, kind }].
