@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.30.2
+
+- **Home page slideshow:** a picture no longer jumps back to its starting size as the next one fades in. The new picture now fades in on top while the old one keeps zooming underneath, and the old one only resets once it is covered (no dark dip between pictures either).
+
 ### 1.30.1
 
 - **Website updates show straight away:** the public pages (home, browse, book, matches …) now load their scripts and styles with the version in the address (`/js/public.js?v=1.30.1`), like the app already did. Before, Cloudflare told browsers to keep them for 4 hours, so after an update visitors kept seeing the old home page until they pressed Ctrl+F5.
