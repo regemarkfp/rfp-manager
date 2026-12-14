@@ -40,6 +40,11 @@
   const RC = { resolution: { width: W, height: H }, frameRate: 50, accessToPublicInternet: true };
   async function run(m) {
     const p = m.params || {};
+    if (m.op === 'fill') {   // position and scale from the Visual editor (1.28.0), like CasparCG's MIXER FILL
+      const b = layerBox(m.layer), f = p, on = f && (f.x || f.y || (f.s && f.s !== 100));
+      b.style.transformOrigin = '50% 50%'; b.style.transform = on ? `translate(${(Number(f.x) || 0) / 1920 * W}px, ${(Number(f.y) || 0) / 1080 * H}px) scale(${(Number(f.s) || 100) / 100})` : '';
+      return { statusCode: 200 };
+    }
     if (m.op === 'load') {
       for (const [id, x] of insts) if (x.layer === m.layer) { insts.delete(id); try { await x.el.dispose({}); } catch (e) { /* gone */ } x.el.remove(); }
       const el = document.createElement(await tagFor(m.graphic));
