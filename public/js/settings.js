@@ -586,7 +586,17 @@
   function websiteTab() {
     const box = h('div', { class: 'card dim' }, 'Loading…');
     api('GET', '/api/site/landing').then((l) => {
-      const f = { ...l, services: (l.services || []).map((x) => ({ ...x })) };
+      const f = { ...l, services: (l.services || []).map((x) => ({ ...x })), slides: (l.slides || []).map((x) => ({ image: x })) };
+      // the opening band's video (1.30.0): uploaded to the website, or the address of one
+      const vidNote = h('span', { class: 'dim small' });
+      const vidIn = h('input', { value: f.video || '', placeholder: 'https://…/loop.mp4  (or upload one)', oninput: (e) => { f.video = e.target.value.trim(); vidIn.dispatchEvent(new Event('change', { bubbles: true })); } });
+      const vidFile = h('input', { type: 'file', accept: 'video/mp4,video/webm', class: 'hide', onchange: async () => {
+        const file = vidFile.files[0]; vidFile.value = ''; if (!file) return;
+        if (file.size > 95 * 1024 * 1024) { oops(new Error('The video can be up to 95 MB (a short loop of 10–30 seconds is best)')); return; }
+        vidNote.textContent = 'Uploading ' + Math.round(file.size / 1048576) + ' MB …';
+        try { const r = await api('POST', '/api/site/hero-video', file, { 'content-type': file.type || 'video/mp4' }); f.video = r.url; vidIn.value = r.url; vidIn.dispatchEvent(new Event('change', { bubbles: true })); vidNote.textContent = 'Uploaded.'; toast('Video saved'); }
+        catch (e) { vidNote.textContent = ''; oops(e); }
+      } });
       const text = (k, label, ph) => h('label', { class: 'f' }, h('span', {}, label), h('input', { value: f[k] || '', placeholder: ph || '', oninput: (e) => { f[k] = e.target.value; } }));
       box.className = 'card';
       box.replaceChildren(h('h2', {}, 'Home page'),
@@ -595,13 +605,21 @@
           h('label', { class: 'f', style: { gridColumn: '1 / -1' } }, h('span', {}, 'Heading'), h('input', { value: f.title || '', oninput: (e) => { f.title = e.target.value; } })),
           h('label', { class: 'f', style: { gridColumn: '1 / -1' } }, h('span', {}, 'About us'), h('textarea', { rows: 5, oninput: (e) => { f.about = e.target.value; } }, f.about || '')),
           h('div', { class: 'f' }, h('span', { class: 'flabel' }, 'Background picture'), fieldInput({ k: 'image', t: 'image' }, f.image, (v) => { f.image = v; })),
+          h('div', { class: 'f', style: { gridColumn: '1 / -1' } }, h('span', { class: 'flabel' }, 'More pictures (a slideshow after the background picture)'),
+            fieldInput({ k: 'slides', t: 'list', fields: [{ k: 'image', l: 'Picture', t: 'image' }] }, f.slides, (v) => { f.slides = v; }),
+            h('span', { class: 'dim small' }, 'They fade from one to the next with a slow zoom. Wide pictures (16:9 or wider) look best.')),
+          h('label', { class: 'f' }, h('span', {}, 'Seconds per picture'), h('input', { type: 'number', min: 3, max: 20, value: f.slideSeconds || 6, oninput: (e) => { f.slideSeconds = Number(e.target.value) || 6; } })),
+          h('div', { class: 'f', style: { gridColumn: '1 / -1' } }, h('span', { class: 'flabel' }, 'Background video (instead of the pictures)'),
+            h('div', { class: 'row' }, vidIn, vidFile, h('button', { type: 'button', class: 'sm', onclick: () => vidFile.click() }, 'Upload'), h('button', { type: 'button', class: 'sm ghost', onclick: () => { f.video = ''; vidIn.value = ''; vidIn.dispatchEvent(new Event('change', { bubbles: true })); } }, 'Clear')),
+            h('span', { class: 'dim small' }, 'A short muted loop (MP4 H.264 or WebM, up to 95 MB; 10–30 s, 1080p, about 5 Mbit/s keeps it quick). It plays without sound behind the text; the first picture shows while it loads and on phones that save data.'), vidNote),
           text('email', 'Contact email', 'info@…'), text('phone', 'Contact phone'),
           h('label', { class: 'f', style: { gridColumn: '1 / -1' } }, h('span', {}, 'Google review link (or Place ID)'), h('input', { value: f.googleReview || '', placeholder: 'https://g.page/r/…/review  or  ChIJ…', oninput: (e) => { f.googleReview = e.target.value; } }),
             h('span', { class: 'dim small' }, 'Google Business Profile → Ask for reviews → copy the link. After rating a booking, clients get a button to post it on Google too, and the home page links to your reviews.')),
           h('label', { class: 'f' }, h('span', {}, 'Client reviews on the home page'), h('select', { onchange: (e) => { f.showReviews = e.target.value === 'yes'; } }, h('option', { value: 'yes', selected: f.showReviews !== false }, 'Show the ones clients allowed'), h('option', { value: 'no', selected: f.showReviews === false }, 'Hide them'))),
           h('label', { class: 'f' }, h('span', {}, 'Booking requests go to'), h('select', { onchange: (e) => { f.bookingTeam = e.target.value; } }, l.teams.map((t) => h('option', { value: t.id, selected: t.id === f.bookingTeam }, t.name))))),
         h('h3', { style: { marginTop: '16px' } }, 'Services'),
-        fieldInput({ k: 'services', t: 'list', fields: [{ k: 'title', l: 'Service', t: 'text' }, { k: 'text', l: 'Short description', t: 'text' }] }, f.services, (v) => { f.services = v; }),
+        fieldInput({ k: 'services', t: 'list', fields: [{ k: 'title', l: 'Service', t: 'text' }, { k: 'text', l: 'Short description', t: 'text' }, { k: 'image', l: 'Photo', t: 'image' }, { k: 'image2', l: 'Second photo (optional)', t: 'image' }] }, f.services, (v) => { f.services = v; }),
+        h('p', { class: 'dim small' }, 'One photo fills the top of the card; with two they share it, split by a 20° slant.'),
         h('div', { class: 'row', style: { marginTop: '14px' } }, UI.autosave(box, async () => { await api('PUT', '/api/site/landing', f); }),
           h('a', { class: 'btn', href: (App.cfg.siteUrl || '') + '/', target: '_blank', rel: 'noopener' }, 'View the home page ↗')));
     }).catch((e) => { box.textContent = e.message; });

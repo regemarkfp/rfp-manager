@@ -1705,11 +1705,57 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       const r = hero.getBoundingClientRect(), max = r.height * 0.15;
       if (r.bottom < 0 || r.top > innerHeight) return;
       bg.style.transform = `translate3d(0, ${Math.max(-max, Math.min(max, -r.top * 0.35)).toFixed(1)}px, 0)`;
+      const sc = hero.querySelector('.scatter'); if (sc) sc.style.transform = `translate3d(0, ${(r.top * 0.18).toFixed(1)}px, 0)`;   // the slanted bars move the other way: depth
     };
     const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
     addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
     setTimeout(onScroll, 0);
     return hero;
+  }
+  // the opening band's background (1.30.0): a muted looping video, a slideshow (cross-fade + slow zoom) or one picture
+  function heroBg(l, pics) {
+    if (!pics.length && !l.video) return null;
+    const bg = el('div', { class: 'land-bg', 'aria-hidden': 'true' });
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const save = navigator.connection && navigator.connection.saveData;
+    if (l.video && !save) {
+      const v = el('video', { class: 'land-video', muted: '', autoplay: '', loop: '', playsinline: '', preload: 'auto', poster: pics[0] ? img(pics[0]) : null, src: l.video });
+      v.muted = true; v.defaultMuted = true;
+      v.addEventListener('canplay', () => { v.play().catch(() => {}); bg.classList.add('vid-on'); }, { once: true });
+      if (pics[0]) bg.append(el('div', { class: 'land-slide on', style: { backgroundImage: `url("${img(pics[0])}")` } }));
+      bg.append(v);
+      return bg;
+    }
+    const slides = pics.map((p, i) => el('div', { class: 'land-slide' + (i === 0 ? ' on' : ''), style: { backgroundImage: `url("${img(p)}")`, animationDuration: ((l.slideSeconds || 6) + 2) + 's' } }));
+    bg.append(...slides);
+    if (slides.length > 1) {
+      let i = 0;
+      const ms = Math.max(3, Math.min(20, Number(l.slideSeconds) || 6)) * 1000;
+      const t = setInterval(() => {
+        if (!bg.isConnected) { clearInterval(t); return; }
+        if (document.hidden) return;
+        slides[i].classList.remove('on'); i = (i + 1) % slides.length;
+        const s = slides[i]; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');   // restarts its zoom
+      }, calm ? ms * 1.5 : ms);
+    }
+    return bg;
+  }
+  // scattered slanted bars (all at 20°) behind a part of the landing page – decoration only (1.30.0)
+  const SCATTER = {
+    hero: [['g', 72, -10, 10, 120], ['o', 82, 20, 26, 90], ['d', 90, -5, 60, 140], ['g', 63, 70, 4, 60], ['o', 96, 55, 14, 70]],
+    services: [['d', -4, 10, 40, 160], ['g', 97, 0, 6, 90], ['o', 88, 40, 18, 120]],
+  };
+  function scatter(kind) {
+    return el('div', { class: 'scatter scatter-' + kind, 'aria-hidden': 'true' }, (SCATTER[kind] || []).map(([c, x, y, w, hgt]) =>
+      el('i', { class: 'sb sb-' + c, style: { left: x + '%', top: y + '%', width: w + 'px', height: hgt + '%' } })));
+  }
+  // a service's photos: one fills the top of the card, two share it split by a 20° slant (1.30.0)
+  function svcPics(x) {
+    const a = x.image || x.image2, b = x.image && x.image2 ? x.image2 : '';
+    if (!a) return null;
+    return el('div', { class: 'svc-pics' + (b ? ' two' : '') },
+      el('div', { class: 'svc-pic p1', style: { backgroundImage: `url("${img(a)}")` } }),
+      b ? el('div', { class: 'svc-pic p2', style: { backgroundImage: `url("${img(b)}")` } }) : null);
   }
   // ---- the landing page: about us, Browse content, Book services, sign in as a production team
   let L = null;
@@ -1719,16 +1765,19 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     try { l = await landingData(); } catch (e) { return el('div', { class: 'empty' }, e.message); }
     if (!firstTitle || location.pathname !== firstPath) document.title = l.site || 'RegemarkFP';
     const live = (D.live || [])[0];
+    const pics = (l.slides && l.slides.length ? l.slides : [l.image]).filter(Boolean);
     const team = () => { if (D.me && D.me.teams) location.href = '/app'; else signIn('Production team members: sign in to open your Studio.', { studio: true }); };
     return [
-      parallax(el('section', { class: 'land-hero' + (l.image ? ' has-img' : '') },
-        l.image ? el('div', { class: 'land-bg', 'aria-hidden': 'true', style: { backgroundImage: `linear-gradient(90deg, rgba(10,10,10,.92) 35%, rgba(10,10,10,.55)), url("${img(l.image)}")` } }) : null,
+      parallax(el('section', { class: 'land-hero' + (pics.length || l.video ? ' has-img' : '') },
+        heroBg(l, pics),
+        pics.length || l.video ? el('div', { class: 'land-shade', 'aria-hidden': 'true' }) : null,
+        scatter('hero'),
         el('img', { class: 'land-logo', src: '/brand/rfp-logo.png', alt: l.site || '' }),
         el('h1', {}, l.title), el('p', { class: 'land-about' }, l.about),
         el('div', { class: 'land-buttons' }, el('a', { class: 'btn-big primary', href: '/browse', 'data-nav': '' }, 'Browse content'), el('a', { class: 'btn-big', href: '/book', 'data-nav': '' }, 'Book services')),
         el('a', { class: 'land-team', href: '#', onclick: (e) => { e.preventDefault(); team(); } }, D.me && D.me.teams ? 'Open your Studio (production team) ›' : 'Sign in as production team'))),
       live ? el('a', { class: 'land-live', href: '/watch/' + live.slug }, el('span', { class: 'badge live', style: { position: 'static' } }, '● LIVE'), el('b', {}, live.title), el('span', { class: 'sub' }, live.channel.name + ' · watch now ›')) : null,
-      (l.services || []).length ? [el('h2', { class: 'sec' }, 'What we do'), el('div', { class: 'land-services' }, l.services.map((x) => el('a', { class: 'svc', href: '/book?service=' + encodeURIComponent(x.title), 'data-nav': '' }, el('b', {}, x.title), el('p', {}, x.text || ''), el('span', { class: 'more' }, 'Book ›'))))] : null,
+      (l.services || []).length ? el('div', { class: 'land-block' }, scatter('services'), el('h2', { class: 'sec' }, 'What we do'), el('div', { class: 'land-services' + (l.services.some((x) => x.image || x.image2) ? ' with-pics' : '') }, l.services.map((x) => el('a', { class: 'svc' + (x.image || x.image2 ? ' has-pic' : ''), href: '/book?service=' + encodeURIComponent(x.title), 'data-nav': '' }, svcPics(x), el('div', { class: 'svc-body' }, el('b', {}, x.title), el('p', {}, x.text || ''), el('span', { class: 'more' }, 'Book ›')))))) : null,
       l.reviews && (l.reviews.list.length || l.reviews.google) ? [el('h2', { class: 'sec' }, 'What clients say', l.reviews.count ? el('span', { class: 'count' }, `${'★'.repeat(Math.round(l.reviews.average))} ${l.reviews.average} from ${l.reviews.count} rating${l.reviews.count === 1 ? '' : 's'}`) : null),
         l.reviews.list.length ? el('div', { class: 'reviews' }, l.reviews.list.map((r) => el('div', { class: 'review' }, el('div', { class: 'stars' }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)), el('p', {}, '“' + r.comment + '”'),
           el('div', { class: 'sub' }, [r.by, r.organisation, r.service].filter(Boolean).join(' · '))))) : null,
