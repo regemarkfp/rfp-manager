@@ -113,8 +113,30 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     : (() => { const i = el('span', { class: cls, title: sport || '' }); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SPORT_SVG[sportKind(sport)]}</svg>`; return i; })());
   const sportIcon = (m) => sportGlyph(m.sport, m.sportIcon, 'sp-ico');
   const safeCol = (v, dflt) => (/^(#[0-9a-f]{3,8}|rgba?\([\d\s.,%]+\))$/i.test(String(v || '').trim()) ? String(v).trim() : dflt);
+  // black or white text, whichever reads on a colour
+  const inkOn = (c) => { const x = /^#?([0-9a-f]{6})/i.exec(String(c || '')); if (!x) return '#fff'; const n = parseInt(x[1], 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255; return l > 0.62 ? '#111' : '#fff'; };
+  // an event that is not two teams (an athletics meeting …), 1.33.0: closed, its logo on a light card with the same logo
+  // big and faded behind it and a slanted band in its second colour; opened, a slanted panel in its colour comes in from the
+  // left with the name big in the middle, the date and the venue under it; the logo moves to the top left
+  function eventArt(m, live, done) {
+    const e = m.event, c1 = safeCol(e.color, '#232323'), c2 = safeCol(e.color2, '#1d6788');
+    const dt = m.date ? new Date(m.date + 'T12:00:00') : null;
+    const when = done ? 'FINISHED' : [dt && !isNaN(dt) ? dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase() : '', m.time || ''].filter(Boolean).join(' - ');
+    const evs = (e.events || []);
+    const now = evs.filter((x) => x.status === 'Currently live');
+    return el('div', { class: 'fxc-art evc-art', style: `--e1:${c1};--e2:${c2};--et:${inkOn(c1)}` },
+      e.watermark ? el('img', { class: 'evc-wm', src: img(e.watermark), alt: '' }) : null,
+      el('div', { class: 'evc-panel' },
+        el('div', { class: 'evc-title' }, el('span', {}, String(m.name || (m.competition && (m.competition.title || m.competition.name)) || m.sport || 'Event').toUpperCase())),
+        el('div', { class: 'evc-when' }, live ? '● LIVE' + (now[0] ? ' · ' + now[0].name.toUpperCase() : '') : when),
+        m.venue ? el('div', { class: 'evc-venue' }, m.venue.toUpperCase()) : null),
+      el('div', { class: 'evc-band' }),
+      e.logo ? el('img', { class: 'evc-logo', src: img(e.logo), alt: m.name || '' }) : sportGlyph(m.sport, m.sportIcon, 'evc-logo ph'),
+      live ? el('span', { class: 'fxc-tag live' }, '● LIVE') : null);   // closed: just the logo (the date is in the panel)
+  }
   function matchCard(m, { hero } = {}) {
     const live = m.status === 'Live', done = m.status === 'Completed';
+    if (m.event) return eventCard(m, { hero, live, done });
     const A = m.teams[0] || { name: 'Home' }, B = m.teams[1] || { name: 'Away' }, comp = m.competition || {};
     const name = (t) => String(t.long || t.name || '').toUpperCase();
     // each team's name with its own age group as a tag above it (1.14.2)
@@ -155,6 +177,21 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
     // under the card only what can be done: watch, or the stats (1.17.0); both open the match's live page: the stream, stats, fan vote and comments (1.19.1)
     const act = m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: '/match/' + encodeURIComponent(m.id) }, m.watch.live ? '● Watch live' : '▶ Watch') : live || m.score ? el('span', { class: 'more' }, live ? 'Live stats ›' : 'Match stats ›') : null;
+    card.append(art, act ? el('div', { class: 'fxc-foot' }, el('span', {}), act) : null);
+    return card;
+  }
+  function eventCard(m, { hero, live, done }) {
+    const art = eventArt(m, live, done);
+    const card = el('div', { class: 'fxc evc' + (live ? ' is-live' : ''), role: 'link', tabindex: '0', title: `${m.name || 'Event'} – ${m.watch ? 'watch' : 'match centre'}`, 'aria-label': `${m.name || 'Event'}, ${m.date || ''}` });
+    const go = () => { if (m.watch) { location.href = '/match/' + encodeURIComponent(m.id); return; } history.pushState(null, '', '/match/' + encodeURIComponent(m.id)); window.scrollTo(0, 0); render(); };
+    if (hero) { card.className = 'fxc evc open mhero'; card.removeAttribute('role'); card.removeAttribute('tabindex'); card.append(art); return card; }
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a')) return;
+      if (window.matchMedia && matchMedia('(hover: none)').matches && !card.classList.contains('open')) { document.querySelectorAll('.fxc.open').forEach((c) => c.classList.remove('open')); card.classList.add('open'); return; }
+      go();
+    });
+    card.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+    const act = m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: '/match/' + encodeURIComponent(m.id) }, m.watch.live ? '● Watch live' : '▶ Watch') : live ? el('span', { class: 'more' }, 'Live results ›') : (m.event.events || []).length ? el('span', { class: 'more' }, 'Programme ›') : null;
     card.append(art, act ? el('div', { class: 'fxc-foot' }, el('span', {}), act) : null);
     return card;
   }
