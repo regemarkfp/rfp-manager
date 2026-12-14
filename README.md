@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.29.0
+
+- **Visual editor – every state of a graphic:** a **State** dropdown in the editor's header shows the graphic as it looks after TAKE, after 1× NEXT, 2× NEXT … so the texts of every state (step) can be clicked and typed in. Going further on plays only the extra NEXTs; going back starts the preview again. CG Motion templates (1.11.0) say how many states they have (their stop markers, `window.stateCount()`); other templates offer four. Only the preview changes, not what is on air.
+- **Visual editor:** the bar over the text no longer shows while nothing is being typed in.
+- **Landing page:** the opening picture spans the whole width, cropped to fill the band, and moves slower than the page as you scroll (parallax; off for people who ask their device for less motion). The picture now sits in its own layer (.land-bg) under the text.
+
 ### 1.28.0
 
 - **Weather map** (Graphics control → Weather → Map): the venue on an OpenStreetMap map (darkened to suit the control room), the lightning watch's warning and danger rings (20 / 10 km by default), the strikes of the past minutes (yellow = to the ground, purple = in the cloud, fading with age, hover for the distance) and a weather layer from OpenWeatherMap: **Rain**, **Clouds**, **Wind**, **Temperature** or none, **25 / 50 / 100 / 200 km around**. The weather layer comes through the website (GET /api/weather/tile/:layer/:z/:x/:y, the team's key stays there, tiles kept 10 minutes, new ones every 10 minutes); on the production PC it is asked from the website with the machine key. Strikes now carry their position (lightning state points[], up to 50).
