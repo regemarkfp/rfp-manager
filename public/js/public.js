@@ -1734,8 +1734,11 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       const t = setInterval(() => {
         if (!bg.isConnected) { clearInterval(t); return; }
         if (document.hidden) return;
-        slides[i].classList.remove('on'); i = (i + 1) % slides.length;
-        const s = slides[i]; s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');   // restarts its zoom
+        // the one going keeps zooming while it fades out (.out keeps the same animation running), then rests unseen
+        const old = slides[i]; old.classList.add('out'); old.classList.remove('on');
+        clearTimeout(old.outT); old.outT = setTimeout(() => old.classList.remove('out'), 1600);
+        i = (i + 1) % slides.length;
+        const s = slides[i]; clearTimeout(s.outT); s.classList.remove('on', 'out'); void s.offsetWidth; s.classList.add('on');   // restarts its zoom
       }, calm ? ms * 1.5 : ms);
     }
     return bg;
