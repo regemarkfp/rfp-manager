@@ -594,3 +594,10 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 /* weather at the venue (1.25.0) */
 .wx-card { display: flex; gap: 10px; align-items: center; margin-top: 10px; }
 .wx-card img { width: 64px; height: 64px; }
+/* an athletics meeting's events on its fixture (1.32.0) */
+.meet-events td { vertical-align: middle; }
+.meet-events tr.meet-live td { background: rgba(0,255,130,.06); }
+.meet-events select.meet-status { min-width: 140px; padding: 4px 8px; }
+.meet-events select.meet-status.live { color: var(--accent, #00ff82); font-weight: 700; }
+.meet-events select.meet-status.ok { color: var(--dim, #9a9a9a); }
+.meet-setup .t.sub input { min-width: 0; }
