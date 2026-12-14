@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.31.0
+
+- **Athletics field of play areas on a venue:** tick *Athletics* under *Used for* and the venue gets an **Athletics** tab with its field of play areas, filled with the usual ones the first time: **Track, Long Jump, Triple Jump, High Jump, Pole Vault, Shot Put, Discus, Hammer, Javelin**, each with its kind (Track, Horizontal jump, Vertical jump, Throw, Other). Rename them as the venue calls them, add rows (a second high jump fan, a warm-up track …) or remove the ones the venue does not have. Saved on the venue as athleticsAreas [{ name, kind }].
+- Forms: a field that only shows sometimes can start filled the first time it shows (`defShown` in the schema), and a venue's form updates as soon as *Used for* changes.
+
 ### 1.30.2
 
 - **Home page slideshow:** a picture no longer jumps back to its starting size as the next one fades in. The new picture now fades in on top while the old one keeps zooming underneath, and the old one only resets once it is covered (no dark dip between pictures either).
