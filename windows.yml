@@ -52,6 +52,7 @@ jobs:
             Copy-Item -LiteralPath $f -Destination $dest
           }
           Copy-Item 'RFP Manager.exe' $stage
+          if (Test-Path 'RFP Manager.exe.stamp') { Copy-Item 'RFP Manager.exe.stamp' $stage }
           Copy-Item -Recurse 'tools\launcher\webview2' (Join-Path $stage 'tools\launcher\webview2')
           New-Item -ItemType Directory -Force -Path (Join-Path $stage 'node') | Out-Null
           Copy-Item (Get-Command node).Source (Join-Path $stage 'node\node.exe')
