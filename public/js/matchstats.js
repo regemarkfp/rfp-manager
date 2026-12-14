@@ -109,6 +109,30 @@
   }
   .ms .psb-nm .pno { display: none; }
   @container (max-width: 640px) { .ms .psb-nm .pno { display: inline; } }
+  /* an athletics meeting (1.34.0): the schedule, an event opens to its heats with the live start list and results */
+  .ms .mt-ev { border-bottom: 1px solid var(--ms-line); }
+  .ms .mt-row { display: grid; grid-template-columns: 34px 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; padding: 10px 6px; background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .ms .mt-row:hover { background: rgba(255,255,255,.03); }
+  .ms .mt-row .no { color: var(--ms-dim); font-variant-numeric: tabular-nums; text-align: right; }
+  .ms .mt-row .tm { color: var(--ms-dim); font-variant-numeric: tabular-nums; font-size: 13px; }
+  .ms .mt-row .nm b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ms .mt-row .nm span { color: var(--ms-dim); font-size: 12.5px; }
+  .ms .mt-row .st { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ms-dim); white-space: nowrap; }
+  .ms .mt-row .st.lv { color: var(--ms-live); } .ms .mt-row .st.done { color: var(--ms-accent); }
+  .ms .mt-row .chev { display: inline-block; margin-left: 8px; transition: transform .2s; color: var(--ms-dim); }
+  .ms .mt-ev.open .mt-row .chev { transform: rotate(90deg); }
+  .ms .mt-ev.is-live .mt-row .no { color: var(--ms-live); font-weight: 700; }
+  .ms .mt-row:focus-visible { outline: 2px solid var(--ms-accent); outline-offset: -2px; }
+  .ms .mt-heats { display: grid; gap: 12px; padding: 4px 0 14px 44px; }
+  .ms .mt-heat { background: var(--ms-panel); border: 1px solid var(--ms-line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; }
+  .ms .mt-heat.on { border-color: var(--ms-live); }
+  .ms .mt-heat h4 { margin: 0 0 6px; display: flex; gap: 10px; align-items: baseline; font-size: 14px; }
+  .ms .mt-heat h4 small { color: var(--ms-dim); font-weight: 600; font-size: 12px; }
+  .ms .mt-heat h4 .lv { color: var(--ms-live); font-size: 11.5px; letter-spacing: .06em; }
+  .ms .mt-heat td.res { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ms .mt-heat td.res small { color: var(--ms-accent); font-weight: 700; margin-left: 6px; }
+  .ms .mt-heat .att { color: var(--ms-dim); font-size: 12.5px; white-space: nowrap; }
+  @media (max-width: 640px) { .ms .mt-heats { padding-left: 0; } .ms .mt-row { grid-template-columns: 26px 44px minmax(0, 1fr) auto; gap: 8px; } }
 `;
   if (!document.getElementById('ms-css')) { const s = document.createElement('style'); s.id = 'ms-css'; s.textContent = CSS; document.head.append(s); }
 
@@ -322,8 +346,32 @@
       return rows.length ? el('table', {}, el('tbody', {}, rows.map(([k, v]) => el('tr', {}, el('td', { class: 'small', style: { width: '36%' } }, k), el('td', {}, v))))) : el('div', { class: 'empty' }, 'No details.');
     }
 
+    // an athletics meeting: the schedule; a click opens an event's heats (kept open while the live data comes in)
+    const opened = new Set();
+    function meet() {
+      const M = data.meet, evs = M.events || [];
+      if (!evs.length) return el('div', { class: 'empty' }, 'The schedule of the meeting is not out yet.');
+      const stCls = (x) => (x === 'Currently live' ? 'lv' : x === 'Finished' ? 'done' : '');
+      const stTxt = (x) => (x === 'Currently live' ? '● Live' : x === 'Finished' ? 'Results' : 'Upcoming');
+      const heat = (h, field) => el('div', { class: 'mt-heat' + (h.live ? ' on' : '') },
+        el('h4', {}, el('span', {}, h.label || 'Final'), h.wind ? el('small', {}, 'Wind ' + h.wind) : null, h.live ? el('span', { class: 'lv' }, '● LIVE') : h.complete ? el('small', {}, 'Final results') : h.hasResults ? el('small', {}, 'Results so far') : el('small', {}, 'Start list')),
+        h.rows.length ? el('table', {}, el('thead', {}, el('tr', {}, el('th', { class: 'n' }, h.hasResults ? 'Pos' : ''), el('th', { class: 'n' }, field ? 'Order' : 'Lane'), el('th', {}, 'Athlete'), el('th', {}, 'Team'), el('th', {}, h.hasResults ? 'Result' : 'PB / SB'), field && h.hasResults ? el('th', {}, 'Attempts') : null)),
+          el('tbody', {}, h.rows.map((r) => el('tr', {}, el('td', { class: 'n' }, r.rank || ''), el('td', { class: 'n' }, r.lane || ''), el('td', {}, el('b', {}, r.name)), el('td', { class: 'small' }, r.team || ''),
+            el('td', { class: 'res' }, h.hasResults ? [r.result || '', r.note ? el('small', {}, r.note) : null] : [r.pb, r.sb].filter(Boolean).join(' / ')),
+            field && h.hasResults ? el('td', { class: 'att' }, (r.attempts || []).join('  ')) : null)))) : el('div', { class: 'empty' }, 'No athletes yet.'));
+      return el('div', { class: 'mt' }, evs.map((x) => {
+        const open = opened.has(x.id);
+        return el('div', { class: 'mt-ev' + (open ? ' open' : '') + (x.status === 'Currently live' ? ' is-live' : '') },
+          el('div', { class: 'mt-row', role: 'button', tabindex: '0', 'aria-expanded': open ? 'true' : 'false', onclick: () => { if (opened.has(x.id)) opened.delete(x.id); else opened.add(x.id); paint(); }, onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.currentTarget.click(); } } },
+            el('span', { class: 'no' }, x.num || ''), el('span', { class: 'tm' }, x.time || ''),
+            el('span', { class: 'nm' }, el('b', {}, x.name || 'Event'), el('span', {}, [x.area, x.heats.length > 1 ? x.heats.length + ' heats' : '', x.athletes ? x.athletes + ' athletes' : ''].filter(Boolean).join(' · '))),
+            el('span', { class: 'st ' + stCls(x.status) }, stTxt(x.status), el('span', { class: 'chev' }, '›'))),
+          open ? el('div', { class: 'mt-heats' }, x.heats.map((h) => heat(h, x.kind === 'field'))) : null);
+      }));
+    }
     function paint() {
       if (!data) return;
+      if (data.meet) { root.replaceChildren(el('div', { class: 'tabs', role: 'tablist' }, el('button', { class: 'on', role: 'tab' }, 'Schedule')), meet()); return; }
       const sq = (data.squads || []).length ? [['squads', 'Squads']] : [];
       const started = data.kind === 'cricket' ? (data.innings || []).length > 0 : !!(data.timeline || data.teamStats);
       const live = data.status === 'Live' && started;
@@ -352,7 +400,7 @@
       } catch { /* try again on the next round */ }
       if (stopped) return;
       clearTimeout(timer);
-      timer = setTimeout(load, data && data.status === 'Live' ? 5000 : 60000);
+      timer = setTimeout(load, data && (data.status === 'Live' || (data.meet && data.meet.live)) ? 5000 : 60000);
     }
     load();
     ticker = setInterval(tick, 1000);
