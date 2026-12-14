@@ -119,7 +119,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   // big and faded behind it and a slanted band in its second colour; opened, a slanted panel in its colour comes in from the
   // left with the name big in the middle, the date and the venue under it; the logo moves to the top left
   function eventArt(m, live, done) {
-    const e = m.event, c1 = safeCol(e.color, '#232323'), c2 = safeCol(e.color2, '#1d6788');
+    const e = m.event, c1 = safeCol(e.color, '#232323'), c2 = safeCol(e.color2, '#00ff82');   // no event colours: RFP's own (dark grey and green)
     const dt = m.date ? new Date(m.date + 'T12:00:00') : null;
     const when = done ? 'FINISHED' : [dt && !isNaN(dt) ? dt.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).toUpperCase() : '', m.time || ''].filter(Boolean).join(' - ');
     const evs = (e.events || []);
@@ -1114,7 +1114,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const top = m && m.watch ? el('div', {}, el('div', { class: 'mc-player' }, el('iframe', { src: m.watch.href + (m.watch.href.includes('?') ? '&' : '?') + 'embed=1', title: 'The match', allow: 'autoplay; fullscreen; picture-in-picture', allowfullscreen: '' })), chRow)
       : m ? el('div', { class: 'mc-banner' }, matchCard(m, { hero: true }),
         // no stream for this match (1.20.5): say so, so nobody waits for a picture
-        el('p', { class: 'mc-nostream' }, m.status === 'Completed' ? 'There is no video of this match. The score, stats and comments are below.' : 'This match won\'t be streamed. Follow the live score, stats and comments here.')) : null;
+        el('p', { class: 'mc-nostream' }, m.event ? (m.status === 'Completed' ? 'There is no video of this event. The results and comments are below.' : 'This event won\'t be streamed. Follow the live results and comments here.') : m.status === 'Completed' ? 'There is no video of this match. The score, stats and comments are below.' : 'This match won\'t be streamed. Follow the live score, stats and comments here.')) : null;
     if (m && m.watch) (async () => {
       const slug = decodeURIComponent((/\/watch\/([^?#]+)/.exec(m.watch.href) || [])[1] || '');
       if (!slug) return;
@@ -1134,7 +1134,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     })();
     if (centre) centre.stop();
     centre = window.MatchStats ? window.MatchStats.mount(box, id, { noBoard: true, onMissing: () => box.replaceChildren(el('div', { class: 'empty' }, 'This match is not on the website.')), onData: (x) => {
-      document.title = `${x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`;
+      document.title = `${x.meet || !x.teams.some((t) => t.name) ? x.name || 'Event' : x.teams.map((t) => t.name).join(' v ')} – ${D.site || 'RegemarkFP'}`;
       // the banner follows the score (the stats come in every few seconds)
       const i = top && top.querySelector('.fxc-names i'); if (i && x.score) { i.textContent = x.kind === 'cricket' ? x.score.join(' · ') : x.score.join(' – '); i.className = 'sc'; }
     } }) : null;
@@ -1142,8 +1142,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     // the comments in a panel beside it (where the watch page has its chat)
     return [head, el('div', { class: 'mc wlook' + (top ? '' : ' no-top') },
       el('div', { class: 'mc-main' }, top ? el('div', { class: 'mc-top' }, top) : null,
-        el('div', { class: 'mc-fans' }, fanZone(id), fol),
-        el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, 'Stats'), box)),
+        m && m.event ? (fol ? el('div', { class: 'mc-fans' }, fol) : null) : el('div', { class: 'mc-fans' }, fanZone(id), fol),   // no fan votes at an athletics meeting (1.34.0)
+        el('div', { class: 'mc-stats' }, el('h2', { class: 'sec' }, m && m.event ? 'Event schedule' : 'Stats'), box)),
       el('aside', { class: 'mc-side' }, matchComments(id)))];
   }
 
