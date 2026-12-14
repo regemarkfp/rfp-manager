@@ -96,3 +96,24 @@ test('meet: events saved on the fixture reach the scorer and Graphics control', 
   t.after(() => sc2.close());
   await until(() => sc2.state && sc2.state.sport && sc2.state.sport.setup.ath.events.filter((e) => e.prog === prog[0].id).reduce((n, e) => n + e.entries.length, 0) === 10, 4000, 'the late entry in the scorer');
 });
+
+test('field units: attempt boxes in any order, fields of play with the athlete made live', () => {
+  const Sports = require('../shared/sports');
+  const a = Meet.makeHeats(Meet.clean({ id: 'i1', num: '1', discipline: '100m', area: 'Track', athletes: runners(3) }));
+  const b = Meet.makeHeats(Meet.clean({ id: 'i2', num: '2', discipline: 'Long Jump', area: 'Long Jump', athletes: [{ id: 'j1', name: 'Demo Jumper' }, { id: 'j2', name: 'Test Leaper' }] }));
+  const setup = Sports.newSetup('athletics');
+  setup.ath = Meet.toScorer({ events: [], current: '' }, [a, b]);
+  const lj = setup.ath.events.find((e) => e.prog === 'i2');
+  const evs = [
+    { id: 'e1', type: 'attempt_set', eventId: lj.id, entry: 'j1', index: 2, value: '5.10' },   // round 3 typed first
+    { id: 'e2', type: 'attempt_set', eventId: lj.id, entry: 'j1', index: 0, value: 'X' },
+    { id: 'e3', type: 'attempt_set', eventId: lj.id, entry: 'j2', index: 0, value: '4.95' },
+    { id: 'e4', type: 'attempt_set', eventId: lj.id, entry: 'j1', index: 2, value: '5.21' }];  // corrected
+  setup.ath.live = { 'Long Jump': { eventId: lj.id, entry: 'j1', at: 1 } };
+  const v = Sports.compute(setup, evs);
+  assert.deepEqual(v.extra.fields.map((f) => f.area), ['Track', 'Long Jump']);
+  const live = v.extra.fields[1].live;
+  assert.deepEqual([live.name, live.attempts, live.best, live.rank], ['DEMO JUMPER', ['X', '', '5.21'], '5.21', 1]);
+  assert.equal(v.extra.fields[0].live, null);
+  assert.equal(v.extra.events.find((e) => e.id === lj.id).area, 'Long Jump');
+});

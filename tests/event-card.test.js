@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const { boot, client } = require('./helpers');
 const fakeMongo = require('./fake-mongo');
 
-test('event card: the event\'s logo and colours, else the competition\'s; the programme with it; two-team matches unchanged', async (t) => {
+test('event card: the event\'s logo and colours (logo: else the competition\'s, colours: else RFP\'s); the programme with it; two-team matches unchanged', async (t) => {
   const app = await boot({ mode: 'cloud', allowSignup: true, mongo: { uri: 'mongodb://fake-' + Math.random(), db: 'rfp' } }, { mongoDriver: fakeMongo });
   t.after(() => app.stop());
   const c = client(app.url);
@@ -25,7 +25,7 @@ test('event card: the event\'s logo and colours, else the competition\'s; the pr
   assert.deepEqual(a.event.events.map((x) => [x.num, x.name, x.status]), [['1', '100m Boys', 'Upcoming'], ['2', 'Long Jump Girls', 'Currently live']]);
   assert.equal(a.event.events[1].area, 'Long Jump');
   const b = await get('fixture_b');
-  assert.deepEqual([b.event.logo, b.event.watermark, b.event.color, b.event.color2], ['img_comp', 'img_cwm', '#112233', '#445566'], 'the competition\'s look');
+  assert.deepEqual([b.event.logo, b.event.watermark, b.event.color, b.event.color2], ['img_comp', 'img_cwm', '', ''], 'the competition\'s logo; no event colours: RFP\'s (in the card)');
   const r = await get('fixture_r');
   assert.equal(r.event, null, 'a match of two teams keeps its own card');
 });
