@@ -21,12 +21,15 @@
   // ================================================================ text formatting (1.27.0): Ctrl+B / Ctrl+I / Ctrl+U in a text field
   // wrap the selected text in <b> / <i> / <u> (again: takes them off). Templates show these tags as bold / italic / underline.
   const RICH_TAGS = /&lt;(\/?)(b|strong|i|em|u|s|sup|sub)&gt;|&lt;br\s*\/?&gt;/gi;
-  const richHtml = t => esc(t == null ? '' : t).replace(RICH_TAGS, (m, c, n) => n ? `<${c}${n.toLowerCase()}>` : '<br>');   // only these exact tags come back
-  const hasRich = t => /<\/?(b|strong|i|em|u|s|sup|sub|br)\s*\/?>/i.test(String(t || ''));
-  function toggleTag(inp, tag) {
+  // 1.28.0: <color=#hex>…</color> and <size=150>…</size> (per cent) as well
+  const richHtml = t => esc(t == null ? '' : t).replace(RICH_TAGS, (m, c, n) => n ? `<${c}${n.toLowerCase()}>` : '<br>')   // only these exact tags come back
+    .replace(/&lt;color=(#[0-9a-f]{3}|#[0-9a-f]{6}|#[0-9a-f]{8})&gt;/gi, '<span style="color:$1">').replace(/&lt;size=(\d{2,3})&gt;/gi, (m, n) => `<span style="font-size:${Math.max(20, Math.min(400, +n))}%">`).replace(/&lt;case=(upper|lower|title|none)&gt;/gi, (m, n) => `<span style="text-transform:${{ upper: 'uppercase', lower: 'lowercase', title: 'capitalize', none: 'none' }[n.toLowerCase()]}">`).replace(/&lt;\/(color|size|case)&gt;/gi, '</span>')
+    .replace(/&lt;img=([^\s"'&<>]{1,600})&gt;/gi, (m, u) => { u = /^img_[\w-]+$/.test(u) ? '/media/' + u : u; return /^(https?:\/\/|file:\/\/|\/)/i.test(u) ? `<img src="${u}" alt="" style="height:1.1em;width:auto;vertical-align:-0.2em">` : ''; });
+  const hasRich = t => /<\/?(b|strong|i|em|u|s|sup|sub|br|color|size|case)(=[#\w.]{1,12})?\s*\/?>|<img=/i.test(String(t || ''));
+  function toggleTag(inp, tag, openTag) {
     const v = inp.value, a = inp.selectionStart, b = inp.selectionEnd;
     if (a == null) return false;
-    const open = `<${tag}>`, close = `</${tag}>`;
+    const open = openTag || `<${tag}>`, close = `</${tag}>`;
     let nv, s0, s1;
     const selTxt = v.slice(a, b);
     if (v.slice(Math.max(0, a - open.length), a).toLowerCase() === open && v.slice(b, b + close.length).toLowerCase() === close) {
@@ -274,6 +277,44 @@
     if (!n || !o) return null;
     return { overs: n, prevShort: prev.battingTeamShort || prev.battingTeamName, prevRuns: o.cumulative, prevWkts: o.cumulativeWickets };
   }
+  // ---- the weather map (1.28.0): the venue, the lightning rings and strikes, and a weather layer (rain, clouds, wind,
+  // temperature) from OpenWeatherMap through the website, on OpenStreetMap
+  const WX_LAYERS = [['precipitation_new', 'Rain'], ['clouds_new', 'Clouds'], ['wind_new', 'Wind'], ['temp_new', 'Temperature'], ['', 'None']];
+  const WX_VIEWS = [[25, 10], [50, 9], [100, 8], [200, 7]];
+  function weatherMap(w, l) {
+    const lat = Number(w.lat), lon = Number(w.lon);
+    if (!isFinite(lat) || !isFinite(lon) || (w.lat == null)) return h('<p class="muted">The map shows once the weather at the venue has come in.</p>');
+    const layer = CG.store.get('wxLayer', 'precipitation_new'), view = Number(CG.store.get('wxView', 50)), z = (WX_VIEWS.find(v => v[0] === view) || WX_VIEWS[1])[1];
+    const W = 760, H = 380, n = 256 * 2 ** z;
+    const px = (la, lo) => { const s = Math.sin(la * Math.PI / 180); return [(lo + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+    const [cx, cy] = px(lat, lon), ox = cx - W / 2, oy = cy - H / 2;
+    const t0x = Math.floor(ox / 256), t1x = Math.floor((ox + W) / 256), t0y = Math.floor(oy / 256), t1y = Math.floor((oy + H) / 256);
+    const fresh = Math.floor(Date.now() / 600000);                           // new weather tiles every 10 minutes
+    let tilesHtml = '';
+    for (let tx = t0x; tx <= t1x; tx++) for (let ty = t0y; ty <= t1y; ty++) {
+      if (ty < 0 || ty >= 2 ** z) continue;
+      const wx = ((tx % 2 ** z) + 2 ** z) % 2 ** z, st0 = `left:${Math.round(tx * 256 - ox)}px;top:${Math.round(ty * 256 - oy)}px`;
+      tilesHtml += `<img class="wxm-base" alt="" style="${st0}" src="https://tile.openstreetmap.org/${z}/${wx}/${ty}.png">`;
+      if (layer) tilesHtml += `<img class="wxm-wx" alt="" style="${st0}" onerror="this.remove()" src="/api/weather/tile/${layer}/${z}/${wx}/${ty}?team=${encodeURIComponent(w.team || '')}&t=${fresh}">`;
+    }
+    const mpp = 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** z, ring = km => km * 1000 / mpp;
+    const cfg = (l && l.cfg) || { warnKm: 20, dangerKm: 10 };
+    const now = Date.now(), pts = ((l && l.on && l.points) || []).map(p => { const [x, y] = px(p.lat, p.lon); const age = now - (p.at || now); return `<circle cx="${(x - ox).toFixed(1)}" cy="${(y - oy).toFixed(1)}" r="${p.type === 'IC' ? 3.5 : 5}" class="wxm-strike ${p.type === 'IC' ? 'ic' : 'cg'}" style="opacity:${Math.max(0.35, 1 - age / 1800000).toFixed(2)}"><title>${esc(p.km)} km · ${p.type === 'IC' ? 'in cloud' : 'to ground'}</title></circle>`; }).join('');
+    const el = h(`<div class="wxm"><div class="wxm-bar">
+        <select id="wxm-layer" title="Weather layer">${WX_LAYERS.map(([k, n2]) => `<option value="${k}" ${k === layer ? 'selected' : ''}>${n2}</option>`).join('')}</select>
+        <select id="wxm-view" title="How far around the venue">${WX_VIEWS.map(([k]) => `<option value="${k}" ${k === view ? 'selected' : ''}>${k} km around</option>`).join('')}</select>
+        <span class="small muted">${l && l.on ? (l.points || []).length + ' strikes in the past minutes' : 'Start the lightning watch to see strikes'}</span></div>
+      <div class="wxm-map" style="width:${W}px;height:${H}px">${tilesHtml}
+        <svg class="wxm-svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+          <circle cx="${W / 2}" cy="${H / 2}" r="${ring(cfg.warnKm).toFixed(1)}" class="wxm-ring warn"/><circle cx="${W / 2}" cy="${H / 2}" r="${ring(cfg.dangerKm).toFixed(1)}" class="wxm-ring danger"/>
+          <text x="${W / 2 + 4}" y="${(H / 2 - ring(cfg.warnKm) + 12).toFixed(1)}" class="wxm-lbl">${esc(cfg.warnKm)} km</text><text x="${W / 2 + 4}" y="${(H / 2 - ring(cfg.dangerKm) + 12).toFixed(1)}" class="wxm-lbl">${esc(cfg.dangerKm)} km</text>
+          ${pts}<circle cx="${W / 2}" cy="${H / 2}" r="6" class="wxm-venue"/></svg>
+        <div class="wxm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · weather © OpenWeatherMap</div></div></div>`);
+    $('#wxm-layer', el).onchange = e => { CG.store.set('wxLayer', e.target.value); renderCenter(); };
+    $('#wxm-view', el).onchange = e => { CG.store.set('wxView', Number(e.target.value)); renderCenter(); };
+    return el;
+  }
+
   const pages = {
     // Main / Bug (1.21.9, Ruan's design): the score, quick graphics in segments, the score bar, both cards of the innings
     main() {
@@ -715,6 +756,7 @@
       const ver = s.gfx.weatherVersion || 'auto';
       const el = h(`<div>
         <div class="panel"><h4>Weather <b>${esc((v.weather_venue || '') + (v.weather_city ? ' · ' + v.weather_city : ''))}</b><span class="sp"></span>${w && w.venue ? '<button class="btn sm" id="wx-refresh">Refresh</button>' : ''}</h4>${wxHtml}</div>
+        <div class="panel"><h4>Map</h4><div id="wxm-slot"></div></div>
         <div class="panel"><h4>Lightning watch</h4>${ltHtml}</div>
         <div class="panel"><h4>Weather graphics</h4>
           <div class="row" style="margin-bottom:10px"><label class="muted" for="wx-ver">Weather bar version</label>
@@ -724,6 +766,7 @@
           <div class="gbtns" style="margin-top:10px">${['status_weather', 'status_rain', 'status_lightning'].map(id => gbtn(id)).join('')}</div>
           <p class="small muted">The weather bar changes over straight away when you pick another version while it is on air.</p></div>
       </div>`);
+      if (w && w.venue) $('#wxm-slot', el).appendChild(weatherMap(w, l)); else $('#wxm-slot', el).appendChild(h('<p class="muted">Put a match with a venue on air to see the map.</p>'));
       $('#wx-ver', el).onchange = e => CG.gfx('weatherVersion', { version: e.target.value }).then(() => CG.toast('Weather bar: ' + e.target.selectedOptions[0].textContent.split(':')[0], 'ok')).catch(err => CG.toast(err.message, 'err'));
       const rf = $('#wx-refresh', el); if (rf) rf.onclick = () => { rf.disabled = true; CG.gfx('weatherRefresh', {}).then(() => CG.toast('Weather updated', 'ok')).catch(err => { rf.disabled = false; CG.toast(err.message, 'err'); }); };
       const go = $('#lt-go', el);
@@ -1397,8 +1440,18 @@
     if (!sel || !data) { CG.toast('Select a graphic first', 'err'); return; }
     const d = def(sel.id); if (!d) return;
     await loadVars(sel.id, true);
+    try { const pj = await fetch('api/picks' + CG.query).then(r => (r.ok ? r.json() : null)); if (pj) picks = pj; } catch (e) { /* no pictures listed */ }
     const base = Object.assign({}, data), draft = Object.assign({}, sel.overrides);
     const cur = k => (k in draft ? draft[k] : (base[k] == null ? '' : String(base[k])));
+    // pictures for a text (1.28.0): the logos and photos of the match and the image library, and the picture variables
+    const imgChoices = () => {
+      const groups = new Map();
+      for (const x of (picks.images || [])) { if (!groups.has(x.group)) groups.set(x.group, []); groups.get(x.group).push([x.url, x.label]); }
+      const vimg = (varList || []).filter(v => /(_logo|_image|_photo|_flag|_badge)$/.test(v.key)).map(v => [`{${v.key}}`, v.key + (v.value ? '' : ' (empty now)')]);
+      if (vimg.length) groups.set('Variables (follow the match)', vimg);
+      return '<option value="">Picture…</option>' + [...groups].map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(([u, n2]) => `<option value="${esc(u)}">${esc(n2)}</option>`).join('')}</optgroup>`).join('') + '<option value="__url">Address of a picture…</option>';
+    };
+    const askImg = async v => { if (v !== '__url') return v; const r = await CG.modal('Picture', '<label class="f"><span>Address (https://… or /media/…)</span><input type="text" name="u" autofocus></label>', { ok: 'Put in' }); const u = r && String(r.u || '').trim(); return u && /^(https?:\/\/|\/|file:\/\/)/i.test(u) ? u : ''; };
     const pos0 = Object.assign({ x: 0, y: 0, s: 100 }, ((st().gfx || {}).pos || {})[sel.id] || {}), pos = Object.assign({}, pos0);
     // the fields: the ones to fill in, the usual text lines, and any other chosen from the list
     const plainKey = k => !(d.options && d.options[k]) && !['image', 'color'].includes((d.types && d.types[k]) || '') && typeof base[k] !== 'object';
@@ -1415,7 +1468,7 @@
             <label class="grow">Scale <input type="range" data-p="sr" min="25" max="200" step="1"></label><label><input type="number" data-p="s" min="10" max="400" step="1"> %</label>
             <button class="btn sm ghost" data-x="reset">Reset position</button>
           </div>
-          <p class="small muted">Drag the graphic, or type X / Y (pixels of 1920 × 1080) and the scale. It goes to CasparCG as MIXER FILL on layer ${esc(d.layer)}, every time this graphic is played (and straight away when it is on air). Arrow keys nudge 1 px, with Shift 10 px.</p>
+          <p class="small muted"><b>Click a text on the graphic to type in it</b> – it changes as you type (the bar over it has bold, italic, underline, colour, size and the variables; Ctrl+B / I / U work too; Enter or Esc to finish). Drag the graphic, or type X / Y (pixels of 1920 × 1080) and the scale. It goes to CasparCG as MIXER FILL on layer ${esc(d.layer)}, every time this graphic is played (and straight away when it is on air). Arrow keys nudge 1 px, with Shift 10 px.</p>
         </div>
         <div class="ve-right"><div class="ve-fields"></div>
           <div class="row"><select class="ve-more"><option value="">Add another field…</option>${all.filter(k => !shown.includes(k)).map(k => `<option value="${esc(k)}">${esc((d.labels && d.labels[k]) || k)}</option>`).join('')}</select></div>
@@ -1429,9 +1482,23 @@
     let ready = false;
     frameEl.src = `templates/${d.template}.html` + (CG.pcQuery || '');
     const filled = () => { const o = Object.assign({}, base); for (const [k, v] of Object.entries(draft)) o[k] = fillVars(v, base); return o; };
-    const paintFrame = () => { if (!ready) return; try { frameEl.contentWindow.update(JSON.stringify(filled())); } catch (e) { /* not a template */ } };
+    let editing = null;   // { key, el, mode: 'inline' | 'box' } while typing on the graphic
+    const paintFrame = () => { if (!ready || (editing && editing.mode === 'inline')) return; try { frameEl.contentWindow.update(JSON.stringify(filled())); } catch (e) { /* not a template */ } };
+    const editors = {};
     frameEl.onload = () => { ready = true; paintFrame(); try { frameEl.contentWindow.play(); } catch (e) { /* none */ } };
+    // while the graphic is on air (or in preview), moving it here moves it in CasparCG and the outputs straight away (1.28.0)
+    let liveT = null, liveSent = JSON.stringify(pos0);
+    const liveMove = () => {
+      if (liveT) return;
+      liveT = setTimeout(() => {
+        liveT = null;
+        const now = JSON.stringify({ x: pos.x, y: pos.y, s: pos.s });
+        if (now === liveSent || !(st() && st().gfx.onAir.some(e => e.graphicId === d.id))) return;
+        liveSent = now; CG.send('gfx', 'position', { id: d.id, x: pos.x, y: pos.y, s: pos.s }).catch(() => {});
+      }, 120);
+    };
     const paintPos = () => {
+      liveMove();
       g.style.transform = `translate(${pos.x}px, ${pos.y}px) scale(${pos.s / 100})`;
       $('[data-p=x]', wrap).value = pos.x; $('[data-p=y]', wrap).value = pos.y; $('[data-p=s]', wrap).value = pos.s; $('[data-p=sr]', wrap).value = Math.max(25, Math.min(200, pos.s));
     };
@@ -1441,8 +1508,9 @@
     const grab = $('.ve-grab', wrap);
     grab.onpointerdown = e => {
       grab.setPointerCapture(e.pointerId); const sx = e.clientX, sy = e.clientY, x0 = pos.x, y0 = pos.y, k = stage.getBoundingClientRect().width / 1920;
-      grab.onpointermove = m => { pos.x = Math.round(x0 + (m.clientX - sx) / k); pos.y = Math.round(y0 + (m.clientY - sy) / k); paintPos(); };
-      grab.onpointerup = () => { grab.onpointermove = null; grab.onpointerup = null; };
+      let moved = false;
+      grab.onpointermove = m => { if (!moved && Math.hypot(m.clientX - sx, m.clientY - sy) < 4) return; moved = true; pos.x = Math.round(x0 + (m.clientX - sx) / k); pos.y = Math.round(y0 + (m.clientY - sy) / k); paintPos(); };
+      grab.onpointerup = u => { grab.onpointermove = null; grab.onpointerup = null; if (!moved) editAt(u.clientX, u.clientY); };
     };
     grab.tabIndex = 0;
     grab.onkeydown = e => { const n = e.shiftKey ? 10 : 1, mv = { ArrowLeft: [-n, 0], ArrowRight: [n, 0], ArrowUp: [0, -n], ArrowDown: [0, n] }[e.key]; if (!mv) return; e.preventDefault(); pos.x += mv[0]; pos.y += mv[1]; paintPos(); };
@@ -1453,7 +1521,7 @@
     const box = $('.ve-fields', wrap);
     function fieldEditor(k) {
       const ps = partsOf(cur(k));
-      const el = h(`<div class="ve-field"><div class="ve-fh"><b>${esc((d.labels && d.labels[k]) || k)}</b><span class="sp"></span><span class="ve-fmt"><button class="btn sm ghost" data-f="b" title="Bold (Ctrl+B): the selected text, or the variable last clicked"><b>B</b></button><button class="btn sm ghost" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button class="btn sm ghost" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button></span><button class="btn sm ghost" data-a="var">+ Variable</button><button class="btn sm ghost" data-a="text">+ Text</button><button class="btn sm ghost" data-a="clear" title="Back to what the graphic sends by itself">Reset</button></div>
+      const el = h(`<div class="ve-field"><div class="ve-fh"><b>${esc((d.labels && d.labels[k]) || k)}</b><span class="sp"></span><span class="ve-fmt"><button class="btn sm ghost" data-f="b" title="Bold (Ctrl+B): the selected text, or the variable last clicked"><b>B</b></button><button class="btn sm ghost" data-f="i" title="Italic (Ctrl+I)"><i>I</i></button><button class="btn sm ghost" data-f="u" title="Underline (Ctrl+U)"><u>U</u></button><input type="color" class="ve-col" value="#ffb000" title="Colour of the selected text (or the variable last clicked)"><select class="ve-size" title="Size of the selected text, per cent of the line"><option value="">Size</option>${[50, 75, 90, 110, 125, 150, 200].map(v => `<option value="${v}">${v}%</option>`).join('')}</select><select class="ve-case" title="ALL CAPS, lowercase or Title Case for this whole field"><option value="">Case</option><option value="upper">ALL CAPS</option><option value="lower">lowercase</option><option value="title">Title Case</option><option value="none">As typed</option></select></span><select class="ve-img" title="Put a picture in this field (as high as the text)">${imgChoices().replace('Picture…', '+ Picture')}</select><button class="btn sm ghost" data-a="var">+ Variable</button><button class="btn sm ghost" data-a="text">+ Text</button><button class="btn sm ghost" data-a="clear" title="Back to what the graphic sends by itself">Reset</button></div>
         <div class="ve-parts"></div><div class="ve-out" title="What goes out now"></div></div>`);
       const list = $('.ve-parts', el), outEl = $('.ve-out', el);
       const save = () => { draft[k] = joinParts(ps); if (draft[k] === (base[k] == null ? '' : String(base[k]))) delete draft[k]; const ft = fillVars(cur(k), base); outEl.innerHTML = ft ? richHtml(ft).replace(/\n/g, '<br>') : '–'; outEl.classList.toggle('same', !(k in draft)); paintFrame(); };
@@ -1461,44 +1529,202 @@
       const paint = () => {
         list.innerHTML = '';
         ps.forEach((p, i) => {
-          const row = p.key != null ? h(`<div class="ve-part var"><select>${varOptions(p.key)}</select><span class="ve-val"></span></div>`) : h(`<div class="ve-part txt"><input type="text" spellcheck="false" placeholder="text"></div>`);
+          const row = p.key != null ? h(`<div class="ve-part var"><select>${varOptions(p.key)}</select><span class="ve-val"></span><span class="ve-vstyle" title="Style of this variable"><button class="btn sm ghost" data-vf="b"><b>B</b></button><button class="btn sm ghost" data-vf="i"><i>I</i></button><button class="btn sm ghost" data-vf="u"><u>U</u></button><input type="color" class="ve-vcol" value="#ffffff" title="Colour of this variable"><select class="ve-vsize" title="Size of this variable"><option value="">%</option>${[50, 75, 90, 110, 125, 150, 200].map(v => `<option value="${v}">${v}%</option>`).join('')}</select><select class="ve-vcase" title="ALL CAPS, lowercase or Title Case for this variable"><option value="">Aa</option><option value="upper">ALL CAPS</option><option value="lower">lowercase</option><option value="title">Title Case</option><option value="none">As typed</option></select></span></div>`) : h(`<div class="ve-part txt"><input type="text" spellcheck="false" placeholder="text"></div>`);
           const tools = h(`<span class="ve-tools"><button class="btn sm ghost" title="Move left / up" data-m="-1">↑</button><button class="btn sm ghost" title="Move right / down" data-m="1">↓</button><button class="btn sm ghost" title="Remove" data-m="x">✕</button></span>`);
           row.appendChild(tools);
-          if (p.key != null) { const s = $('select', row), val = $('.ve-val', row); const sv = () => { val.textContent = p.key ? '= ' + (varValue(p.key) || '(empty now)') : ''; }; s.onchange = () => { p.key = s.value; sv(); save(); }; s.onfocus = () => { lastPart = i; }; sv(); }
+          if (p.key != null) { const s = $('select', row), val = $('.ve-val', row); const sv = () => { val.textContent = p.key ? '= ' + (varValue(p.key) || '(empty now)') : ''; }; s.onchange = () => { p.key = s.value; sv(); save(); }; s.onfocus = () => { lastPart = i; }; sv();
+            // the variable's own style (1.28.0): bold / italic / underline / colour / size around it
+            $$('[data-vf]', row).forEach(bb => { bb.onmousedown = e => e.preventDefault(); bb.onclick = () => { lastPart = i; fmtPart(bb.dataset.vf); }; });
+            $('.ve-vcol', row).onchange = e => { lastPart = i; fmtPart('color', `<color=${e.target.value}>`); };
+            $('.ve-vcase', row).onchange = e => { const v = e.target.value; e.target.value = ''; if (!v) return; lastPart = i; fmtPart('case', `<case=${v}>`); };
+            $('.ve-vsize', row).onchange = e => { const v = e.target.value; if (!v) return; lastPart = i; fmtPart('size', `<size=${v}>`); }; }
           else { const t = $('input', row); t.value = p.text; t.dataset.rich = ''; t.title = 'Ctrl+B bold · Ctrl+I italic · Ctrl+U underline on the selected text'; t.oninput = () => { p.text = t.value; save(); }; t.onfocus = () => { lastPart = i; }; }
           $$('[data-m]', tools).forEach(b => b.onclick = () => { const m = b.dataset.m; if (m === 'x') ps.splice(i, 1); else { const j = i + Number(m); if (j < 0 || j >= ps.length) return; [ps[i], ps[j]] = [ps[j], ps[i]]; } if (!ps.length) ps.push({ text: '' }); paint(); save(); });
           list.appendChild(row);
         });
       };
       // B / I / U: the selected text of a text part (as Ctrl+B), or a whole variable: <b>{teamA_name}</b>
-      $$('[data-f]', el).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => {
-        const tag = b.dataset.f, p = ps[lastPart], rows = $$('.ve-part', list);
+      const fmtPart = (tag, openTag) => {
+        if (editing && editing.key === k) { stageFmt(tag, openTag); return; }   // typing on the graphic: format there
+        const p = ps[lastPart], rows = $$('.ve-part', list);
         if (!p) { CG.toast('Click a text or a variable first', 'err'); return; }
-        if (p.key == null) { const t = $('input', rows[lastPart]); if (t) { t.focus(); if (t.selectionStart === t.selectionEnd) t.select(); toggleTag(t, tag); } return; }
-        const before = ps[lastPart - 1], after = ps[lastPart + 1], open = `<${tag}>`, close = `</${tag}>`;
+        if (p.key == null) { const t = $('input', rows[lastPart]); if (t) { t.focus(); if (t.selectionStart === t.selectionEnd) t.select(); toggleTag(t, tag, openTag); } return; }
+        const before = ps[lastPart - 1], after = ps[lastPart + 1], open = openTag || `<${tag}>`, close = `</${tag}>`;
         if (before && before.key == null && before.text.endsWith(open) && after && after.key == null && after.text.startsWith(close)) { before.text = before.text.slice(0, -open.length); after.text = after.text.slice(close.length); }
         else { ps.splice(lastPart + 1, 0, { text: close }); ps.splice(lastPart, 0, { text: open }); lastPart++; }
         paint(); save();
-      }; });
+      };
+      $$('[data-f]', el).forEach(b => { b.onmousedown = e => e.preventDefault(); b.onclick = () => fmtPart(b.dataset.f); });
+      $('.ve-col', el).onchange = e => fmtPart('color', `<color=${e.target.value}>`);
+      // the case of the whole field: <case=upper> around everything (again: changes it; As typed: takes it off)
+      $('.ve-case', el).onchange = e => {
+        const v = e.target.value; e.target.value = ''; if (!v) return;
+        if (editing && editing.key === k) { const doc = frameEl.contentDocument, rg = doc.createRange(); rg.selectNodeContents(editing.el); const sl = doc.getSelection(); sl.removeAllRanges(); sl.addRange(rg); stageFmt('case', `<case=${v}>`); return; }
+        let txt = joinParts(ps).replace(/^<case=\w+>([\s\S]*)<\/case>$/i, '$1');
+        if (v !== 'none') txt = `<case=${v}>${txt}</case>`;
+        ps.splice(0, ps.length, ...partsOf(txt)); paint(); save();
+      };
+      $('.ve-size', el).onchange = e => { if (e.target.value) fmtPart('size', `<size=${e.target.value}>`); e.target.value = ''; };
+      $('.ve-img', el).onchange = async e => { const v = await askImg(e.target.value); e.target.value = ''; if (!v) return; if (editing && editing.key === k) { stageImg(v); return; } ps.push({ text: `<img=${v}>` }); paint(); save(); };
       $('[data-a=var]', el).onclick = () => { if (ps.length && ps[ps.length - 1].key != null) ps.push({ text: ' ' }); ps.push({ key: '' }); paint(); save(); const ss = $$('select', list); ss[ss.length - 1].focus(); };
       $('[data-a=text]', el).onclick = () => { ps.push({ text: '' }); paint(); save(); const ii = $$('input', list); if (ii.length) ii[ii.length - 1].focus(); };
       $('[data-a=clear]', el).onclick = () => { delete draft[k]; ps.splice(0, ps.length, ...partsOf(cur(k))); paint(); save(); };
       paint(); save();
+      editors[k] = { el, reload: () => { ps.splice(0, ps.length, ...partsOf(cur(k))); paint(); const ft = fillVars(cur(k), base); outEl.innerHTML = ft ? richHtml(ft).replace(/\n/g, '<br>') : '–'; outEl.classList.toggle('same', !(k in draft)); } };
       return el;
     }
     shown.forEach(k => box.appendChild(fieldEditor(k)));
+    const fieldFor = k => { if (!editors[k]) { box.appendChild(fieldEditor(k)); const o2 = $('.ve-more', wrap).querySelector(`option[value="${CSS.escape(k)}"]`); if (o2) o2.remove(); } return editors[k]; };
+
+    // ---- typing on the graphic itself (1.28.0): click a text on the stage and type – the graphic changes as you type.
+    // A field without variables is edited right in the graphic (Ctrl+B / I / U too); one with {variables} opens a box over
+    // it with the text and the variables, and the graphic follows each key.
+    const ALLOWED = { B: 'b', STRONG: 'b', I: 'i', EM: 'i', U: 'u', S: 's', STRIKE: 's', SUP: 'sup', SUB: 'sub' };
+    function serialize(node) {
+      let out = '';
+      node.childNodes.forEach((c, idx) => {
+        if (c.nodeType === 3) { out += c.nodeValue; return; }
+        if (c.nodeType !== 1) return;
+        if (c.tagName === 'BR') { out += '<br>'; return; }
+        if (c.tagName === 'IMG') { const src = c.getAttribute('data-src') || c.getAttribute('src') || ''; if (src) out += `<img=${src}>`; return; }
+        if ((c.tagName === 'DIV' || c.tagName === 'P') && (idx > 0 || out)) out += '<br>';
+        let tags = []; const t = ALLOWED[c.tagName]; if (t) tags.push(t);
+        const st = c.style || {};
+        if (/^(bold|[6-9]00)$/.test(st.fontWeight || '')) tags.push('b');
+        if (st.fontStyle === 'italic') tags.push('i');
+        if (/underline/.test(st.textDecoration || st.textDecorationLine || '')) tags.push('u');
+        tags = [...new Set(tags)];
+        const opens = tags.map(x => `<${x}>`), names = tags.slice();
+        const col = toHex(st.color || (c.tagName === 'FONT' ? c.getAttribute('color') : ''));
+        if (col) { opens.push(`<color=${col}>`); names.push('color'); }
+        const tcase = { uppercase: 'upper', lowercase: 'lower', capitalize: 'title' }[st.textTransform || ''];
+        if (tcase) { opens.push(`<case=${tcase}>`); names.push('case'); }
+        const fsz = /^(\d+(\.\d+)?)%$/.exec(st.fontSize || '');
+        if (fsz) { opens.push(`<size=${Math.round(+fsz[1])}>`); names.push('size'); }
+        out += opens.join('') + serialize(c) + names.reverse().map(x => `</${x}>`).join('');
+      });
+      return out.replace(/\u00a0/g, ' ');
+    }
+    function toHex(c) {
+      c = String(c || '').trim(); if (!c) return '';
+      if (/^#[0-9a-f]{3,8}$/i.test(c)) return c.toLowerCase();
+      const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)/i.exec(c); return m ? '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('') : '';
+    }
+    // format on the stage: the text being typed in the graphic (B / I / U, colour, size) or in the box over it
+    function stageFmt(tag, openTag) {
+      if (!editing) return;
+      if (editing.mode === 'box') { const t = editing.box; t.focus(); if (t.selectionStart === t.selectionEnd) t.select(); toggleTag(t, tag, openTag); return; }
+      const doc = frameEl.contentDocument, el2 = editing.el; el2.focus();
+      const sl = doc.getSelection(); if (!sl.rangeCount || sl.isCollapsed) { const rg = doc.createRange(); rg.selectNodeContents(el2); sl.removeAllRanges(); sl.addRange(rg); }
+      if (tag === 'b' || tag === 'i' || tag === 'u') doc.execCommand({ b: 'bold', i: 'italic', u: 'underline' }[tag]);
+      else if (tag === 'color') { doc.execCommand('styleWithCSS', false, true); doc.execCommand('foreColor', false, /=(#[0-9a-f]+)/i.exec(openTag)[1]); doc.execCommand('styleWithCSS', false, false); }
+      else if (tag === 'size') { const rg = sl.getRangeAt(0), sp = doc.createElement('span'); sp.style.fontSize = /=(\d+)/.exec(openTag)[1] + '%'; sp.appendChild(rg.extractContents()); rg.insertNode(sp); }
+      else if (tag === 'case') { const rg = sl.getRangeAt(0), sp = doc.createElement('span'); sp.setAttribute('data-tag', 'case'); sp.style.textTransform = { upper: 'uppercase', lower: 'lowercase', title: 'capitalize', none: 'none' }[/=(\w+)/.exec(openTag)[1]]; sp.appendChild(rg.extractContents()); rg.insertNode(sp); }
+      el2.oninput();
+    }
+    // a variable at the caret: in the graphic it shows as {name} until you finish, then its value
+    function stageImg(src) {
+      if (!editing || !src) return;
+      if (editing.mode === 'box' || /^\{/.test(src)) { if (editing.mode === 'inline') { const doc = frameEl.contentDocument; editing.el.focus(); doc.execCommand('insertText', false, `<img=${src}>`); editing.el.oninput(); return; } const t = editing.box, a = t.selectionStart; t.value = t.value.slice(0, a) + `<img=${src}>` + t.value.slice(t.selectionEnd); t.oninput(); return; }
+      const doc = frameEl.contentDocument, u = /^img_/.test(src) ? '/media/' + src : src; editing.el.focus();
+      doc.execCommand('insertHTML', false, `<img data-src="${esc(src)}" src="${esc(u)}" alt="" style="height:1.1em;width:auto;vertical-align:-0.2em">`); editing.el.oninput();
+    }
+    function stageVar(key) {
+      if (!editing || !key) return;
+      if (editing.mode === 'box') { const t = editing.box, a = t.selectionStart, b = t.selectionEnd; t.value = t.value.slice(0, a) + `{${key}}` + t.value.slice(b); t.focus(); t.setSelectionRange(a + key.length + 2, a + key.length + 2); t.oninput(); return; }
+      const doc = frameEl.contentDocument; editing.el.focus(); doc.execCommand('insertText', false, `{${key}}`); editing.el.oninput();
+    }
+    // the little toolbar over the text being typed: B / I / U, colour, size and a variable to put in
+    const tb = h(`<div class="ve-tb" hidden><button class="btn sm" data-t="b" title="Bold (Ctrl+B)"><b>B</b></button><button class="btn sm" data-t="i" title="Italic (Ctrl+I)"><i>I</i></button><button class="btn sm" data-t="u" title="Underline (Ctrl+U)"><u>U</u></button>
+      <input type="color" value="#ffb000" title="Colour"><select data-t="size" title="Size"><option value="">Size</option>${[50, 75, 90, 110, 125, 150, 200].map(v => `<option value="${v}">${v}%</option>`).join('')}</select>
+      <select data-t="case" title="ALL CAPS, lowercase or Title Case for the selected text"><option value="">Aa</option><option value="upper">ALL CAPS</option><option value="lower">lowercase</option><option value="title">Title Case</option><option value="none">As typed</option></select><select data-t="img" title="Put a picture in at the caret (as high as the text)">${imgChoices()}</select><select data-t="var" title="Put a variable in at the caret">${varOptions('').replace('Choose a variable…', '+ Variable…')}</select><button class="btn sm primary" data-t="done">Done</button></div>`);
+    stage.appendChild(tb);
+    $$('button, select, input', tb).forEach(x => x.addEventListener('mousedown', e => { if (x.tagName === 'BUTTON') e.preventDefault(); e.stopPropagation(); }));
+    tb.addEventListener('pointerdown', e => e.stopPropagation());
+    $$('[data-t=b],[data-t=i],[data-t=u]', tb).forEach(b => b.onclick = () => stageFmt(b.dataset.t));
+    $('input[type=color]', tb).onchange = e => stageFmt('color', `<color=${e.target.value}>`);
+    $('[data-t=size]', tb).onchange = e => { if (e.target.value) stageFmt('size', `<size=${e.target.value}>`); e.target.value = ''; };
+    $('[data-t=case]', tb).onchange = e => { const v = e.target.value; e.target.value = ''; if (v) stageFmt('case', `<case=${v}>`); };
+    $('[data-t=img]', tb).onchange = async e => { const v = await askImg(e.target.value); e.target.value = ''; if (v) stageImg(v); };
+    $('[data-t=var]', tb).onchange = e => { const v = e.target.value; e.target.value = ''; if (v) stageVar(v); };
+    $('[data-t=done]', tb).onclick = () => stopEditing();
+    const showTb = (el2) => {
+      const r = stage.getBoundingClientRect(), br = el2.getBoundingClientRect(), k2 = r.width / 1920, sc2 = pos.s / 100;
+      const lx = ((br.left - 960) * sc2 + 960 + pos.x) * k2, ly = ((br.top - 540) * sc2 + 540 + pos.y) * k2;
+      tb.hidden = false; tb.style.left = Math.max(0, Math.min(r.width - 470, lx)) + 'px'; tb.style.top = Math.max(0, ly - 40) + 'px';
+    };
+    function fieldAt(el, doc) {
+      const vals = Object.keys(base).filter(k => all.includes(k) || k in draft).map(k => [k, fillVars(cur(k), base).replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()]).filter(x => x[1]);
+      for (let n = el, i = 0; n && n !== doc.body && i < 5; n = n.parentElement, i++) {
+        if (n.getAttribute && n.getAttribute('data-f')) return { key: n.getAttribute('data-f'), el: n };
+        const txt = (n.textContent || '').replace(/\s+/g, ' ').trim();
+        const hit = txt && vals.find(x => x[1].toLowerCase() === txt.toLowerCase());
+        if (hit) return { key: hit[0], el: n };
+      }
+      return null;
+    }
+    function stopEditing() {
+      if (!editing) return;
+      const e = editing; editing = null;
+      if (e.mode === 'inline') { e.el.contentEditable = 'false'; e.el.style.outline = ''; e.el.style.minWidth = ''; }
+      if (e.box) e.box.remove();
+      tb.hidden = true;
+      paintFrame();
+    }
+    function editAt(cx, cy) {
+      if (!ready) return;
+      const doc = frameEl.contentDocument; if (!doc) return;
+      const r = stage.getBoundingClientRect(), k = r.width / 1920, sc = pos.s / 100;
+      const gx = (cx - r.left) / k, gy = (cy - r.top) / k;
+      const ix = (gx - 960 - pos.x) / sc + 960, iy = (gy - 540 - pos.y) / sc + 540;
+      stopEditing();
+      const hit = fieldAt(doc.elementFromPoint(ix, iy), doc);
+      if (!hit) { CG.toast('Click on a text of the graphic to type in it', 'err'); return; }
+      const key = hit.key, ed = fieldFor(key);
+      ed.el.scrollIntoView({ block: 'nearest' });
+      if (!/\{[A-Za-z_]\w*\}/.test(cur(key))) {
+        // right in the graphic
+        editing = { key, el: hit.el, mode: 'inline' };
+        hit.el.contentEditable = 'true'; hit.el.style.outline = '3px dashed #ffb000'; hit.el.style.minWidth = '40px'; hit.el.spellcheck = false;
+        hit.el.focus();
+        try { const rg = doc.caretRangeFromPoint(ix, iy); if (rg) { const sel2 = doc.getSelection(); sel2.removeAllRanges(); sel2.addRange(rg); } } catch (er) { /* caret at the start */ }
+        hit.el.oninput = () => { draft[key] = serialize(hit.el); if (draft[key] === (base[key] == null ? '' : String(base[key]))) delete draft[key]; ed.reload(); };
+        hit.el.onkeydown = ev => {
+          const m = (ev.ctrlKey || ev.metaKey) && !ev.altKey && { b: 'bold', i: 'italic', u: 'underline' }[String(ev.key).toLowerCase()];
+          if (m) { ev.preventDefault(); doc.execCommand(m); hit.el.oninput(); return; }
+          if (ev.key === 'Enter' && !ev.shiftKey) { ev.preventDefault(); stopEditing(); }
+          if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); stopEditing(); }
+        };
+        hit.el.onblur = () => setTimeout(() => { if (editing && editing.el === hit.el && doc.activeElement !== hit.el && !tb.contains(document.activeElement)) stopEditing(); }, 150);
+        showTb(hit.el);
+        return;
+      }
+      // a field with variables: a box over the text
+      const br = hit.el.getBoundingClientRect(), lx = ((br.left - 960) * sc + 960 + pos.x) * k, ly = ((br.top - 540) * sc + 540 + pos.y) * k;
+      const inp = h(`<input type="text" class="ve-inbox" data-rich spellcheck="false" title="Type here: the graphic follows. {variables} stay variables. Enter or Esc to finish.">`);
+      inp.style.left = Math.max(0, lx) + 'px'; inp.style.top = Math.max(0, ly - 34) + 'px'; inp.style.width = Math.max(220, br.width * sc * k + 40) + 'px';
+      inp.value = cur(key); stage.appendChild(inp); inp.focus();
+      editing = { key, el: hit.el, mode: 'box', box: inp };
+      inp.oninput = () => { draft[key] = inp.value; if (draft[key] === (base[key] == null ? '' : String(base[key]))) delete draft[key]; ed.reload(); paintFrame(); };
+      inp.onkeydown = ev => { if (ev.key === 'Enter' || ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); stopEditing(); } };
+      inp.onblur = () => setTimeout(() => { if (editing && editing.box === inp && document.activeElement !== inp && !tb.contains(document.activeElement)) stopEditing(); }, 150);
+      showTb(hit.el); tb.style.top = Math.max(0, parseFloat(inp.style.top) - 40) + 'px';
+    }
     $('.ve-more', wrap).onchange = e => { const k = e.target.value; if (!k) return; box.appendChild(fieldEditor(k)); e.target.selectedOptions[0].remove(); e.target.value = ''; };
     if (focusKey) { const f = [...$$('.ve-field', box)].find(x => $('b', x).textContent === ((d.labels && d.labels[focusKey]) || focusKey)); if (f) f.scrollIntoView({ block: 'nearest' }); }
     const close = () => { wrap.remove(); window.removeEventListener('resize', fitStage); document.removeEventListener('keydown', onKey, true); };
-    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
+    const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); if (editing) stopEditing(); else cancel(); } };
     document.addEventListener('keydown', onKey, true);
-    $$('[data-x=close]', wrap).forEach(b => b.onclick = close);
+    const cancel = () => { if (liveSent !== JSON.stringify(pos0)) CG.send('gfx', 'position', { id: d.id, x: pos0.x, y: pos0.y, s: pos0.s }).catch(() => {}); close(); };
+    $$('[data-x=close]', wrap).forEach(b => b.onclick = cancel);
     $('[data-x=apply]', wrap).onclick = async () => {
+      stopEditing();
       if (!sel || sel.id !== d.id) { close(); return; }
       sel.overrides = Object.assign({}, draft);
       $('#fields').dataset.keys = ''; renderFields(); pushPreview();
       try {
-        if (pos.x !== pos0.x || pos.y !== pos0.y || pos.s !== pos0.s) await CG.send('gfx', 'position', { id: d.id, x: pos.x, y: pos.y, s: pos.s });
+        clearTimeout(liveT); liveT = null;
+        if (pos.x !== pos0.x || pos.y !== pos0.y || pos.s !== pos0.s || liveSent !== JSON.stringify(pos0)) await CG.send('gfx', 'position', { id: d.id, x: pos.x, y: pos.y, s: pos.s });
         const on = st() && st().gfx.onAir.some(e => e.graphicId === d.id && !e.preview);
         if (on) await CG.gfx('update', payload(false));
         CG.toast(on ? 'Updated on air' : 'Saved – TAKE to put it on air', 'ok');

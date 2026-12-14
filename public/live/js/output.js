@@ -106,6 +106,12 @@
     hud();
   }
 
+  // position and scale from the Visual editor (1.28.0): like CasparCG's MIXER FILL, scaled around the middle of the frame
+  const fillCss = f => (f && (f.x || f.y || (f.s && f.s !== 100)) ? `translate(${(Number(f.x) || 0) / 19.2}%, ${(Number(f.y) || 0) / 10.8}%) scale(${(Number(f.s) || 100) / 100})` : '');
+  function fill(layer, f) {
+    const L = layers.get(layer); if (!L) return;
+    L.fill = f; L.views.forEach(V => { V.frame.style.transformOrigin = '50% 50%'; V.frame.style.transform = fillCss(f); });
+  }
   function update(layer, template, data) {
     const L = layers.get(layer);
     if (!L) { add(layer, template, data); return; }
@@ -135,6 +141,7 @@
       case 'update': update(m.layer, m.template, m.data); break;
       case 'stop': stop(m.layer); break;
       case 'clear': clear(m.layer); break;
+      case 'fill': { let f = null; try { f = JSON.parse(m.data || 'null'); } catch (e) { f = null; } fill(m.layer, f); break; }
       case 'next': { const L = layers.get(m.layer); if (L) call(L, 'next'); break; }
       case 'invoke': {                                 // like CasparCG: "showStats" calls showStats(), "page(2)" is run as written
         const L = layers.get(m.layer); if (!L || !m.method) break;
@@ -154,7 +161,7 @@
     const ch = channel();
     const want = (m.layers || []).filter(l => l.channel === ch);
     Array.from(layers.keys()).forEach(k => { if (!want.some(w => w.layer === k)) clear(k); });
-    want.forEach(l => add(l.layer, l.template, l.data));
+    want.forEach(l => { add(l.layer, l.template, l.data); if (l.fill) fill(l.layer, l.fill); });
   }
   CG.on('connected', () => CG.send('gfx', 'outputs', {}).catch(() => { }));
 
