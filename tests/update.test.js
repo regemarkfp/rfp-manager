@@ -22,6 +22,12 @@ test('versions, the bundle and safe paths', async () => {
   assert.ok(!files.some((f) => /config\.json$|\/data\/|webview2|rfp-manager\.apk$|\/tests\//.test(f)));
   assert.equal(safeRel('rfp-manager/lib/app.js'), 'lib/app.js');
   for (const bad of ['rfp-manager/../evil.js', 'rfp-manager/config.json', 'rfp-manager/data/rfp.db', 'rfp-manager/C:/x', 'rfp-manager/']) assert.equal(safeRel(bad), null, bad);
+  // the Windows app is built on the PC and never replaced by an update (1.26.1: also its rebuilt copies and stamp)
+  for (const keep of ['rfp-manager/RFP Manager.exe', 'rfp-manager/RFP Manager.old.exe', 'rfp-manager/RFP Manager.new.exe', 'rfp-manager/RFP Manager.exe.stamp']) assert.equal(safeRel(keep), null, keep);
+  // the stamp: sha256 of the launcher code then the icon, 16 hex – the same as tools/build-exe.ps1 writes
+  const root = path.join(__dirname, '..'), want = crypto.createHash('sha256').update(Buffer.concat([fs.readFileSync(path.join(root, 'tools/launcher/RFPManager.cs')), fs.readFileSync(path.join(root, 'tools/launcher/rfp.ico'))])).digest('hex').slice(0, 16);
+  assert.equal(require('../lib/update').exeStamp(root), want);
+  assert.match(fs.readFileSync(path.join(root, 'tools/build-exe.ps1'), 'utf8'), /\[IO\.File\]::ReadAllBytes\(\$src\) \+ \[IO\.File\]::ReadAllBytes\(\$ico\)/);
 });
 
 test('a linked PC finds a newer version on the website and installs it', async (t) => {

@@ -183,8 +183,17 @@ test('graphics control: take, live update, wipes, preview channel, captions, pro
   assert.ok(await until(() => cg.got.some((l) => l.startsWith('CG 1-30 UPDATE 1 ') && payload(l).line2 === 'ONE\nTWO')));
   // production graphics: countdown and the competition log
   await ctl.send('gfx', 'show', { id: 'countdown', overrides: { label: 'KICK-OFF IN', time: '23:59' } });
-  d = payload(await until(() => cg.got.find((l) => l.startsWith('CG 1-25 ADD 1 "rfp/countdown"'))));
-  assert.ok(d.label === 'KICK-OFF IN' && Number(d.countdown_ms) > 0 && Number(d.countdown_ms) <= 86400000);
+  d = payload(await until(() => cg.got.find((l) => l.startsWith('CG 1-25 ADD 1 "rfp/strip"'))));   // Ruan's status strip (1.26.1)
+  assert.ok(d.label === 'KICK-OFF IN' && d.line1 === 'KICK-OFF IN' && Number(d.countdown_ms) > 0 && Number(d.countdown_ms) <= 86400000);
+  // Visual editor (1.26.1): position and scale go to CasparCG as MIXER FILL on the graphic's layer (scaled around the middle)
+  const ps = await ctl.send('gfx', 'position', { id: 'countdown', x: 96, y: -54, s: 50 });
+  assert.deepEqual(ps.pos, { x: 96, y: -54, s: 50 });
+  await until(() => cg.got.includes('MIXER 1-25 FILL 0.3 0.2 0.5 0.5'));                  // on air: moved straight away
+  await ctl.send('gfx', 'position', { id: 'countdown', x: 0, y: 0, s: 100 });
+  await until(() => cg.got.includes('MIXER 1-25 FILL 0 0 1 1'));
+  // {variables} typed in a field are filled from the match on air
+  await ctl.send('gfx', 'show', { id: 'custom_lt', overrides: { line1: '{org_name} live', line2: 'x' } });
+  assert.match(payload(await until(() => cg.got.filter((l) => l.startsWith('CG 1-30 ADD 1 "rfp/lowerthird"')).pop())).line1, / live$/);
   await ctl.send('gfx', 'show', { id: 'standings_fs' });                                  // Ruan's standings design is the default (1.20.5)
   assert.deepEqual([payload(await until(() => cg.got.find((l) => l.startsWith('CG 1-40 ADD 1 "rfp/slant"')))).title], ['CARLING CURRIE CUP']);
   await ctl.send('gfx', 'show', { id: 'standings_table' });

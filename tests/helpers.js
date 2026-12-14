@@ -70,7 +70,7 @@ async function liveClient(app, { cookie, key, fixture, role = 'stats', extra = {
     c.got.push(m);
     if (m.type === 'state') c.state = m;
     if (m.type === 'welcome') c.catalog = m.catalog;
-    if (m.requestId && pending.has(m.requestId) && ['ack', 'error', 'gfxData'].includes(m.type)) { const p = pending.get(m.requestId); pending.delete(m.requestId); if (m.type === 'error') p.reject(new Error(m.message)); else p.resolve(m); }
+    if (m.requestId && pending.has(m.requestId) && ['ack', 'error', 'gfxData', 'gfxVars', 'gfxPos'].includes(m.type)) { const p = pending.get(m.requestId); pending.delete(m.requestId); if (m.type === 'error') p.reject(new Error(m.message)); else p.resolve(m); }
   };
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = () => reject(new Error('live socket failed')); });
   ws.send(JSON.stringify({ type: 'hello', name: 'Test', role }));
