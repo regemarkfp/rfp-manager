@@ -50,7 +50,10 @@
   // ---- the production PC
   async function pc(cfg) {
     let st;
-    try { st = await getJson('/api/update'); } catch (e) { return; }                       // not signed in yet: next start
+    try { st = await getJson('/api/update'); } catch (e) { return; }
+    // RFP Manager.exe was rebuilt after an update (new icon / launcher, 1.28.0): it is used from the next start
+    const exeNote = (x) => { if (x && x.exe === 'rebuilt' && !skipped.has('exe')) box('New app icon ready', 'RFP Manager.exe was rebuilt with the new RFP logo. Quit RFP Manager (tray icon → Quit) and start it again to use it. A taskbar pin may keep the old picture until you unpin it and pin RFP Manager again.', [{ label: 'OK', onClick: () => later('exe') }]); };
+    exeNote(st); if (!st.exe) setTimeout(async () => { try { exeNote(await getJson('/api/update')); } catch (e) { /* later */ } }, 60000);                       // not signed in yet: next start
     if (!st.available && st.canUpdate && !st.checkedAt) { await new Promise((r) => setTimeout(r, 9000)); try { st = await getJson('/api/update'); } catch (e) { return; } }
     if (!st.available || skipped.has('pc-' + st.latest)) return;
     box('Update available', `RFP Manager ${st.latest} is available. This PC has ${st.current}. Install it now? RFP Manager restarts by itself (about 15 seconds). Your settings, data and images stay as they are.`, [
