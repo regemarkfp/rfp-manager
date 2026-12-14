@@ -27,7 +27,7 @@ test('landing page: about us and services edited by site admins; booking request
   l = (await guest.get('/api/public/landing')).data;
   assert.equal(l.title, 'Live sport, streamed');
   assert.deepEqual(l.services, [{ title: 'Streaming', text: 'Live', image: '', image2: '' }]);
-  for (const p of ['/', '/browse', '/book']) { const r = await fetch(cloud.url + p); assert.equal(r.status, 200, p); assert.match(await r.text(), /public\.js/); }
+  for (const p of ['/', '/browse', '/book']) { const r = await fetch(cloud.url + p); assert.equal(r.status, 200, p); const t = await r.text(); assert.match(t, /public\.js\?v=\d/, p + ': scripts carry the version'); assert.match(t, /public\.css\?v=\d/); }
 
   // a booking request
   assert.equal((await guest.post('/api/public/booking', { name: '' })).status, 400);
