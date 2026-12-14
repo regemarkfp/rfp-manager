@@ -62,8 +62,8 @@
       t.className = d.center ? 'center num' : 'num';
       if (t.getAttribute('data-shape') !== html) { t.innerHTML = html; t.setAttribute('data-shape', html); }
       var trs = t.getElementsByTagName('tr'), off = d.noheader ? 0 : 1;
-      if (!d.noheader) for (j = 1; j <= cols; j++) trs[0].children[j - 1].textContent = d['h' + j] || '';
-      for (i = 1; i <= rows; i++) for (j = 1; j <= cols; j++) trs[i - 1 + off].children[j - 1].textContent = d['r' + i + '_c' + j] || '';
+      if (!d.noheader) for (j = 1; j <= cols; j++) RFPRich.set(trs[0].children[j - 1], d['h' + j] || '');
+      for (i = 1; i <= rows; i++) for (j = 1; j <= cols; j++) RFPRich.set(trs[i - 1 + off].children[j - 1], d['r' + i + '_c' + j] || '');
     };
   </script>
   <script src="lib/rfx.js"></script>

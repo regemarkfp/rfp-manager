@@ -1,0 +1,92 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP weather bar (Ruan's WEATHER_LT)</title>
+<!-- Ruan's weather bar (1.26.0): the accent block on the left and the dark panel with WEATHER, the venue and city, wind,
+     rain chance and conditions. Two versions of the accent block (version field, chosen in Graphics control → Weather):
+       day – MAX / MIN for the day, TEMPERATURE
+       now – the feels-like temperature big, FEELS LIKE
+     Laid out in the units of Ruan's design (2285 × 455) and scaled to 1080p (× 0.24) at 710, 866 – every slant at 20°.
+     Colours: comp_color1 (dark panel) and comp_color2 (accent), so it takes the competition's look.
+     Test in a browser: weather.html?demo  (weather.html?demo&now for the other version) -->
+<meta name="rfp-fields" content="version:Version (day or now), venue:Stadium name, city:City, max:Max (20°), min:Min (11°), feels:Feels like (20°), wind:Wind speed (20km/h), wind_dir:Wind direction, rain:Precipitation (0%), conditions:Conditions, comp_color1:color, comp_color2:color">
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-italic.woff) format('woff'); font-weight: 300 400; font-style: italic; }
+  :root { --n: #262626; --hi: #00ffab; --ease: cubic-bezier(.65, 0, .25, 1); }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; }
+  .wx { position: absolute; left: 710.16px; top: 866.4px; width: 2285px; height: 455px; transform: scale(.24); transform-origin: 0 0; }
+  .t { position: absolute; line-height: 1; white-space: nowrap; }
+  /* the dark panel (everything right of the 20° slant) and the accent block */
+  .dark { position: absolute; inset: 0; background: var(--n); clip-path: polygon(628px 0, 628px 0, 463px 455px, 463px 455px); transition: clip-path .6s var(--ease) .12s; }
+  .blk { position: absolute; inset: 0; background: var(--hi); clip-path: polygon(0 0, 0 0, 0 455px, 0 455px); transition: clip-path .5s var(--ease); }
+  body.cg-in .dark { clip-path: polygon(628px 0, 100% 0, 100% 100%, 463px 455px); }
+  body.cg-in .blk { clip-path: polygon(0 0, 628px 0, 463px 455px, 0 455px); }
+  body.cg-out .dark { transition-delay: 0s; } body.cg-out .blk { transition-delay: .25s; }
+  .rule { position: absolute; left: 0; right: 0; top: 140px; height: 17px; background: var(--hi); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+  .sep { position: absolute; top: 157px; height: 298px; width: 2.4px; background: var(--hi); transform-origin: 0 0; transform: skewX(-20deg); }
+  .dark .t { color: var(--hi); }
+  .blk .t { color: var(--n); }
+  .in { opacity: 0; transition: opacity .35s ease; }
+  body.cg-in .in { opacity: 1; transition-delay: .45s; } body.cg-out .in { transition-delay: 0s; }
+  .b { font-weight: 700; } .l { font-weight: 300; } .i { font-style: italic; font-weight: 300; }
+  .lab { font-size: 50px; font-weight: 300; top: 387px; letter-spacing: -.012em; }
+  .day, .now { transition: opacity .3s; } body.v-now .day, body:not(.v-now) .now { opacity: 0; }
+  .swap { animation: sw .45s var(--ease); } @keyframes sw { 0% { opacity: 0; transform: translateY(18px); } 100% { opacity: 1; transform: none; } }
+</style>
+</head><body>
+<div class="wx">
+  <div class="dark"><div class="in">
+    <div class="rule"></div>
+    <div class="sep" style="left:1148px"></div><div class="sep" style="left:1622px"></div>
+    <div class="t b" style="left:655px;top:19px;font-size:103px">WEATHER</div>
+    <div class="t i" id="venue" style="right:23px;top:13px;font-size:61px"></div>
+    <div class="t i" id="city" style="right:23px;top:91px;font-size:44px"></div>
+    <div class="t b" id="wind" style="left:628px;top:173px;font-size:111px;letter-spacing:.07em"></div>
+    <div class="t l" id="dir" style="left:630px;top:278px;font-size:77px"></div>
+    <div class="t lab" style="left:615px">WIND SPEED</div>
+    <div class="t b" id="rain" style="left:1340px;top:177px;font-size:167px;transform:translateX(-50%)"></div>
+    <div class="t lab" style="left:1135px">PRECIPITATION</div>
+    <div class="t lab" style="left:1562px">CONDITIONS <b id="cond" style="font-weight:700;font-size:60px"></b></div>
+  </div></div>
+  <div class="blk"><div class="in">
+    <div class="day">
+      <div class="t b" style="left:120px;top:45px;font-size:124px"><span class="l" style="font-size:103px">MAX</span> <span id="max"></span></div>
+      <div class="t b" style="left:112px;top:243px;font-size:124px"><span class="l" style="font-size:103px">MIN</span> <span id="min"></span></div>
+      <div class="t lab" style="left:230px;transform:translateX(-50%)">TEMPERATURE</div>
+    </div>
+    <div class="now">
+      <div class="t b" id="feels" style="left:318px;top:6px;font-size:335px;transform:translateX(-50%)"></div>
+      <div class="t lab" style="left:230px;transform:translateX(-50%)">FEELS LIKE</div>
+    </div>
+  </div></div>
+</div>
+<script src="lib/rfx.js"></script>
+<script>
+  window.CG_DEMO = { version: /[?&]now/.test(location.search) ? 'now' : 'day', venue: 'STADIUM NAME', city: 'CITY', max: '20°', min: '11°', feels: '20°', wind: '20km/h', wind_dir: 'NNW', rain: '0%', conditions: 'CLEAR' };
+  var shown = {};
+  function set(id, v) {
+    var el = document.getElementById(id), s = String(v == null ? '' : v);
+    if (shown[id] === s) return;
+    el.textContent = s;
+    if (shown[id] !== undefined && document.body.classList.contains('cg-in')) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+    shown[id] = s;
+  }
+  window.onCgData = function (d) {
+    var root = document.documentElement.style, ok = function (v) { return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '').trim()); };
+    if (ok(d.comp_color1)) root.setProperty('--n', d.comp_color1.trim());
+    if (ok(d.comp_color2)) root.setProperty('--hi', d.comp_color2.trim());
+    document.body.classList.toggle('v-now', String(d.version || '').toLowerCase() === 'now');
+    set('venue', d.venue); set('city', d.city); set('max', d.max); set('min', d.min); set('feels', d.feels);
+    set('wind', d.wind); set('dir', d.wind_dir); set('rain', d.rain); set('cond', d.conditions);
+    fit('venue', 1050, 'right'); fit('wind', 480, 'left'); fit('cond', 420, 'left');
+  };
+  // a long venue name (or a big wind speed) is squeezed sideways to fit its space instead of running into the next one
+  function fit(id, max, side) {
+    var el = document.getElementById(id); el.style.display = 'inline-block'; el.style.transformOrigin = side + ' center';
+    el.style.transform = ''; var w = el.scrollWidth;
+    if (w > max) el.style.transform = 'scaleX(' + (max / w).toFixed(3) + ')';
+  }
+</script>
+</body></html>

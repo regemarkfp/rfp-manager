@@ -117,8 +117,8 @@
   };
 
   function setHeader(d, t1, t2, rt, logoKey, color) {
-    document.getElementById('t1').textContent = t1 || ''; document.getElementById('t1').classList.toggle('cg-ml', /\n/.test(t1 || ''));
-    document.getElementById('t2').textContent = t2 || ''; document.getElementById('t2').classList.toggle('cg-ml', /\n/.test(t2 || ''));
+    RFPRich.set(document.getElementById('t1'), t1 || ''); document.getElementById('t1').classList.toggle('cg-ml', /\n/.test(t1 || ''));
+    RFPRich.set(document.getElementById('t2'), t2 || ''); document.getElementById('t2').classList.toggle('cg-ml', /\n/.test(t2 || ''));
     document.getElementById('rt').innerHTML = rt || '';
     var img = document.getElementById('hlogo');
     img.style.display = logoKey ? '' : 'none';
@@ -126,7 +126,7 @@
     var ff = document.getElementById('ff');
     ff.style.setProperty('--team', color || '');
     ff.style.setProperty('--team2', d.bat_color2 || d.team_color2 || '');
-    document.getElementById('foot').textContent = d.footer || '';
+    RFPRich.set(document.getElementById('foot'), d.footer || '');
   }
 
   var R = {};

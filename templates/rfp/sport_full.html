@@ -69,11 +69,11 @@
     table_title: 'SCORE BY HALF', table_cols: '2', col1: '1H', col1A: '10', col1B: '7', col2: '2H', col2A: '14', col2B: '10', scorersA: '#11 SMITH 12:04, #10 POLLARD', scorersB: '#9 JONES 33:10', status_text: 'BULLS LEAD BY 7' };
 
   function header(d, t1, t2, logoKey, color) {
-    document.getElementById('t1').textContent = t1 || '';
-    document.getElementById('t2').textContent = t2 || '';
+    RFPRich.set(document.getElementById('t1'), t1 || '');
+    RFPRich.set(document.getElementById('t2'), t2 || '');
     const h = document.getElementById('hlogo'); h.style.display = logoKey ? '' : 'none'; if (logoKey) h.src = logo(logoKey);
     document.getElementById('ff').style.setProperty('--team', color || '');
-    document.getElementById('foot').textContent = d.footer != null ? d.footer : (d.status_text || '');
+    RFPRich.set(document.getElementById('foot'), d.footer != null ? d.footer : (d.status_text || ''));
   }
   function scoreHead(d) {
     if (d.sport === 'athletics') return '';
