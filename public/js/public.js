@@ -1694,6 +1694,23 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     return out;
   }
 
+  // the landing picture moves slower than the page (parallax, 1.29.0); it is cropped to fill the full-width band
+  function parallax(hero) {
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return hero;
+    let queued = false;
+    const move = () => {
+      queued = false;
+      if (!hero.isConnected) { removeEventListener('scroll', onScroll); removeEventListener('resize', onScroll); return; }
+      const bg = hero.querySelector('.land-bg'); if (!bg) return;
+      const r = hero.getBoundingClientRect(), max = r.height * 0.15;
+      if (r.bottom < 0 || r.top > innerHeight) return;
+      bg.style.transform = `translate3d(0, ${Math.max(-max, Math.min(max, -r.top * 0.35)).toFixed(1)}px, 0)`;
+    };
+    const onScroll = () => { if (!queued) { queued = true; requestAnimationFrame(move); } };
+    addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', onScroll);
+    setTimeout(onScroll, 0);
+    return hero;
+  }
   // ---- the landing page: about us, Browse content, Book services, sign in as a production team
   let L = null;
   async function landingData() { if (!L) L = await get('/api/public/landing'); return L; }
@@ -1704,11 +1721,12 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const live = (D.live || [])[0];
     const team = () => { if (D.me && D.me.teams) location.href = '/app'; else signIn('Production team members: sign in to open your Studio.', { studio: true }); };
     return [
-      el('section', { class: 'land-hero', style: l.image ? { backgroundImage: `linear-gradient(90deg, rgba(10,10,10,.92) 35%, rgba(10,10,10,.55)), url("${img(l.image)}")` } : {} },
+      parallax(el('section', { class: 'land-hero' + (l.image ? ' has-img' : '') },
+        l.image ? el('div', { class: 'land-bg', 'aria-hidden': 'true', style: { backgroundImage: `linear-gradient(90deg, rgba(10,10,10,.92) 35%, rgba(10,10,10,.55)), url("${img(l.image)}")` } }) : null,
         el('img', { class: 'land-logo', src: '/brand/rfp-logo.png', alt: l.site || '' }),
         el('h1', {}, l.title), el('p', { class: 'land-about' }, l.about),
         el('div', { class: 'land-buttons' }, el('a', { class: 'btn-big primary', href: '/browse', 'data-nav': '' }, 'Browse content'), el('a', { class: 'btn-big', href: '/book', 'data-nav': '' }, 'Book services')),
-        el('a', { class: 'land-team', href: '#', onclick: (e) => { e.preventDefault(); team(); } }, D.me && D.me.teams ? 'Open your Studio (production team) ›' : 'Sign in as production team')),
+        el('a', { class: 'land-team', href: '#', onclick: (e) => { e.preventDefault(); team(); } }, D.me && D.me.teams ? 'Open your Studio (production team) ›' : 'Sign in as production team'))),
       live ? el('a', { class: 'land-live', href: '/watch/' + live.slug }, el('span', { class: 'badge live', style: { position: 'static' } }, '● LIVE'), el('b', {}, live.title), el('span', { class: 'sub' }, live.channel.name + ' · watch now ›')) : null,
       (l.services || []).length ? [el('h2', { class: 'sec' }, 'What we do'), el('div', { class: 'land-services' }, l.services.map((x) => el('a', { class: 'svc', href: '/book?service=' + encodeURIComponent(x.title), 'data-nav': '' }, el('b', {}, x.title), el('p', {}, x.text || ''), el('span', { class: 'more' }, 'Book ›'))))] : null,
       l.reviews && (l.reviews.list.length || l.reviews.google) ? [el('h2', { class: 'sec' }, 'What clients say', l.reviews.count ? el('span', { class: 'count' }, `${'★'.repeat(Math.round(l.reviews.average))} ${l.reviews.average} from ${l.reviews.count} rating${l.reviews.count === 1 ? '' : 's'}`) : null),
