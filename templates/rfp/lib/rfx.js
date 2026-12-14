@@ -1,7 +1,7 @@
 /* RFP Manager production templates runtime (advert, table, countdown). The match templates use lib/cgx.js.
    CasparCG calls update(data) / play() / stop() / next(); data arrives as JSON or as XML templateData.
    Bind data to the page with attributes:
-     data-f="key"            text
+     data-f="key"            text (<b> <i> <u> <s> <sup> <sub> <br> in it are shown formatted: RFPRich)
      data-src="key"          image address (element is hidden while empty)
      data-show="key"         shown only when the value is not empty   (data-show="!key" for the opposite)
      data-bg="key"           background colour (add data-contrast to pick black or white text automatically)
@@ -12,6 +12,38 @@
 (function () {
   'use strict';
   var state = {}, clock = null, count = null;
+  /* Text formatting (1.27.0): <b> <i> <u> <s> <sup> <sub> <br> in a text value are shown as bold, italic …, safely –
+     only these tags become elements, everything else stays text (no HTML from the data ever runs). RFPRich.set(el, text) */
+  var RFPRich = window.RFPRich || (function () {
+    var TAG = /<(\/?)(b|strong|i|em|u|s|sup|sub|br)\s*\/?>/gi, MAP = { strong: 'b', em: 'i' };
+    function has(t) { TAG.lastIndex = 0; return TAG.test(String(t == null ? '' : t)); }
+    function plain(t) { return String(t == null ? '' : t).replace(TAG, function (m, c, n) { return n.toLowerCase() === 'br' ? '\n' : ''; }); }
+    function set(el, t) {
+      t = String(t == null ? '' : t); el._rfpRaw = t;
+      if (!has(t)) { if (el.textContent !== t || el.children.length) el.textContent = t; return; }
+      while (el.firstChild) el.removeChild(el.firstChild);
+      var stack = [el], at = 0, m, doc = el.ownerDocument;
+      TAG.lastIndex = 0;
+      while ((m = TAG.exec(t))) {
+        if (m.index > at) stack[stack.length - 1].appendChild(doc.createTextNode(t.slice(at, m.index)));
+        at = TAG.lastIndex;
+        var n = m[2].toLowerCase(); n = MAP[n] || n;
+        if (n === 'br') { stack[stack.length - 1].appendChild(doc.createElement('br')); continue; }
+        if (!m[1]) { var e = doc.createElement(n); stack[stack.length - 1].appendChild(e); stack.push(e); continue; }
+        for (var k = stack.length - 1; k > 0; k--) if (stack[k].tagName.toLowerCase() === n) { stack.length = k; break; }
+      }
+      if (at < t.length) stack[stack.length - 1].appendChild(doc.createTextNode(t.slice(at)));
+    }
+    /* where a typewriter may cut the text: after each character, never inside a tag */
+    function cuts(t) {
+      t = String(t); var out = [], i = 0;
+      while (i < t.length) { TAG.lastIndex = i; var m = TAG.exec(t); if (m && m.index === i) { i = TAG.lastIndex; continue; } i++; out.push(i); }
+      return out;
+    }
+    function raw(el) { return el._rfpRaw !== undefined ? el._rfpRaw : el.textContent; }
+    return { set: set, has: has, plain: plain, cuts: cuts, raw: raw };
+  })();
+  window.RFPRich = RFPRich;
 
   function parse(raw) {
     if (!raw) return {};
@@ -52,7 +84,7 @@
       if (val(p[1])) root.setProperty(p[0], val(p[1]));
     });
     if (val('accent')) root.setProperty('--on-accent', contrast(val('accent')));
-    each('[data-f]', function (el) { var v = val(el.getAttribute('data-f')); if (el.textContent !== v) el.textContent = v; el.classList.toggle('cg-ml', String(v).indexOf('\n') >= 0); });
+    each('[data-f]', function (el) { var v = val(el.getAttribute('data-f')); if (RFPRich.raw(el) !== v) RFPRich.set(el, v); el.classList.toggle('cg-ml', /\n|<br\s*\/?>/i.test(v)); });
     each('[data-src]', function (el) {
       var v = val(el.getAttribute('data-src'));
       if (v) { if (el.getAttribute('src') !== v) el.setAttribute('src', v); el.style.display = ''; } else { el.removeAttribute('src'); el.style.display = 'none'; }
