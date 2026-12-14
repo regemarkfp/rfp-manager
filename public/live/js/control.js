@@ -1459,7 +1459,7 @@
     const shown = [...new Set([].concat(d.inputs || [], ['line1', 'line2', 'line3', 'title', 'subtitle', 'label'].filter(k => k in base), focusKey ? [focusKey] : [], Object.keys(sel.overrides)))].filter(k => all.includes(k) || k in draft);
     const SC = 1 / 3;
     const wrap = h(`<div class="ve-back"><div class="ve" role="dialog" aria-label="Visual editor">
-      <div class="ve-head"><b>Visual editor</b> <span class="muted">${esc(d.name)}</span><span class="sp"></span><button class="btn sm ghost" data-x="close">✕</button></div>
+      <div class="ve-head"><b>Visual editor</b> <span class="muted">${esc(d.name)}</span><span class="sp"></span><label class="ve-state small" title="Show the graphic as it looks after NEXT (its states / steps) to edit the texts there. Only the preview here changes, not what is on air.">State <select data-x="state"><option value="0">1 · after TAKE</option></select></label><button class="btn sm ghost" data-x="close">✕</button></div>
       <div class="ve-body">
         <div class="ve-left">
           <div class="ve-stage"><div class="ve-g"><iframe title="Preview" scrolling="no"></iframe></div><div class="ve-safe"></div><div class="ve-grab" title="Drag to move the graphic"></div></div>
@@ -1485,7 +1485,36 @@
     let editing = null;   // { key, el, mode: 'inline' | 'box' } while typing on the graphic
     const paintFrame = () => { if (!ready || (editing && editing.mode === 'inline')) return; try { frameEl.contentWindow.update(JSON.stringify(filled())); } catch (e) { /* not a template */ } };
     const editors = {};
-    frameEl.onload = () => { ready = true; paintFrame(); try { frameEl.contentWindow.play(); } catch (e) { /* none */ } };
+    // states (1.29.0): the preview plays, then NEXT as often as the chosen state needs, so the texts of every state can be edited
+    const stateSel = $('[data-x=state]', wrap);
+    let wantState = 0, stateRun = 0;
+    const fillStates = () => {
+      let n = 4;
+      try { const w = frameEl.contentWindow; const c = typeof w.stateCount === 'function' ? w.stateCount() : w.stateCount; if (Number(c) > 0) n = Math.min(20, Math.round(Number(c))); } catch (e) { /* another origin */ }
+      stateSel.innerHTML = Array.from({ length: n }, (_, i) => `<option value="${i}">${i + 1} · ${i ? `after ${i}× NEXT` : 'after TAKE'}</option>`).join('');
+      stateSel.value = String(Math.min(wantState, n - 1));
+    };
+    const toState = async () => {
+      const run = ++stateRun;
+      try { frameEl.contentWindow.play(); } catch (e) { /* none */ }
+      for (let i = 0; i < wantState; i++) {
+        await new Promise(r => setTimeout(r, 450));
+        if (run !== stateRun) return;
+        try { frameEl.contentWindow.next(); } catch (e) { return; }
+      }
+    };
+    stateSel.onchange = () => {
+      const n = Number(stateSel.value) || 0;
+      if (editing) stopEditing();
+      if (n > wantState && ready) {             // further on: only the extra NEXTs
+        const extra = n - wantState; wantState = n; const run = ++stateRun;
+        (async () => { for (let i = 0; i < extra; i++) { if (i) await new Promise(r => setTimeout(r, 450)); if (run !== stateRun) return; try { frameEl.contentWindow.next(); } catch (e) { return; } } })();
+        return;
+      }
+      wantState = n; ready = false; stateRun++;   // back: start the preview again
+      frameEl.src = frameEl.src;
+    };
+    frameEl.onload = () => { ready = true; fillStates(); paintFrame(); toState(); };
     // while the graphic is on air (or in preview), moving it here moves it in CasparCG and the outputs straight away (1.28.0)
     let liveT = null, liveSent = JSON.stringify(pos0);
     const liveMove = () => {
