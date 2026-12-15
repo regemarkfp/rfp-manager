@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.38.0
+
+- **Laps on the race clock.** The scorer's Track page has a **LAP** button (key L) next to START / STOP: press it as the leader passes the line. The laps are listed under the clock (✕ removes the last one) and Reset clears them. Race Clock buttons in Graphics control: **Lap** shows the last lap above the clock the way World Athletics do – a dark box *LAP 59.73* and a white box with the race time at that lap – and the next one slides in as it comes; **Laps to go** shows *3 LAPS TO GO* … *LAST LAP* above it, worked out from the event's distance on a 400 m track (1500m: 4, 5000m: 13, 4x400m: 4) and one fewer with every LAP. New fields: `lap_count`, `lapN_time`, `lapN_split`, `lap_last_*`, `lap_total`, `laps_to_go`, `laps_to_go_text`.
+- **Event strip** (Athletics → Event strip): the status strip bottom left with the item's name and its round. Its buttons open a list under it and the strip rises above it, like World Athletics' boards: **Start list** (lane, athlete, team, PB), **Results** (position in medal colours in a final, athlete, team, result, PB / SB …) and **Attempts** – the athlete in focus with a box per round (the best one in the accent colour) or, in high jump and pole vault, every height with its tries; **Close list** goes back to the strip. The list follows the scorer while it is open and always shows the event chosen for the graphics.
+- The athlete in focus for the graphics is the one a field unit made **Live** for that event, else the one up. New fields: `ath_up_att1` … `ath_up_att12`, `ath_up_att_count`, `ath_up_vertical`, `ath_up_hN` / `ath_up_hN_m`, `ath_up_h_count`, `ath_up_note`.
+- **RFP colours by default.** Graphics of a match whose competition has no colours now use RFP's dark (#232323) and green (#00ff82) instead of SA20's navy and green; a competition's own colours still win.
+- The race clock is run by the scorer: up at the marks it stands at 0.00, START and STOP on the scorer start and stop it on air (new test).
+
 ### 1.37.0
 
 - **Athletics events: times and delete in the list.** The Events card on an athletics fixture has a **Time** column you type straight into (saved as you change it) and a **✕** on every event to delete it with its start list (Setup item → Delete event still works).
