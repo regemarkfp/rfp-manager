@@ -598,6 +598,7 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .meet-events td { vertical-align: middle; }
 .meet-events tr.meet-live td { background: rgba(0,255,130,.06); }
 .meet-events select.meet-status { min-width: 140px; padding: 4px 8px; }
+.meet-events input.meet-time { width: 136px; padding: 4px 6px; }
 .meet-events select.meet-status.live { color: var(--accent, #00ff82); font-weight: 700; }
 .meet-events select.meet-status.ok { color: var(--dim, #9a9a9a); }
 .meet-setup .t.sub input { min-width: 0; }
