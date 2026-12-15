@@ -1501,7 +1501,9 @@
         set('sl_count', c.startlist.length);
         c.startlist.slice(0, 16).forEach((r, i) => { const p = `sl${i + 1}_`; set(p + 'lane', r.lane); set(p + 'bib', r.bib); set(p + 'name', r.tvName); set(p + 'team', U.up(r.team)); set(p + 'pb', r.pb); set(p + 'sb', r.sb); });
         set('rs_count', c.results.length);
-        c.results.slice(0, 16).forEach((r, i) => { const p = `rs${i + 1}_`; set(p + 'rank', r.rank); set(p + 'lane', r.lane); set(p + 'name', r.tvName); set(p + 'team', U.up(r.team)); set(p + 'result', r.result); set(p + 'note', U.up(r.note)); set(p + 'reaction', r.reaction); set(p + 'attempts', r.attempts.join(' ')); });
+        // gold / silver / bronze for the first three of a final (WA colour the medal places; heats and semis get none)
+        const medal = !/heat|semi|qual|round/i.test(c.round || ''), MEDAL = { 1: '#d4af37', 2: '#c3c9d1', 3: '#c8874a' };
+        c.results.slice(0, 16).forEach((r, i) => { const p = `rs${i + 1}_`; set(p + 'rank', r.rank); set(p + 'lane', r.lane); set(p + 'name', r.tvName); set(p + 'team', U.up(r.team)); set(p + 'result', r.result); set(p + 'note', U.up(r.note)); set(p + 'reaction', r.reaction); set(p + 'attempts', r.attempts.join(' ')); set(p + 'medal', medal && MEDAL[r.rank] || ''); });
         const u = c.rows.find(r => r.id === c.up);
         set('ath_up_id', u ? u.id : ''); set('ath_up_name', u ? u.tvName : ''); set('ath_up_team', u ? U.up(u.team) : ''); set('ath_up_order', u ? u.lane : ''); set('ath_up_bib', u ? u.bib : '');
         set('ath_up_attempts', u ? u.attempts.map(a => U.up(a)).join('  ') : ''); set('ath_up_best', u && u.best != null ? u.best.toFixed(2) : ''); set('ath_up_rank', u ? u.rank || '' : '');
