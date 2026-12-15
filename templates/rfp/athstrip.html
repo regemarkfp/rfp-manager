@@ -1,0 +1,139 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP athletics event strip</title>
+<!-- The athletics event strip (1.38.0): Ruan's status strip bottom left with the item's name in the dark box and the round in
+     the accent box. Like World Athletics' boards, invokes open a list under it and the strip rises above the list:
+       startlist  – lane, athlete, team, PB                  (sl_count, slN_lane/name/team/pb/sb)
+       results    – position (medal colours in a final), athlete, team, result, PB / SB …   (rs_count, rsN_…)
+       attempts   – the athlete in focus with every attempt (jumps and throws), or every height with its tries (high jump,
+                    pole vault), best and position   (ath_up_name/team/best/rank, ath_up_attN, ath_up_hN / ath_up_hN_m)
+       hideList   – back to the strip
+     The list follows the scorer while it is open. Every slant at 20°. Colours: comp_color1 / comp_color2.
+     Test in a browser: athstrip.html?demo, then startlist() / results() / attempts() / hideList() in the console -->
+<meta name="rfp-fields" content="ath_event:Item (dark box), ath_round:Round (accent box), comp_color1:color, comp_color2:color">
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  :root { --n: #232323; --hi: #00ff82; --ease: cubic-bezier(.65, 0, .25, 1); --row: 34px; }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; }
+  /* bottom-anchored: the strip sits on the status strip's line and rises as the list opens under it */
+  .wrap { position: absolute; left: 62px; bottom: 46px; display: flex; flex-direction: column; align-items: flex-start; }
+  .strip { height: 39px; display: flex; align-items: stretch; transition: margin .45s var(--ease); }
+  .box { position: relative; height: 39px; line-height: 40px; font-size: 30px; font-weight: 700; white-space: nowrap; letter-spacing: .005em; transition: clip-path .5s var(--ease); }
+  .b1 { background: var(--n); color: var(--hi); padding: 0 40px 0 11px; clip-path: polygon(0 0, 0 0, 0 39px, 0 39px); }
+  .b2 { background: var(--hi); color: var(--n); padding: 0 25px 0 24px; clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); transition-delay: .18s; }
+  .b2.empty { display: none; }
+  body.cg-in .b1 { clip-path: polygon(0 0, 100% 0, calc(100% - 14.2px) 39px, 0 39px); }
+  body.cg-in .b2 { clip-path: polygon(14.2px 0, 100% 0, calc(100% - 14.2px) 39px, 0 39px); }
+  body.cg-out .b2 { transition-delay: 0s; transition-duration: .35s; }
+  body.cg-out .b1 { transition-delay: .15s; transition-duration: .35s; }
+  .txt { display: inline-block; } .txt.swap { animation: sw .45s var(--ease); }
+  @keyframes sw { 0% { transform: translateY(100%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+  /* the list under the strip (WA's boards: dark rows, set in a little from the header) */
+  .list { margin-left: 20px; display: flex; flex-direction: column; gap: 3px; overflow: hidden; max-height: 0; transition: max-height .45s var(--ease), margin .45s var(--ease); }
+  .list.on { max-height: 600px; margin-top: 4px; }
+  .row { height: var(--row); line-height: calc(var(--row) + 1px); font-size: 24px; font-weight: 700; color: #fff; background: var(--n); display: flex; align-items: stretch;
+         white-space: nowrap; width: var(--w, 560px); clip-path: polygon(0 0, 0 0, 0 var(--row), 0 var(--row)); transition: clip-path .4s var(--ease); font-variant-numeric: tabular-nums; }
+  .list.on .row { clip-path: polygon(0 0, 100% 0, calc(100% - 12.4px) var(--row), 0 var(--row)); }
+  body.cg-out .list .row { clip-path: polygon(0 0, 0 0, 0 var(--row), 0 var(--row)); transition-delay: 0s !important; }
+  .row .c { width: 46px; text-align: center; color: var(--hi); font-weight: 700; flex: none; }
+  .row .c.medal { color: #1d1a10; }
+  .row .nm { padding-left: 8px; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+  .row .tm { color: rgba(255,255,255,.55); font-weight: 600; font-size: 19px; padding: 0 10px; flex: none; max-width: 210px; overflow: hidden; text-overflow: ellipsis; }
+  .row .v { min-width: 84px; text-align: right; padding-right: 20px; flex: none; }
+  .row .pill { flex: none; align-self: center; height: 22px; line-height: 23px; font-size: 16px; font-weight: 700; padding: 0 9px; margin-right: 18px; color: var(--n);
+               background: var(--hi); transform: skewX(-20deg); } .row .pill span { display: inline-block; transform: skewX(20deg); }
+  /* attempts: the athlete, then a box per round (or per height) */
+  .row.ath .v small { color: rgba(255,255,255,.55); font-size: 17px; font-weight: 600; margin-right: 6px; }
+  .tries { display: flex; gap: 3px; width: var(--w, 560px); clip-path: polygon(0 0, 0 0, 0 52px, 0 52px); transition: clip-path .45s var(--ease) .1s; }
+  .list.on .tries { clip-path: polygon(0 0, 100% 0, calc(100% - 18.9px) 52px, 0 52px); }
+  .try { flex: 1; height: 52px; background: var(--n); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+  .try i { font-style: normal; font-size: 14px; font-weight: 600; color: rgba(255,255,255,.5); line-height: 16px; }
+  .try b { font-size: 24px; line-height: 28px; }
+  .try.x b { color: rgba(255,255,255,.45); } .try.best { background: var(--hi); color: var(--n); } .try.best i { color: rgba(0,0,0,.55); }
+  .try.empty b { color: rgba(255,255,255,.2); }
+</style>
+</head><body>
+<div class="wrap">
+  <div class="strip"><div class="box b1" id="b1"></div><div class="box b2"><span class="txt" id="t2"></span></div></div>
+  <div class="list" id="list"></div>
+</div>
+<script src="lib/rfx.js"></script>
+<script>
+  window.CG_DEMO = { ath_event: 'LONG JUMP GIRLS U17', ath_round: 'FINAL', comp_color1: '#232323', comp_color2: '#00ff82',
+    sl_count: '4', sl1_lane: '1', sl1_name: 'ZOE DEMO', sl1_team: 'DEMO HIGH', sl1_pb: '6.42', sl2_lane: '2', sl2_name: 'MIA SAMPLE', sl2_team: 'TEST COLLEGE', sl2_pb: '6.38',
+    sl3_lane: '3', sl3_name: 'LEA EXAMPLE', sl3_team: 'SAMPLE SCHOOL', sl3_pb: '6.35', sl4_lane: '4', sl4_name: 'ANA TESTER', sl4_team: 'DEMO HIGH', sl4_pb: '6.19',
+    rs_count: '4', rs1_rank: '1', rs1_name: 'ZOE DEMO', rs1_team: 'DEMO HIGH', rs1_result: '6.42', rs1_note: 'PB', rs1_medal: '#d4af37', rs2_rank: '2', rs2_name: 'MIA SAMPLE', rs2_team: 'TEST COLLEGE', rs2_result: '6.38', rs2_medal: '#c3c9d1',
+    rs3_rank: '3', rs3_name: 'LEA EXAMPLE', rs3_team: 'SAMPLE SCHOOL', rs3_result: '6.35', rs3_note: 'SB', rs3_medal: '#c8874a', rs4_rank: '4', rs4_name: 'ANA TESTER', rs4_team: 'DEMO HIGH', rs4_result: '6.19',
+    ath_up_name: 'ZOE DEMO', ath_up_team: 'DEMO HIGH', ath_up_best: '6.42', ath_up_rank: '1', ath_up_att_count: '6', ath_up_att1: '6.21', ath_up_att2: 'X', ath_up_att3: '6.42', ath_up_att4: '–' };
+  var mode = '', shownKey = '', last2 = null, D = {};
+  var LABEL = { startlist: 'START LIST', results: 'RESULTS', attempts: 'ATTEMPTS' };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var n = function (k) { return Math.max(0, Math.min(12, parseInt(D[k], 10) || 0)); };
+  function rowsHtml() {
+    var h = '', i;
+    if (mode === 'startlist') for (i = 1; i <= n('sl_count'); i++) {
+      var p = 'sl' + i + '_';
+      h += '<div class="row"><span class="c">' + esc(D[p + 'lane'] || i) + '</span><span class="nm">' + esc(D[p + 'name']) + '</span><span class="tm">' + esc(D[p + 'team']) + '</span><span class="v">' + esc(D[p + 'pb'] || D[p + 'sb'] || '') + '</span></div>';
+    }
+    if (mode === 'results') for (i = 1; i <= n('rs_count'); i++) {
+      var q = 'rs' + i + '_', med = /^#[0-9a-f]{6}$/i.test(String(D[q + 'medal'] || '')) ? D[q + 'medal'] : '';
+      h += '<div class="row"><span class="c' + (med ? ' medal' : '') + '"' + (med ? ' style="background:' + med + '"' : '') + '>' + esc(D[q + 'rank']) + '</span><span class="nm">' + esc(D[q + 'name']) + '</span><span class="tm">' + esc(D[q + 'team']) + '</span>' +
+        (D[q + 'note'] ? '<span class="pill"><span>' + esc(D[q + 'note']) + '</span></span>' : '') + '<span class="v">' + esc(D[q + 'result']) + '</span></div>';
+    }
+    if (mode === 'attempts') {
+      if (!D.ath_up_name) return '<div class="row"><span class="nm" style="padding-left:16px;color:rgba(255,255,255,.6)">NO ATHLETE IN FOCUS</span></div>';
+      h += '<div class="row ath"><span class="c">' + esc(D.ath_up_rank || '–') + '</span><span class="nm">' + esc(D.ath_up_name) + '</span><span class="tm">' + esc(D.ath_up_team) + '</span><span class="v"><small>BEST</small>' + esc(D.ath_up_best || '–') + '</span></div>';
+      var t = '';
+      if (D.ath_up_vertical) {
+        for (i = 1; i <= n('ath_up_h_count'); i++) { var m = String(D['ath_up_h' + i + '_m'] || ''); t += '<div class="try' + (/O/.test(m) && D['ath_up_h' + i] === D.ath_up_best ? ' best' : '') + '"><i>' + esc(D['ath_up_h' + i]) + '</i><b>' + esc(m) + '</b></div>'; }
+        if (!t) t = '<div class="try empty"><i>BAR</i><b>–</b></div>';
+      } else {
+        var cnt = Math.max(1, n('ath_up_att_count')), best = String(D.ath_up_best || ''), done = false;
+        for (i = 1; i <= cnt; i++) {
+          var a = String(D['ath_up_att' + i] || ''), isBest = !done && a && best && parseFloat(a) === parseFloat(best);
+          if (isBest) done = true;
+          t += '<div class="try' + (isBest ? ' best' : /^X$/i.test(a) ? ' x' : !a ? ' empty' : '') + '"><i>' + i + '</i><b>' + (a ? esc(a) : '·') + '</b></div>';
+        }
+      }
+      h += '<div class="tries">' + t + '</div>';
+    }
+    return h;
+  }
+  function paint(anim) {
+    var list = document.getElementById('list'), html = mode ? rowsHtml() : '';
+    var key = mode + '|' + html;
+    if (key === shownKey) return;
+    var same = shownKey.split('|')[0] === mode && list.classList.contains('on');
+    shownKey = key;
+    // the list's width: the strip's, less the set-in
+    var w = Math.max(520, document.querySelector('.strip').getBoundingClientRect().width - 20);
+    document.documentElement.style.setProperty('--w', w + 'px');
+    if (!mode) { list.classList.remove('on'); return; }
+    if (same && !anim) { list.innerHTML = html; return; }            // live update: new text in place
+    list.classList.remove('on'); list.innerHTML = html;
+    [].forEach.call(list.querySelectorAll('.row'), function (r, i) { r.style.transitionDelay = (0.12 + i * 0.04) + 's'; });
+    void list.offsetWidth; requestAnimationFrame(function () { list.classList.add('on'); });
+  }
+  function setLabel() {
+    var t2 = document.getElementById('t2'), l2 = mode ? LABEL[mode] : String(D.ath_round || '');
+    t2.parentNode.classList.toggle('empty', !l2.trim());
+    if (l2 !== last2) { t2.textContent = l2; if (last2 !== null && document.body.classList.contains('cg-in')) { t2.classList.remove('swap'); void t2.offsetWidth; t2.classList.add('swap'); } last2 = l2; }
+  }
+  function open(m) { mode = mode === m ? mode : m; setLabel(); paint(true); }
+  window.startlist = function () { open('startlist'); };
+  window.results = function () { open('results'); };
+  window.attempts = function () { open('attempts'); };
+  window.hideList = function () { mode = ''; setLabel(); paint(); };
+  window.onCgData = function (d) {
+    D = d;
+    var root = document.documentElement.style, ok = function (v) { return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '').trim()); };
+    if (ok(d.comp_color1)) root.setProperty('--n', d.comp_color1.trim());
+    if (ok(d.comp_color2)) root.setProperty('--hi', d.comp_color2.trim());
+    RFPRich.set(document.getElementById('b1'), String(d.ath_event || d.line1 || ''));
+    setLabel(); paint();
+  };
+</script>
+</body></html>
