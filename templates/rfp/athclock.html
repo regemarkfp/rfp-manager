@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP race clock (status strip style)</title>
+<!-- The athletics race clock (1.37.0) in the look of Ruan's status strip, bottom right where World Athletics put it: the
+     event in the dark box (accent text) and the running time in the accent box (dark text). Every slant at 20°.
+     It runs by itself from clock_ms while clock_running is 1 and shows race time with clock_digits decimals
+     (9.87, 1:45.32); when it stops it holds the time sent. Colours: comp_color1 (dark box) and comp_color2 (accent).
+     Test in a browser: athclock.html?demo -->
+<meta name="rfp-fields" content="clock_label:Event (dark box), clock_ms:Race time (ms), clock_running:Running (1), clock_digits:Decimals, comp_color1:color, comp_color2:color">
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  :root { --n: #242424; --hi: #00ff9d; --ease: cubic-bezier(.65, 0, .25, 1); }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; }
+  /* the status strip's boxes (39 px high, the slant moves 14.2 px = tan 20°), right-aligned to the same margin */
+  .strip { position: absolute; right: 62px; top: 995px; height: 39px; display: flex; align-items: stretch; }
+  .box { position: relative; height: 39px; line-height: 40px; font-size: 30px; font-weight: 700; white-space: nowrap; letter-spacing: .005em;
+         transition: clip-path .5s var(--ease); }
+  .b1 { background: var(--n); color: var(--hi); padding: 0 40px 0 25px; clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); }
+  .b2 { background: var(--hi); color: var(--n); padding: 0 22px 0 24px; clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); transition-delay: .18s;
+        font-variant-numeric: tabular-nums; text-align: right; min-width: 3.4em; }
+  .b1.empty { display: none; }
+  body.cg-in .b1 { clip-path: polygon(14.2px 0, 100% 0, calc(100% - 14.2px) 39px, 0 39px); }
+  body.cg-in .b2 { clip-path: polygon(14.2px 0, 100% 0, 100% 39px, 0 39px); }
+  body.cg-out .b2 { transition-delay: 0s; transition-duration: .35s; }
+  body.cg-out .b1 { transition-delay: .15s; transition-duration: .35s; }
+  .b2.stopped { animation: hold .9s var(--ease); }
+  @keyframes hold { 0%, 50% { filter: brightness(1.35); } 100% { filter: none; } }
+</style>
+</head><body>
+<div class="strip"><div class="box b1" id="b1"></div><div class="box b2" id="ck"></div></div>
+<script src="lib/rfx.js"></script>
+<script>
+  window.CG_DEMO = { clock_label: '100M BOYS U17 · FINAL', clock_ms: '0', clock_running: '1', clock_digits: '2', comp_color1: '#221f4f', comp_color2: '#3df25c' };
+  var clk = { ms: 0, at: 0, run: false, dir: 1, digits: 2, text: '' }, wasRun = false;
+  function race(ms, d) {
+    var f = Math.pow(10, d), t = Math.floor(ms / (1000 / f)) / f, m = Math.floor(t / 60), s = t - m * 60, ss = s.toFixed(d);
+    return m ? m + ':' + (s < 10 ? '0' : '') + ss : ss;
+  }
+  function draw() {
+    var el = document.getElementById('ck'), t;
+    if (clk.at) { var ms = clk.ms + (clk.run ? clk.dir * (performance.now() - clk.at) : 0); t = race(Math.max(0, ms), clk.digits); }
+    else t = clk.text;
+    if (el.textContent !== t) el.textContent = t;
+    if (clk.run) requestAnimationFrame(draw);
+  }
+  window.onCgData = function (d) {
+    var root = document.documentElement.style, ok = function (v) { return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '').trim()); };
+    if (ok(d.comp_color1)) root.setProperty('--n', d.comp_color1.trim());
+    if (ok(d.comp_color2)) root.setProperty('--hi', d.comp_color2.trim());
+    var b1 = document.getElementById('b1'), l1 = String(d.clock_label || '');
+    RFPRich.set(b1, l1); b1.classList.toggle('empty', !RFPRich.plain(l1).trim());
+    var has = d.clock_ms !== undefined && d.clock_ms !== '' && !isNaN(+d.clock_ms), run = /^(1|true|yes|on)$/i.test(String(d.clock_running || ''));
+    var dg = d.clock_digits === undefined || d.clock_digits === '' ? 2 : Math.max(0, Math.min(3, parseInt(d.clock_digits, 10) || 0));
+    clk = { ms: has ? +d.clock_ms : 0, at: has ? performance.now() : 0, run: has && run, dir: String(d.clock_dir) === '-1' || d.clock_dir === 'down' ? -1 : 1, digits: dg, text: String(d.clock_text || '') };
+    var ck = document.getElementById('ck');
+    if (wasRun && !clk.run) { ck.classList.remove('stopped'); void ck.offsetWidth; ck.classList.add('stopped'); }   // the time stops: a flash
+    wasRun = clk.run;
+    draw();
+  };
+</script>
+</body></html>
