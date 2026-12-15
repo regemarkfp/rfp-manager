@@ -28,6 +28,9 @@ test('landing page: about us and services edited by site admins; booking request
   assert.equal(l.title, 'Live sport, streamed');
   assert.deepEqual(l.services, [{ title: 'Streaming', text: 'Live', image: '', image2: '' }]);
   for (const p of ['/', '/browse', '/book']) { const r = await fetch(cloud.url + p); assert.equal(r.status, 200, p); const t = await r.text(); assert.match(t, /public\.js\?v=\d/, p + ': scripts carry the version'); assert.match(t, /public\.css\?v=\d/); }
+  // 1.39.0: the share button's script on the site and the watch page, and the watch page's scripts carry the version too
+  { const t = await (await fetch(cloud.url + '/')).text(); assert.match(t, /share\.js\?v=\d/); }
+  { const r = await fetch(cloud.url + '/watch/demo-stream'); assert.equal(r.status, 200); const t = await r.text(); assert.match(t, /share\.js\?v=\d/); assert.match(t, /watch\.js\?v=\d/, 'watch page scripts versioned'); }
 
   // a booking request
   assert.equal((await guest.post('/api/public/booking', { name: '' })).status, 400);
