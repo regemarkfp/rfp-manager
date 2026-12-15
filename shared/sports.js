@@ -1504,9 +1504,20 @@
         // gold / silver / bronze for the first three of a final (WA colour the medal places; heats and semis get none)
         const medal = !/heat|semi|qual|round/i.test(c.round || ''), MEDAL = { 1: '#d4af37', 2: '#c3c9d1', 3: '#c8874a' };
         c.results.slice(0, 16).forEach((r, i) => { const p = `rs${i + 1}_`; set(p + 'rank', r.rank); set(p + 'lane', r.lane); set(p + 'name', r.tvName); set(p + 'team', U.up(r.team)); set(p + 'result', r.result); set(p + 'note', U.up(r.note)); set(p + 'reaction', r.reaction); set(p + 'attempts', r.attempts.join(' ')); set(p + 'medal', medal && MEDAL[r.rank] || ''); });
-        const u = c.rows.find(r => r.id === c.up);
+        // the athlete for the graphics: the one a field unit made live for this event (1.38.0), else the one up
+        const lf = (x.fields || []).find(f => f.live && f.live.eventId === c.id);
+        const u = c.rows.find(r => r.id === (lf ? lf.live.entry : c.up));
         set('ath_up_id', u ? u.id : ''); set('ath_up_name', u ? u.tvName : ''); set('ath_up_team', u ? U.up(u.team) : ''); set('ath_up_order', u ? u.lane : ''); set('ath_up_bib', u ? u.bib : '');
         set('ath_up_attempts', u ? u.attempts.map(a => U.up(a)).join('  ') : ''); set('ath_up_best', u && u.best != null ? u.best.toFixed(2) : ''); set('ath_up_rank', u ? u.rank || '' : '');
+        // the attempts one by one for the event strip (1.38.0): marks (X, –) in rounds, or for high jump / pole vault every
+        // height with its tries (1.85 · XO)
+        set('ath_up_vertical', c.vertical ? '1' : ''); set('ath_up_note', u ? U.up(u.note || '') : '');
+        const att = u && !c.vertical ? u.attempts : [];
+        set('ath_up_att_count', u && !c.vertical ? Math.max(att.length, c.rounds || 6) : 0);
+        for (let i = 0; i < 12; i++) set(`ath_up_att${i + 1}`, att[i] !== undefined ? U.up(att[i]).replace(/^-$/, '–') : '');
+        const hs = []; if (u && c.vertical) for (const t of u.tries || []) { const h = t.h.toFixed(2), g = hs.find(z => z.h === h); if (g) g.m += t.m; else hs.push({ h, m: t.m }); }
+        set('ath_up_h_count', Math.min(12, hs.length));
+        hs.slice(-12).forEach((g, i) => { set(`ath_up_h${i + 1}`, g.h); set(`ath_up_h${i + 1}_m`, g.m.replace(/-/g, '–')); });
         set('ath_attempt_round', c.attemptRound || ''); set('ath_bar', c.bar || ''); set('ath_up_try', u && c.vertical ? (u.atBar || '').length + 1 : u ? u.attempts.length + 1 : '');
         const w = c.results[0];
         set('ath_winner_name', w ? w.tvName : ''); set('ath_winner_team', w ? U.up(w.team) : ''); set('ath_winner_result', w ? w.result : ''); set('ath_winner_note', w ? U.up(w.note) : '');
