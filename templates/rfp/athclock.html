@@ -4,14 +4,19 @@
      event in the dark box (accent text) and the running time in the accent box (dark text). Every slant at 20°.
      It runs by itself from clock_ms while clock_running is 1 and shows race time with clock_digits decimals
      (9.87, 1:45.32); when it stops it holds the time sent. Colours: comp_color1 (dark box) and comp_color2 (accent).
-     Test in a browser: athclock.html?demo -->
+     Invokes (1.38.0): laps / hideLaps / toggleLaps – the last lap above the clock as World Athletics show it: a dark box
+     LAP 59.73 (that lap) and a white box with the race time at it; the next lap slides in while it is up.
+     lap_count, lapN_time, lapN_split (the scorer's LAP button).
+     lapsToGo / hideLapsToGo / toggleLapsToGo – 3 LAPS TO GO … LAST LAP above them, counting down with every LAP press
+     (laps_to_go, laps_to_go_text: from the event's distance on a 400 m track).
+     Test in a browser: athclock.html?demo (then laps() in the console) -->
 <meta name="rfp-fields" content="clock_label:Event (dark box), clock_ms:Race time (ms), clock_running:Running (1), clock_digits:Decimals, comp_color1:color, comp_color2:color">
 <link rel="stylesheet" href="lib/rfx.css">
 <style>
   @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
   @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
   @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
-  :root { --n: #242424; --hi: #00ff9d; --ease: cubic-bezier(.65, 0, .25, 1); }
+  :root { --n: #232323; --hi: #00ff82; --ease: cubic-bezier(.65, 0, .25, 1); }
   body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; }
   /* the status strip's boxes (39 px high, the slant moves 14.2 px = tan 20°), right-aligned to the same margin */
   .strip { position: absolute; right: 62px; top: 995px; height: 39px; display: flex; align-items: stretch; }
@@ -25,14 +30,71 @@
   body.cg-in .b2 { clip-path: polygon(14.2px 0, 100% 0, 100% 39px, 0 39px); }
   body.cg-out .b2 { transition-delay: 0s; transition-duration: .35s; }
   body.cg-out .b1 { transition-delay: .15s; transition-duration: .35s; }
+  /* the last lap, World Athletics' way: a row above the clock – a dark box LAP 59.73 and a white box with the race time at
+     that lap, the white box as wide as the clock under it */
+  .lap { position: absolute; right: 62px; top: calc(995px - 39px - 4px); height: 39px; display: flex; align-items: stretch; font-size: 28px; font-weight: 700;
+         white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lap .l { background: var(--n); color: #fff; padding: 0 20px 0 25px; line-height: 40px; clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); transition: clip-path .45s var(--ease) .12s; }
+  .lap .l span { color: var(--hi); font-weight: 600; margin-right: 12px; }
+  .lap .s { background: #fff; color: #111; line-height: 40px; padding: 0 22px 0 24px; text-align: right; clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); transition: clip-path .45s var(--ease); }
+  .lap.on .l { clip-path: polygon(14.2px 0, 100% 0, 100% 39px, 0 39px); }
+  .lap.on .s { clip-path: polygon(14.2px 0, 100% 0, 100% 39px, 0 39px); }
+  body.cg-out .lap .l, body.cg-out .lap .s { clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); transition-delay: 0s; }
+  .lap .l b { display: inline-block; } .lap .swap { animation: sw .45s var(--ease); }
+  @keyframes sw { 0% { transform: translateY(100%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  /* laps to go (1.38.0): one box over the lap row (or over the clock when the lap is not up): 3 LAPS TO GO with the
+     number in the accent colour; LAST LAP turns the box to the accent colour */
+  .togo { position: absolute; right: 62px; top: calc(995px - 43px); height: 39px; line-height: 40px; font-size: 28px; font-weight: 700; white-space: nowrap;
+          background: var(--n); color: #fff; padding: 0 22px 0 27px; clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); transition: clip-path .45s var(--ease), top .45s var(--ease); }
+  .togo b { color: var(--hi); font-size: 32px; margin-right: 10px; display: inline-block; }
+  .togo.last { background: var(--hi); color: var(--n); } .togo.last b { display: none; }
+  .togo.on { clip-path: polygon(14.2px 0, 100% 0, 100% 39px, 0 39px); }
+  .togo.up { top: calc(995px - 86px); }
+  body.cg-out .togo { clip-path: polygon(14.2px 0, 14.2px 0, 0 39px, 0 39px); }
+  .togo .in { display: inline-block; } .togo .in.swap { animation: sw .45s var(--ease); }
   .b2.stopped { animation: hold .9s var(--ease); }
   @keyframes hold { 0%, 50% { filter: brightness(1.35); } 100% { filter: none; } }
 </style>
 </head><body>
+<div class="togo" id="togo"><span class="in" id="togot"></span></div>
+<div class="lap" id="lap"><div class="l"><span>LAP</span><b id="lapt"></b></div><div class="s" id="laps"></div></div>
 <div class="strip"><div class="box b1" id="b1"></div><div class="box b2" id="ck"></div></div>
 <script src="lib/rfx.js"></script>
 <script>
-  window.CG_DEMO = { clock_label: '100M BOYS U17 · FINAL', clock_ms: '0', clock_running: '1', clock_digits: '2', comp_color1: '#221f4f', comp_color2: '#3df25c' };
+  window.CG_DEMO = { clock_label: '1500M BOYS U17 · FINAL', clock_ms: '185200', clock_running: '1', clock_digits: '2', comp_color1: '#232323', comp_color2: '#00ff82',
+    lap_count: '3', lap1_time: '1:02.41', lap1_split: '1:02.41', lap2_time: '1:01.88', lap2_split: '2:04.29', lap3_time: '59.73', lap3_split: '3:04.02', lap_total: '4', laps_to_go: '1', laps_to_go_text: 'LAST LAP' };
+  var lapsOn = false, lapsShown = -1, lastData = {};
+  function drawLaps(force) {
+    var box = document.getElementById('lap'), d = lastData, n = parseInt(d.lap_count, 10) || 0;
+    if (!lapsOn || !n) { box.classList.remove('on'); lapsShown = -1; return; }
+    // the white box as wide as the clock box under it
+    document.getElementById('laps').style.minWidth = (document.getElementById('ck').getBoundingClientRect().width - 46) + 'px';
+    if (n === lapsShown && !force) return;
+    var t = document.getElementById('lapt'), sp = document.getElementById('laps');
+    t.textContent = d['lap' + n + '_time'] || ''; sp.textContent = d['lap' + n + '_split'] || '';
+    if (box.classList.contains('on') && lapsShown > 0) { [t, sp].forEach(function (el) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }); }
+    else requestAnimationFrame(function () { box.classList.add('on'); });
+    lapsShown = n;
+  }
+  var togoOn = false, togoShown = null;
+  function drawTogo(force) {
+    var box = document.getElementById('togo'), t = document.getElementById('togot'), d = lastData, txt = String(d.laps_to_go_text || '');
+    box.classList.toggle('up', lapsOn && (parseInt(d.lap_count, 10) || 0) > 0);
+    if (!togoOn || !txt) { box.classList.remove('on'); togoShown = null; return; }
+    if (txt === togoShown && !force) return;
+    var n = String(d.laps_to_go || ''), last = txt === 'LAST LAP' || txt === 'FINISH';
+    t.innerHTML = last ? txt : '<b>' + n + '</b>' + (n === '1' ? 'LAP' : 'LAPS') + ' TO GO';
+    box.classList.toggle('last', last);
+    if (box.classList.contains('on') && togoShown !== null) { t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); }
+    else requestAnimationFrame(function () { box.classList.add('on'); });
+    togoShown = txt;
+  }
+  window.lapsToGo = function () { togoOn = true; drawTogo(true); };
+  window.hideLapsToGo = function () { togoOn = false; drawTogo(); };
+  window.toggleLapsToGo = function () { togoOn = !togoOn; drawTogo(true); };
+  window.laps = function () { lapsOn = true; drawLaps(true); drawTogo(); };
+  window.hideLaps = function () { lapsOn = false; drawLaps(); drawTogo(); };
+  window.toggleLaps = function () { lapsOn = !lapsOn; drawLaps(true); drawTogo(); };
   var clk = { ms: 0, at: 0, run: false, dir: 1, digits: 2, text: '' }, wasRun = false;
   function race(ms, d) {
     var f = Math.pow(10, d), t = Math.floor(ms / (1000 / f)) / f, m = Math.floor(t / 60), s = t - m * 60, ss = s.toFixed(d);
@@ -46,6 +108,7 @@
     if (clk.run) requestAnimationFrame(draw);
   }
   window.onCgData = function (d) {
+    lastData = d; if (lapsOn) drawLaps(); drawTogo();
     var root = document.documentElement.style, ok = function (v) { return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '').trim()); };
     if (ok(d.comp_color1)) root.setProperty('--n', d.comp_color1.trim());
     if (ok(d.comp_color2)) root.setProperty('--hi', d.comp_color2.trim());
