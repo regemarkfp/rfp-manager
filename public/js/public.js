@@ -1100,8 +1100,13 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const m = [...(D.matches.live || []), ...(D.matches.upcoming || []), ...(D.matches.results || [])].find((x) => x.id === id);
     // reached inside the site while the match has a stream: load its watch page (once, should the server disagree)
     if (m && m.watch) { let seen = ''; try { seen = sessionStorage.getItem('rfp-mp') || ''; sessionStorage.setItem('rfp-mp', id + '|' + Date.now()); } catch (e) { seen = id + '|' + Date.now(); } const [sid, at] = seen.split('|'); if (!(sid === id && Date.now() - Number(at) < 8000)) { location.replace('/match/' + encodeURIComponent(id)); return el('div', { class: 'empty' }, 'Loading…'); } }
+    // share the match with friends (1.39.0): the match page, with its score while it is on
+    const mName = m ? (m.name || (m.teams || []).map((t) => t.name).filter(Boolean).join(' v ') || 'the match') : 'the match', mScore = m && m.score ? ` (${m.score})` : '';
+    const shareM = window.RFPShare ? window.RFPShare.button({ title: mName, url: '/match/' + encodeURIComponent(id),
+      text: m && m.status === 'Live' ? `${mName}${mScore} is live${m.watch ? ' – watch it' : ' – follow it'} on ${D.site || 'RegemarkFP'}` : m && m.status === 'Completed' ? `${mName}${mScore}: the result${m.watch ? ' and the replay' : ''} on ${D.site || 'RegemarkFP'}` : `${mName} on ${D.site || 'RegemarkFP'}` }) : null;
     const head = el('div', { class: 'match-head' }, el('a', { href: '/matches', 'data-nav': '' }, '‹ Matches'),
-      m && m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href, target: '_blank', rel: 'noopener' }, 'Full screen ↗') : null);
+      el('span', { style: { display: 'flex', gap: '8px', alignItems: 'center' } }, shareM,
+        m && m.watch ? el('a', { class: 'watch-btn' + (m.watch.live ? ' live' : ''), href: m.watch.href, target: '_blank', rel: 'noopener' }, 'Full screen ↗') : null));
     const muted = () => !!(D.me && (D.me.muted || []).includes(id));
     const muteBtn = D.me ? el('button', { class: 'follow sm' + (muted() ? '' : ' on'), title: 'Stop or start the updates of this match, whoever you follow', onclick: async (e) => {
       try { const on = !muted(); await post('/api/public/mute', { fixture: id, mute: on }); D.me.muted = on ? [...(D.me.muted || []), id] : (D.me.muted || []).filter((x) => x !== id); e.target.textContent = on ? '🔕 Muted' : '🔔 Updates on'; e.target.className = 'follow sm' + (on ? '' : ' on'); say(on ? 'No more updates about this match' : 'Updates for this match are back on'); } catch (err) { say(err.message); }
@@ -1555,7 +1560,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const paid = afterPayment(() => render());
     const head = [el('h1', { class: 'vod-title' }, v.title), el('div', { class: 'vod-meta' },
       el('a', { href: '/c/' + v.channel.slug, 'data-nav': '', class: 'row' }, avatar(v.channel.logo, v.channel.name, 'chlogo'), el('b', {}, v.channel.name)),
-      v.series ? el('a', { href: '/s/' + v.series.id, 'data-nav': '', class: 'sub' }, v.series.title + (v.label ? ' · ' + v.label : '')) : null, v.duration ? el('span', { class: 'sub' }, dur(v.duration)) : null)];
+      v.series ? el('a', { href: '/s/' + v.series.id, 'data-nav': '', class: 'sub' }, v.series.title + (v.label ? ' · ' + v.label : '')) : null, v.duration ? el('span', { class: 'sub' }, dur(v.duration)) : null,
+      // share it with friends, optionally from where it is now (1.39.0)
+      window.RFPShare ? el('span', { style: { marginLeft: 'auto' } }, window.RFPShare.button({ title: v.title, text: `Watch ${v.title} on ${D.site || v.channel.name}`, url: '/v/' + encodeURIComponent(v.id), time: () => (curMedia && +curMedia.currentTime) || 0 })) : null)];
     let stage;
     if (v.needs === 'processing') stage = el('div', { class: 'vod-lock' }, el('h2', {}, 'This video is being prepared'), el('p', {}, v.status === 'processing' ? `Almost there (${v.progress}%). Try again in a few minutes.` : 'It is not ready yet.'));
     else if (v.needs === 'password') {
@@ -1573,7 +1580,10 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       stage = el('div', { class: 'vod-stage locked', style: { backgroundImage: v.poster ? `url("${img(v.poster)}")` : '' } }, buyBox(opts, v));
     } else {
       const pb = playerBox();
-      const media = mediaFor(pb.stage, v.youtube ? { youtube: v.youtube, start: resumeAt(v.id, v.duration) } : { src: v.src, poster: v.poster });
+      // a shared link can start at a moment (?at=seconds, 1.39.0), else where this viewer stopped
+      const atS = Number(new URLSearchParams(location.search).get('at')) || 0;
+      const media = mediaFor(pb.stage, v.youtube ? { youtube: v.youtube, start: atS || resumeAt(v.id, v.duration) } : { src: v.src, poster: v.poster });
+      if (atS > 0 && !v.youtube) media.addEventListener('loadedmetadata', () => { try { media.currentTime = atS; } catch (e) { /* not seekable yet */ } }, { once: true });
       const over = el('div', { class: 'vod-next', style: { display: 'none' } });
       pb.stage.append(over);
       let lastSave = 0, counted = false, played = 0, timer = null;

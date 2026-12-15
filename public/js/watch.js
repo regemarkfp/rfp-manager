@@ -121,7 +121,7 @@
     const ch = info.channel || {};
     const subOn = pub && pub.subscribed;
     $('chrow').replaceChildren(el('a', { href: '/c/' + ch.slug }, ch.logo ? el('img', { class: 'logo', src: imgUrl(ch.logo), alt: '' }) : null, el('div', {}, el('b', {}, ch.name || ''), el('div', { class: 'dim small' }, pub ? `${pub.subscribers} subscriber${pub.subscribers === 1 ? '' : 's'}` : ''))),
-      el('span', { class: 'sp' }), pub ? el('button', { class: 'sub' + (subOn ? ' on' : ''), onclick: subscribe }, subOn ? 'Subscribed ✓' : 'Subscribe') : null);
+      el('span', { class: 'sp' }), shareBtn(vod), pub ? el('button', { class: 'sub' + (subOn ? ' on' : ''), onclick: subscribe }, subOn ? 'Subscribed ✓' : 'Subscribe') : null);
     const vids = info.videos || [], mts = info.matches || [];
     const mList = mts.length && !hasLineup() ? [el('h3', {}, 'Matches'), el('div', { class: 'vids' }, mts.map((m) => el('a', { href: '?m=' + encodeURIComponent(m.fixture), class: m.fixture === matchId ? 'on' : '' }, el('b', {}, m.title), el('small', {}, (m.live ? 'so far · ' : '') + dur(m.duration)))))] : [];
     // the match being streamed: live score and stats under the picture (the picture covers them in full screen)
@@ -173,6 +173,13 @@
   async function loadPublic() {
     if (!info || !info.channel || info.access !== 'Public') return;
     try { const r = await fetch('/api/public/c/' + encodeURIComponent(info.channel.slug)); if (r.ok) { pub = await r.json(); header(); } } catch (e) { /* no channel page */ }
+  }
+  // share this stream, replay or match with friends (1.39.0)
+  function shareBtn(vod) {
+    if (!window.RFPShare) return null;
+    const t = vod && info.vod && info.vod.title ? info.vod.title : info.title || '', site = info.site || 'RegemarkFP';
+    return window.RFPShare.button({ title: t, text: info.live && !vod ? `Watch ${t} live on ${site}` : `Watch ${t} on ${site}`, url: () => location.href,
+      time: () => { const v = !info.live || vod ? document.querySelector('#stage video') : null; return v ? v.currentTime : 0; } });
   }
   async function subscribe() {
     if (!pub.signedIn) { location.href = '/?signin=1&next=' + encodeURIComponent(location.pathname + location.search); return; }
