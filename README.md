@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.39.0
+
+- **Share button** on live streams, videos (VOD) and matches, beside Subscribe on the watch page, under the title of a video and at the top of a match page. On a phone or tablet it opens the phone's own share sheet (WhatsApp, Messages, Instagram …); on a computer a small panel with **WhatsApp, Facebook, X, Telegram, Email** and the link to **Copy**. The message names the match with its score while it is live or finished ("DEMO HIGH v TEST COLLEGE (12 – 7) is live – watch it on RegemarkFP"), and a video can be shared **from the moment it is at** (Start at 12:34 → `?at=754`; videos now start there). The link is clean (no sign-in or embed leftovers) and shows its preview picture and title in WhatsApp and on social media.
+- The watch page's scripts now carry the version too, so viewers get the new page straight after an update.
+
 ### 1.38.0
 
 - **Laps on the race clock.** The scorer's Track page has a **LAP** button (key L) next to START / STOP: press it as the leader passes the line. The laps are listed under the clock (✕ removes the last one) and Reset clears them. Race Clock buttons in Graphics control: **Lap** shows the last lap above the clock the way World Athletics do – a dark box *LAP 59.73* and a white box with the race time at that lap – and the next one slides in as it comes; **Laps to go** shows *3 LAPS TO GO* … *LAST LAP* above it, worked out from the event's distance on a 400 m track (1500m: 4, 5000m: 13, 4x400m: 4) and one fewer with every LAP. New fields: `lap_count`, `lapN_time`, `lapN_split`, `lap_last_*`, `lap_total`, `laps_to_go`, `laps_to_go_text`.
