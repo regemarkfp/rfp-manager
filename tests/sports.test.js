@@ -10,7 +10,7 @@ const Schema = require('../shared/schema');
 
 test('sports rules engine: CricketCG\'s rule checks plus the federation rules', () => {
   const out = execFileSync(process.execPath, [path.join(__dirname, 'sports-rules.js')], { encoding: 'utf8' });
-  assert.match(out, /\b87 passed, 0 failed/);
+  assert.match(out, /\b89 passed, 0 failed/);
 });
 
 test('one summary, log table and player statistics across every sport', () => {

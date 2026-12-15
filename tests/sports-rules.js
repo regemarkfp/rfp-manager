@@ -151,12 +151,16 @@ const pts = (team, n, how) => Array.from({ length: n }, () => ev('point', { team
 {
   const su = setup('athletics');
   su.ath = { current: 'e1', events: [{ id: 'e1', name: "Men's 100m", round: 'Final', kind: 'track', entries: [
-    { id: 'r1', lane: 4, name: 'Akani Simbine', team: 'RSA', pb: '9.82' }, { id: 'r2', lane: 5, name: 'Other Runner', team: 'KEN' }, { id: 'r3', lane: 3, name: 'Third Guy', team: 'USA' }] },
+    { id: 'r1', lane: 4, name: 'Alex Demo', team: 'RSA', pb: '9.82' }, { id: 'r2', lane: 5, name: 'Other Runner', team: 'KEN' }, { id: 'r3', lane: 3, name: 'Third Guy', team: 'USA' }] },
     { id: 'e2', name: 'Long jump', kind: 'field', entries: [{ id: 'j1', name: 'Jumper One' }, { id: 'j2', name: 'Jumper Two' }] }] };
   let v = S.compute(su, []);
   eq(v.flat.sl1_lane, '3', 'start list by lane');
   v = S.compute(su, [ev('result', { eventId: 'e1', entry: 'r1', value: '9.95', note: 'SB' }), ev('result', { eventId: 'e1', entry: 'r2', value: '10.01' }), ev('result', { eventId: 'e1', entry: 'r3', value: 'DNF' })]);
-  eq([v.flat.rs1_name, v.flat.rs1_rank, v.flat.rs2_rank, v.flat.rs3_result, v.flat.ath_winner_result], ['AKANI SIMBINE', '1', '2', 'DNF', '9.95'], 'results ranking + DNF last');
+  eq([v.flat.rs1_name, v.flat.rs1_rank, v.flat.rs2_rank, v.flat.rs3_result, v.flat.ath_winner_result], ['ALEX DEMO', '1', '2', 'DNF', '9.95'], 'results ranking + DNF last');
+  eq([v.flat.rs1_medal, v.flat.rs2_medal, v.flat.rs3_medal], ['#d4af37', '#c3c9d1', ''], 'medal colours in a final (no medal for a DNF)');
+  su.ath.events[0].round = 'Heat 2';
+  v = S.compute(su, [ev('result', { eventId: 'e1', entry: 'r1', value: '9.95' })]);
+  eq(v.flat.rs1_medal, '', 'no medal colours in a heat');
   su.ath.current = 'e2';
   v = S.compute(su, [ev('attempt', { eventId: 'e2', entry: 'j1', value: '7.80' }), ev('attempt', { eventId: 'e2', entry: 'j1', value: 'X' }), ev('attempt', { eventId: 'e2', entry: 'j2', value: '8.01' })]);
   eq([v.flat.rs1_name, v.flat.rs1_result, v.flat.rs2_attempts], ['JUMPER TWO', '8.01', '7.80 X'], 'field best attempt ranking');

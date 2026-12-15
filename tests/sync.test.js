@@ -131,3 +131,33 @@ test('a team created offline at the venue is claimed online on first link; other
   // The local password still works after the account synced with the website copy.
   assert.equal((await client(pc.url).post('/api/auth/login', { email: 'ruan@example.com', password: 'local pass 1' })).status, 200);
 });
+
+// 1.37.0: an athletics meeting's events edited on the website reach the production PC's scorer, also while the PC is scoring
+// (it writes the same match record with every score) and when the PC's write is the newer one
+test('athletics events from the website reach the PC scorer and survive its scoring writes', async (t) => {
+  const { cloud, web, team, key } = await world(t);
+  assert.equal((await web.put(`/api/docs/fixture/fixture_ath?team=${team}`, { data: { sport: 'Athletics', name: 'Demo meet', startDate: '2026-10-10' } })).status, 200);
+  const { pc, c } = await machine(t, cloud, key);
+  await until(async () => !!(await pc.store.get('fixture_ath')), 6000, 'fixture on the PC');
+  assert.equal((await c.post('/api/auth/login', { email: 'ruan@example.com', password: 'correct horse' })).status, 200);
+  const sc = await liveClient(pc, { cookie: c.cookie(), fixture: 'fixture_ath', role: 'sport' });
+  t.after(() => sc.close());
+  const evs = () => ((((sc.state || {}).sport || {}).setup || {}).ath || {}).events || [];
+  const item = (num, discipline, area, name) => ({ id: 'it' + num, num, discipline, gender: 'Boys', age: 'U14', area, time: '09:' + num + '0', athletes: [{ id: 'a' + num, name }] });
+  let r = await web.put(`/api/fixtures/fixture_ath/programme?team=${team}`, { programme: [item('1', '100m', 'Track', 'Alex Demo')] });
+  assert.equal(r.status, 200);
+  await until(async () => ((await pc.store.get('fixture_ath')).data.programme || []).length === 1, 8000, 'events on the PC');
+  await until(() => evs().length === 1, 8000, 'first event in the PC scorer');
+  assert.equal(evs()[0].time, '09:10');
+  // the PC scores: its match record (with the old events) is written after the website's next change
+  const st = sc.state.sport;
+  await sc.send('sport', 'apply', { version: st.version, setup: st.setup, events: [{ id: 'x1', type: 'result', eventId: evs()[0].id, entry: 'a1', value: '12.00', t: Date.now() }] });
+  r = await web.put(`/api/fixtures/fixture_ath/programme?team=${team}`, { programme: [item('1', '100m', 'Track', 'Alex Demo'), item('2', 'Long Jump', 'Long Jump', 'Sam Sample')] });
+  const pd = await pc.store.get('fixture_ath');
+  await pc.put({ ...pd, data: { ...pd.data, note: 'scored' }, updatedAt: Date.now() + 30000 });     // a newer PC write with the old events
+  await until(() => evs().length === 2, 10000, 'second event in the PC scorer');
+  await until(async () => ((await cloud.store.get('fixture_ath')).data.programme || []).length === 2 && (await cloud.store.get('fixture_ath')).data.live, 10000, 'website keeps the events and gets the score');
+  // a deleted event leaves the scorer
+  await web.put(`/api/fixtures/fixture_ath/programme?team=${team}`, { programme: [item('2', 'Long Jump', 'Long Jump', 'Sam Sample')] });
+  await until(() => evs().length === 1 && evs()[0].discipline === 'Long Jump', 10000, 'deleted event gone from the scorer');
+});
