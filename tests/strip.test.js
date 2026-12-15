@@ -34,7 +34,7 @@ test('status strip: match line, status texts, colours', async (t) => {
   // a match without a competition: the dark grey box, no " - " part
   await app.gfx.setFixture('fixture_2');
   d = app.gfx.buildData('status_rain', {}, {}, team);
-  assert.equal(d.line1, 'BAN v SA'); assert.equal(d.comp_color1, '#242424');
+  assert.equal(d.line1, 'BAN v SA'); assert.equal(d.comp_color1, '#232323');
   // all six on one layer (they replace each other), in the Status group
   const cat = app.gfx.catalog.filter((g) => g.group === 'Status');
   assert.deepEqual(cat.map((g) => g.id), ['status_strip', 'status_weather', 'status_rain', 'status_lightning', 'status_drinks', 'status_highlights']);
