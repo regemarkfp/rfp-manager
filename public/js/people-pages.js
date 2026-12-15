@@ -159,10 +159,16 @@
         h('div', { class: 'spread' }, h('h2', {}, 'Events'),
           h('span', { class: 'dim small' }, rows.length ? `${rows.length} event${rows.length === 1 ? '' : 's'} · ${live} live · ${done} finished` : 'No events yet')),
         rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't meet-events' },
-          h('thead', {}, h('tr', {}, ['Item no.', 'Item', 'Age group', 'Field of play', 'Heats', 'Athletes', 'Status', ''].map((x, i) => h('th', { class: i === 4 || i === 5 ? 'n' : '' }, x)))),
+          h('thead', {}, h('tr', {}, ['Item no.', 'Time', 'Item', 'Age group', 'Field of play', 'Heats', 'Athletes', 'Status', ''].map((x, i) => h('th', { class: i === 5 || i === 6 ? 'n' : '' }, x)))),
           h('tbody', {}, rows.map(({ it, s }) => h('tr', { class: s.status === 'Currently live' ? 'meet-live' : '' },
             h('td', { class: 'mono' }, s.num || '–'),
-            h('td', {}, h('b', {}, s.name || 'Unnamed event'), s.time ? h('span', { class: 'dim small' }, ' · ' + s.time) : null),
+            // the time of the event, typed in the list (1.37.0)
+            h('td', {}, can ? h('input', { type: 'time', class: 'meet-time', value: it.time || '', 'aria-label': 'Time of ' + (s.name || 'the event'), onchange: async (e) => {
+              it.time = e.target.value;
+              try { list = await saveProgramme(doc, list, form); toast(`${s.name}: ${it.time || 'no time'}`); } catch (er) { oops(er); }
+              paint();
+            } }) : h('span', { class: 'mono' }, s.time || '–')),
+            h('td', {}, h('b', {}, s.name || 'Unnamed event')),
             h('td', {}, s.age),
             h('td', {}, s.area || h('span', { class: 'dim' }, '–')),
             h('td', { class: 'n' }, String(s.heats)),
@@ -172,11 +178,18 @@
               try { list = await saveProgramme(doc, list, form); toast(`${s.name}: ${it.status}`); } catch (er) { oops(er); }
               paint();
             } }, Meet.STATUSES.map((x) => h('option', { value: x, selected: x === s.status }, x))) : h('span', { class: 'pill ' + (STATUS_CLASS[s.status] || '') }, s.status)),
-            h('td', { class: 'n' }, can ? h('button', { class: 'sm', onclick: () => setupItem(it) }, 'Setup item') : null)))))) : h('p', { class: 'dim' }, can ? 'Add the events of the meeting: each one gets its field of play, age group and start list; the heats are made from the start list.' : 'No events yet.'),
+            h('td', { class: 'n nowrap' }, can ? [h('button', { class: 'sm', onclick: () => setupItem(it) }, 'Setup item'), ' ',
+              h('button', { class: 'ghost sm danger', title: 'Delete this event', 'aria-label': 'Delete ' + (s.name || 'event'), onclick: () => removeItem(it) }, '✕')] : null)))))) : h('p', { class: 'dim' }, can ? 'Add the events of the meeting: each one gets its field of play, age group and start list; the heats are made from the start list.' : 'No events yet.'),
         can ? h('div', { class: 'row', style: { marginTop: '10px' } },
           h('button', { class: 'primary', onclick: () => { const it = newItem(); setupItem(it, true); } }, '+ Event'),
           venueAreas(doc.data).length ? null : h('span', { class: 'dim small' }, doc.data.venue ? 'Tip: give the venue its athletics field of play areas (Venue → Athletics) to choose them here.' : 'Tip: choose the venue (When & where) to pick its fields of play.')) : null);
     };
+    // delete an event (and its start list) from the list (1.37.0); the scorer drops its heats with the next sync
+    async function removeItem(it) {
+      if (!(await confirmBox(`Delete ${Meet.nameOf(it) || 'this event'} and its start list?`))) return;
+      try { list = await saveProgramme(doc, list.filter((x) => x.id !== it.id), form); toast('Event deleted'); } catch (er) { oops(er); }
+      paint();
+    }
     const nextNum = () => String(Math.max(0, ...list.map((x) => parseInt(x.num, 10) || 0)) + 1);
     const newItem = () => { const prev = list[list.length - 1] || {}; return { id: Meet.uid(), num: nextNum(), discipline: '', gender: prev.gender || '', age: prev.age || 'Open', round: 'Final', area: '', time: '', status: 'Upcoming', lanes: '', seeding: 'pb', athletes: [] }; };
 
