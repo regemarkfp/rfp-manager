@@ -605,8 +605,8 @@
     const x = v.extra, { field, fields, evs, c } = athPick(v);
     const dg = x.clockDigits === undefined || x.clockDigits === null || x.clockDigits === '' ? 2 : +x.clockDigits;
     const clockRow = `<div class="row" style="justify-content:center;margin-top:12px;gap:14px"><span class="muted">RACE CLOCK</span><div class="clock" data-sclock="game" style="min-width:3.6em;text-align:right">--:--</div>
-      <button class="btn go" id="ck-toggle">START / STOP <span class="kbd">Space</span></button><button class="btn" id="ck-zero">Reset to 0</button>
-      <select id="ck-digits" style="width:auto" title="Decimals on the race clock (scorer and graphics)">${[[0, '9'], [1, '9.8'], [2, '9.87'], [3, '9.876']].map(([n, l]) => `<option value="${n}" ${n === dg ? 'selected' : ''}>${l}</option>`).join('')}</select></div>`;
+      <button class="btn go" id="ck-toggle">START / STOP <span class="kbd">Space</span></button><button class="btn" id="ck-lap" title="Lap: the time now, for the graphics (L)">LAP <span class="kbd">L</span></button><button class="btn" id="ck-zero">Reset to 0</button>
+      <select id="ck-digits" style="width:auto" title="Decimals on the race clock (scorer and graphics)">${[[0, '9'], [1, '9.8'], [2, '9.87'], [3, '9.876']].map(([n, l]) => `<option value="${n}" ${n === dg ? 'selected' : ''}>${l}</option>`).join('')}</select></div>${(() => { const g = (sm().clocks || {}).game || {}, l = g.laps || []; return `<div class="row small" style="justify-content:center;gap:12px;margin-top:6px;flex-wrap:wrap" id="ck-laps">${l.length ? l.map((ms, i) => `<span><span class="muted">LAP ${i + 1}</span> <b>${esc(CG.raceClock(ms - (i ? l[i - 1] : 0), dg))}</b> <span class="muted">(${esc(CG.raceClock(ms, dg))})</span></span>`).join('') + ' <button class="btn sm ghost" id="ck-lapundo" title="Remove the last lap">✕ last lap</button>' : '<span class="muted">Laps: press LAP (L) as the leader passes the line – Graphics control shows them on the race clock.</span>'}</div>`; })()}`;
     const liveHere = ((x.fields || []).find(f => f.area === field) || {}).live;
     const tabs = `<div class="ath-fields">${fields.map(f => { const lf = (x.fields.find(y => y.area === f) || {}).live; return `<button class="btn ${f === field ? 'on' : ''}" data-afield="${esc(f)}">${esc(f)}${lf ? ' <span class="ath-dot" title="Live athlete on the graphics PC">●</span>' : ''}</button>`; }).join('')}</div>`;
     const pick = `<div class="row" style="gap:10px;margin-top:10px;flex-wrap:wrap"><select id="ath-ev" style="min-width:280px;max-width:100%">${evs.map(e => `<option value="${esc(e.id)}" ${c && c.id === e.id ? 'selected' : ''}>${e.num ? '#' + esc(e.num) + ' · ' : ''}${esc(e.name)}${e.round ? ' · ' + esc(e.round) : ''}${e.time ? ' · ' + esc(e.time) : ''} (${e.results}/${e.entries})${e.complete ? ' ✓' : e.status === 'Currently live' ? ' ●' : ''}</option>`).join('') || '<option value="">No events at this field</option>'}</select>
@@ -651,6 +651,8 @@
     const sel = $('#ath-ev'); if (sel) sel.onchange = () => { CG.store.set('athEv:' + field, sel.value); render(); };
     const ck = $('#ck-toggle'); if (ck) ck.onclick = () => clock('toggle');
     const cd = $('#ck-digits'); if (cd) cd.onchange = () => CG.send('sport', 'athClock', { digits: +cd.value }).catch(e => CG.toast(e.message, 'err'));
+    const cl = $('#ck-lap'); if (cl) cl.onclick = () => CG.send('sport', 'clock', { name: 'game', action: 'lap' }).catch(e => CG.toast(e.message, 'err'));
+    const cu = $('#ck-lapundo'); if (cu) cu.onclick = () => CG.send('sport', 'clock', { name: 'game', action: 'lapUndo' }).catch(e => CG.toast(e.message, 'err'));
     const cz = $('#ck-zero'); if (cz) cz.onclick = () => CG.send('sport', 'clock', { name: 'game', action: 'reset', dir: 1, limitMs: 0, startMs: 0, stopAtLimit: false }).catch(() => { });
     const un = $('#ath-unlive'); if (un) un.onclick = () => commit(setup => { const l = Object.assign({}, setup.ath.live || {}); delete l[field]; setup.ath.live = l; });
     if (!c) return;
@@ -699,6 +701,7 @@
     const v = view(); if (!v) return;
     if (v.kind === 'athletics' && !document.getElementById('ck-toggle')) return;   // field pages: no race clock
     if (e.key === ' ' && (v.kind === 'timed' || v.kind === 'athletics')) { e.preventDefault(); clock('toggle'); }
+    if ((e.key === 'l' || e.key === 'L') && v.kind === 'athletics' && document.getElementById('ck-lap')) { e.preventDefault(); CG.send('sport', 'clock', { name: 'game', action: 'lap' }).catch(er => CG.toast(er.message, 'err')); }
     if (v.kind === 'sets' && (e.key === 'q' || e.key === 'Q')) addEvent({ type: 'point', team: 'A', how: '' });
     if (v.kind === 'sets' && (e.key === 'p' || e.key === 'P')) addEvent({ type: 'point', team: 'B', how: '' });
   });
