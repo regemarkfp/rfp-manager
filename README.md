@@ -33,6 +33,17 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.37.0
+
+- **Athletics events: times and delete in the list.** The Events card on an athletics fixture has a **Time** column you type straight into (saved as you change it) and a **✕** on every event to delete it with its start list (Setup item → Delete event still works).
+- **Events now reach the production PC's scorer, also while it scores.** The PC writes the match record with every score, and that newer record used to win over events edited on the website, so new, changed or deleted events never arrived (and could vanish from the website too). The events now carry the time they were last edited and sync keeps the newest events whichever side wrote the record last; the scorer, Graphics control and the match centre follow straight away.
+- **Race clock in the status strip look** (Athletics → Race Clock, new template `athclock`): bottom right, the event and round in the dark box, the time in the accent box. It runs by itself between updates with the race decimals (9.87, 1:45.32) and flashes when it stops on the time. The RFP Athletics CG Motion package has the same look.
+
+### 1.36.0
+
+- **Athletics graphics package (RFP Athletics, CG Motion).** Two new graphics in the Athletics group: **Field Standings (FS)** (`ath_field_fs`: position, athlete, team, the series with X and –, best mark, PB / SB) and **Medallists (FS)** (`ath_medals_fs`: gold in the middle, silver left, bronze right). Put the package's theme folder (one CasparCG template per graphic id) in a theme and all nine athletics graphics play in the RFP look.
+- New fields `rs1_medal` … `rs16_medal`: gold, silver or bronze for the first three of a final (none in heats, semis or qualifying, none for a DNF / DQ) – the medal-coloured position boxes WA use.
+
 ### 1.35.0
 
 - **Athletics: a scorer per field of play.** The scorer's Score page for an athletics meeting has a **tab for the Track and every field** (the fields of play the events are at: Long Jump, High Jump, Shot Put …). Each unit – a laptop, tablet or phone with RFP Production controller in scoring mode, signed in with the same account or a scorer's own, over the internet – remembers its tab, so it opens on its own field (the Track the first time). At the top of each field a **dropdown of that field's events only**, starting on the live one (or the next one not finished); *Use for graphics* makes it the event the graphics show.
