@@ -430,6 +430,54 @@
     }
 
     // versions: GitHub's (synced) and the ones loaded straight here
+    // downloads per day (1.44.0): a bar per day, stacked by platform, for one app or all of them
+    const PLAT = [['windows', 'Windows', '#3b82f6'], ['mac', 'Mac', '#a3a3a3'], ['linux', 'Linux', '#f59e0b'], ['other', 'Other', '#8b5cf6']];
+    function downloadsWin(list, slug = '') {
+      const body = h('div', { class: 'dlstats' });
+      const pick = h('select', {}, h('option', { value: '' }, 'All apps'), list.map((p) => h('option', { value: p.slug }, p.name)));
+      const span = h('select', {}, [[14, 'Last 14 days'], [30, 'Last 30 days'], [90, 'Last 90 days'], [365, 'Last year']].map(([v, t]) => h('option', { value: v }, t)));
+      pick.value = slug; span.value = '30';
+      const out = h('div', {}, h('p', { class: 'dim' }, 'Loading…'));
+      const tile = (n, label) => h('div', { class: 'dltile' }, h('b', {}, String(n)), h('span', { class: 'dim small' }, label));
+      const fmtDay = (d, o = { day: 'numeric', month: 'short' }) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', o);
+      function chart(days) {
+        const W = 760, H = 230, L = 34, B = 26, T = 10, max = Math.max(4, ...days.map((d) => d.n));
+        const step = Math.pow(10, Math.floor(Math.log10(max))) * (max / Math.pow(10, Math.floor(Math.log10(max))) > 5 ? 2 : max / Math.pow(10, Math.floor(Math.log10(max))) > 2 ? 1 : 0.5);
+        const top = Math.max(step, Math.ceil(max / step) * step), cw = (W - L - 4) / days.length, y = (v) => T + (H - T - B) * (1 - v / top);
+        const ns = 'http://www.w3.org/2000/svg', el = (t, a = {}, ...kids) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); kids.forEach((c) => e.append(c)); return e; };
+        const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, width: '100%', role: 'img', 'aria-label': 'Downloads per day' });
+        for (let v = 0; v <= top + 1e-9; v += step) { svg.append(el('line', { x1: L, x2: W - 4, y1: y(v), y2: y(v), stroke: 'currentColor', 'stroke-opacity': v ? 0.1 : 0.3 }), el('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: 'currentColor', 'fill-opacity': 0.6 }, String(Math.round(v * 10) / 10))); }
+        const every = Math.ceil(days.length / 10);
+        days.forEach((d, i) => {
+          const x = L + i * cw, bw = Math.max(2, cw * 0.72), g = el('g', {});
+          let acc = 0;
+          for (const [k, , c] of PLAT) { const v = (d.p || {})[k] || 0; if (!v) continue; const y0 = y(acc), y1 = y(acc + v); g.append(el('rect', { x: x + (cw - bw) / 2, y: y1, width: bw, height: Math.max(0, y0 - y1 - (acc ? 0 : 0)), fill: c, rx: Math.min(2, bw / 4) })); acc += v; }
+          const parts = PLAT.filter(([k]) => (d.p || {})[k]).map(([k, t]) => `${t} ${d.p[k]}`).join(' · ');
+          g.append(el('rect', { x, y: T, width: cw, height: H - T - B, fill: 'transparent' }), el('title', {}, `${fmtDay(d.date, { weekday: 'short', day: 'numeric', month: 'short' })}: ${d.n} download${d.n === 1 ? '' : 's'}${parts ? '\n' + parts : ''}${d.app ? `\n${d.app} from the app's own update` : ''}`));
+          if (d.n && cw > 16) g.append(el('text', { x: x + cw / 2, y: y(d.n) - 4, 'text-anchor': 'middle', 'font-size': 10, fill: 'currentColor', 'fill-opacity': 0.8 }, String(d.n)));
+          if (i % every === 0 || i === days.length - 1) g.append(el('text', { x: x + cw / 2, y: H - 8, 'text-anchor': 'middle', 'font-size': 11, fill: 'currentColor', 'fill-opacity': 0.6 }, fmtDay(d.date)));
+          svg.append(g);
+        });
+        return svg;
+      }
+      const draw = async () => {
+        let r; try { r = await api('GET', `/api/software/downloads?slug=${encodeURIComponent(pick.value)}&days=${span.value}`); } catch (e) { out.replaceChildren(h('p', { class: 'dim' }, e.message)); return; }
+        const vers = Object.entries(r.versions).sort((a, b) => b[1] - a[1]), avg = r.total / r.days.length;
+        out.replaceChildren(
+          h('div', { class: 'dltiles' }, tile(r.today, 'today'), tile(r.total, 'in this period'), tile(avg >= 10 ? Math.round(avg) : avg.toFixed(1), 'a day on average'),
+            tile(r.best ? r.best.n : 0, r.best ? 'best day · ' + fmtDay(r.best.date) : 'best day'), tile(r.allTime, 'all time')),
+          h('div', { class: 'dlchart' }, chart(r.days)),
+          h('div', { class: 'row', style: { gap: '14px', flexWrap: 'wrap', margin: '4px 0 10px' } }, PLAT.filter(([k]) => k !== 'other' || r.platforms.other).map(([k, t, c]) => h('span', { class: 'small' }, h('i', { style: { display: 'inline-block', width: '10px', height: '10px', borderRadius: '2px', background: c, marginRight: '6px' } }), `${t} ${r.platforms[k] || 0}`)),
+            r.app ? h('span', { class: 'small dim' }, `${r.app} came from the app's own update check`) : null),
+          vers.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, h('th', {}, 'Version'), h('th', { class: 'right' }, 'Downloads'))), h('tbody', {}, vers.slice(0, 12).map(([v, n]) => h('tr', {}, h('td', {}, v === '?' ? 'unknown' : (pick.value ? 'v' : '') + v), h('td', { class: 'right' }, String(n))))))) : null,
+          h('p', { class: 'dim small' }, r.since ? `Counted per day since ${fmtDay(r.since, { day: 'numeric', month: 'long', year: 'numeric' })}. Downloads before that are only in the all-time total.` : 'Downloads are counted per day from this update on; earlier ones are only in the all-time total.'));
+      };
+      pick.onchange = draw; span.onchange = draw;
+      for (const x of [pick, span]) x.style.flex = '1 1 200px';
+      body.append(h('div', { class: 'row', style: { gap: '8px', marginBottom: '10px', flexWrap: 'wrap' } }, pick, span), out);
+      UI.modal({ title: 'Downloads per day', wide: true, body, actions: [{ label: 'Done' }] });
+      draw();
+    }
     function versionsWin(p) {
       const body = h('div', {});
       const draw = async () => {
@@ -467,7 +515,7 @@
 
     async function paint() {
       let r; try { r = await api('GET', '/api/software'); } catch (e) { box.replaceChildren(h('h2', {}, 'Software on the website'), h('p', { class: 'dim' }, e.message)); return; }
-      box.replaceChildren(h('div', { class: 'spread' }, h('h2', {}, 'Software on the website'), h('button', { class: 'primary', onclick: () => edit(null) }, '+ Add an app')),
+      box.replaceChildren(h('div', { class: 'spread' }, h('h2', {}, 'Software on the website'), h('div', { class: 'row', style: { gap: '8px' } }, r.list.length ? h('button', { onclick: () => downloadsWin(r.list) }, '📈 Downloads') : null, h('button', { class: 'primary', onclick: () => edit(null) }, '+ Add an app'))),
         h('p', { class: 'dim', style: { marginTop: 0 } }, `Publish a release on GitHub as usual: the website copies its installers (.exe, .msi, .dmg, .pkg, .AppImage, .deb, .rpm …), the app's icon and its screenshots to ${r.folder} every 6 hours (or now, with Sync). Or upload a version straight here with Versions.`),
         r.list.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' }, h('tbody', {}, r.list.map((p) => { const rel = (p.releasesAll || p.releases)[0], nm = (p.media || []).length; return h('tr', {},
           h('td', { style: { width: '48px' } }, iconOf(p)),
@@ -475,7 +523,7 @@
           h('td', { class: 'small' }, rel ? `v${rel.version} · ${rel.assets.length} file${rel.assets.length === 1 ? '' : 's'}${rel.manual ? ' · uploaded' : ''}` : 'no version yet', h('div', { class: 'dim small' }, `${p.repo ? 'synced ' + when(p.synced) + ' · ' : ''}${p.downloads} download${p.downloads === 1 ? '' : 's'} · ${nm} screenshot${nm === 1 ? '' : 's'}`)),
           h('td', { class: 'small' }, p.price ? 'R ' + p.price : 'Free'),
           h('td', { class: 'right nowrap' }, p.repo ? h('button', { class: 'sm', title: 'Copy the newest releases, icon and screenshots from GitHub now', onclick: async (e) => { e.target.disabled = true; try { const x = await api('POST', `/api/software/${p.slug}/sync`); toast(`${x.releases} release${x.releases === 1 ? '' : 's'}, ${x.copied} new file${x.copied === 1 ? '' : 's'}`); paint(); } catch (err) { oops(err); e.target.disabled = false; } } }, 'Sync') : null,
-            ' ', h('button', { class: 'sm', onclick: () => versionsWin(p) }, 'Versions'), ' ', h('button', { class: 'sm', onclick: () => mediaWin(p) }, 'Screenshots'),
+            ' ', h('button', { class: 'sm', title: 'Downloads per day', onclick: () => downloadsWin(r.list, p.slug) }, 'Downloads'), ' ', h('button', { class: 'sm', onclick: () => versionsWin(p) }, 'Versions'), ' ', h('button', { class: 'sm', onclick: () => mediaWin(p) }, 'Screenshots'),
             ' ', h('button', { class: 'sm', onclick: () => edit(p) }, 'Edit'), ' ', h('a', { class: 'btn sm', href: (App.cfg.siteUrl || '') + '/software/' + p.slug, target: '_blank', rel: 'noopener' }, 'View ↗'),
             ' ', h('button', { class: 'sm ghost danger', onclick: async () => { if (await confirmBox(`Take ${p.name} off the website? The copied files stay until the next clean-up.`, 'Remove')) { await api('DELETE', '/api/software/' + p.id).catch(oops); paint(); } } }, '✕'))); })))) : h('p', { class: 'dim' }, 'No apps yet.'));
     }
