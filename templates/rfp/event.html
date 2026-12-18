@@ -1,0 +1,162 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP event graphics (lower third, full screen)</title>
+<!-- Event graphics (1.40.0) for productions that are not a match: corporate events, conferences, awards, concerts …
+     One template, two layouts (data.layout):
+       lt  – a speaker: logo box, name (line1) in the main colour, title / company (line2) in the accent colour, bottom left
+             above the status strip. No logo: the boxes start straight at the left like the strip.
+       fs  – full screen: the main colour (and the background picture, darkened), the logo, title, subtitle in the accent
+             colour and text (body: one point per line; a line starting with a time "09:30 Welcome" shows the time in the accent).
+             The second logo (sponsor / organiser) bottom right.
+     Colours: event_color1 / event_color2 (else comp_color1 / comp_color2), texts on them event_text1 / event_text2.
+     Logos: event_logo, event_logo2, background event_bg (addresses). Every slant at 20°.
+     Test in a browser: event.html?demo (lower third) or event.html?demo=fs -->
+<meta name="rfp-fields" content="line1:Name, line2:Title, title:Title (full screen), subtitle:Subtitle (full screen), body:Text (full screen), event_color1:color, event_color2:color">
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-italic.woff) format('woff'); font-style: italic; }
+  :root { --c1: #232323; --c2: #00ff82; --t1: #ffffff; --t2: #111111; --ease: cubic-bezier(.65, 0, .25, 1); --out: cubic-bezier(.5, 0, .75, 0); }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; }
+  .lt, .fs { display: none; }
+  body[data-layout="lt"] .lt { display: block; }
+  body[data-layout="fs"] .fs { display: block; }
+
+  /* ---- lower third: 20° = 0.364 px across per px down */
+  .lt { position: absolute; left: 62px; top: 836px; height: 114px; }
+  .lt .bx { position: absolute; top: 0; white-space: nowrap; transition: clip-path .55s var(--ease);
+            clip-path: polygon(var(--lt) 0, var(--lt) 0, var(--lb) 100%, var(--lb) 100%); }
+  body.cg-in .lt .bx { clip-path: polygon(var(--lt) 0, 100% 0, calc(100% - var(--s)) 100%, var(--lb) 100%); }
+  body.cg-out .lt .bx { transition-duration: .35s; transition-timing-function: var(--out); }
+  .lt .logo { left: 0; width: 112px; height: 112px; background: #fff; --lt: 0px; --lb: 0px; --s: 40.8px; display: flex; align-items: center; justify-content: center; padding-right: 30px; }
+  .lt .logo img { max-width: 72px; max-height: 84px; object-fit: contain; }
+  .lt .name { top: 0; left: 94px; height: 72px; line-height: 74px; padding: 0 56px 0 42px; background: var(--c1); color: var(--t1); font-size: 48px; font-weight: 700; letter-spacing: .005em; --lt: 26.2px; --lb: 0px; --s: 26.2px; transition-delay: .1s; }
+  .lt .title { top: 78px; left: 78.5px; height: 36px; line-height: 37px; padding: 0 40px 0 30px; background: var(--c2); color: var(--t2); font-size: 25px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; --lt: 13.1px; --lb: 0px; --s: 13.1px; transition-delay: .22s; }
+  .lt .title.empty { display: none; }
+  .lt.nologo .logo { display: none; }
+  .lt.nologo .name { left: 0; --lt: 0px; padding-left: 22px; }
+  .lt.nologo .title { left: 0; --lt: 0px; padding-left: 22px; }
+  body.cg-out .lt .name { transition-delay: .08s; } body.cg-out .lt .logo { transition-delay: .16s; } body.cg-out .lt .title { transition-delay: 0s; }
+  .lt .name b, .lt .name strong { font-weight: 900; }
+  .swap { animation: sw .45s var(--ease); }
+  @keyframes sw { 0% { transform: translateY(60%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+
+  /* ---- full screen */
+  .fs { position: absolute; inset: 0; overflow: hidden; }
+  .fs .bg { position: absolute; inset: 0; background: var(--c1); opacity: 0; transition: opacity .5s ease; }
+  .fs .bg img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .fs .bg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--c1) 0%, color-mix(in srgb, var(--c1) 88%, transparent) 45%, color-mix(in srgb, var(--c1) 55%, transparent) 100%); }
+  body.cg-in .fs .bg { opacity: 1; }
+  body.cg-out .fs .bg { opacity: 0; transition-delay: .3s; transition-duration: .4s; }
+  /* slanted bars on the right (20°) */
+  .fs .bar { position: absolute; top: -20px; height: 1120px; transform: skewX(-20deg) translateX(120%); transition: transform .8s var(--ease); }
+  .fs .bar.b1 { right: 140px; width: 360px; background: var(--c2); opacity: .16; transition-delay: .1s; }
+  .fs .bar.b2 { right: 560px; width: 46px; background: var(--c2); opacity: .9; transition-delay: .2s; }
+  .fs .bar.b3 { right: -60px; width: 150px; background: var(--c2); opacity: .45; transition-delay: .25s; }
+  body.cg-in .fs .bar { transform: skewX(-20deg) translateX(0); }
+  body.cg-out .fs .bar { transform: skewX(-20deg) translateX(140%); transition-delay: 0s; transition-duration: .45s; transition-timing-function: var(--out); }
+  .fs .in { position: absolute; left: 150px; top: 0; bottom: 0; width: 1180px; display: flex; flex-direction: column; justify-content: center; color: var(--t1); }
+  .fs .rise { opacity: 0; transform: translateY(30px); transition: opacity .45s ease, transform .6s var(--ease); }
+  body.cg-in .fs .rise { opacity: 1; transform: none; }
+  body.cg-out .fs .rise { opacity: 0; transform: translateY(-16px); transition-delay: 0s !important; transition-duration: .3s; }
+  .fs .logo { height: 130px; margin-bottom: 56px; display: flex; align-items: center; }
+  .fs .logo img { max-height: 130px; max-width: 460px; object-fit: contain; }
+  .fs .logo.empty { display: none; }
+  .fs .ttl { font-size: 96px; line-height: 1.02; font-weight: 800; letter-spacing: -.005em; transition-delay: .25s; }
+  .fs .line { width: 170px; height: 14px; margin: 30px 0 26px; background: var(--c2); transform: skewX(-20deg) scaleX(0); transform-origin: left; transition: transform .55s var(--ease) .4s; }
+  body.cg-in .fs .line { transform: skewX(-20deg) scaleX(1); }
+  body.cg-out .fs .line { transform: skewX(-20deg) scaleX(0); transition-delay: 0s; transition-duration: .3s; }
+  .fs .sub { font-size: 40px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c2); transition-delay: .45s; }
+  .fs .sub.empty { display: none; }
+  .fs .body { margin-top: 34px; font-size: 36px; line-height: 1.42; font-weight: 600; color: color-mix(in srgb, var(--t1) 86%, transparent); transition-delay: .55s; }
+  .fs .body .ln { display: flex; gap: 26px; }
+  .fs .body .tm { color: var(--c2); font-weight: 700; min-width: 112px; font-variant-numeric: tabular-nums; }
+  .fs .logo2 { position: absolute; right: 150px; bottom: 100px; height: 96px; display: flex; align-items: center; transition-delay: .6s; }
+  .fs .logo2 img { max-height: 96px; max-width: 360px; object-fit: contain; }
+  .fs .logo2.empty { display: none; }
+</style>
+</head><body>
+<div class="lt" id="lt">
+  <div class="bx logo" id="ltLogoBox"><img id="ltLogo" alt=""></div>
+  <div class="bx name"><span id="ltName"></span></div>
+  <div class="bx title" id="ltTitleBox"><span id="ltTitle"></span></div>
+</div>
+<div class="fs">
+  <div class="bg" id="fsBg"></div>
+  <div class="bar b1"></div><div class="bar b2"></div><div class="bar b3"></div>
+  <div class="in">
+    <div class="logo rise" id="fsLogo"><img alt=""></div>
+    <div class="ttl rise" id="fsTitle"></div>
+    <div class="line"></div>
+    <div class="sub rise" id="fsSub"></div>
+    <div class="body rise" id="fsBody"></div>
+  </div>
+  <div class="logo2 rise" id="fsLogo2"><img alt=""></div>
+</div>
+<script src="lib/rfx.js"></script>
+<script>
+  (function () {
+    var q = location.search;
+    window.CG_DEMO = /demo=fs/.test(q)
+      ? { layout: 'fs', title: 'Annual Leadership Summit', subtitle: 'Day two · Programme', body: '09:00 Welcome and opening\n09:30 Keynote: the year ahead\n11:00 Panel: growing the region\n12:30 Lunch', event_color1: '#14213d', event_color2: '#fca311', event_text1: '#ffffff', event_text2: '#111111' }
+      : { layout: 'lt', line1: 'Jordan Example', line2: 'Chief Executive Officer', event_color1: '#14213d', event_color2: '#fca311', event_text1: '#ffffff', event_text2: '#111111' };
+  })();
+  var ok = function (v) { return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '').trim()); };
+  var last = {};
+  function setImg(box, url, hideClass) {
+    var img = box.tagName === 'IMG' ? box : box.querySelector('img');
+    url = String(url || '').trim();
+    if (!url) { box.classList.add(hideClass || 'empty'); img.removeAttribute('src'); return; }
+    box.classList.remove(hideClass || 'empty');
+    if (img.getAttribute('src') !== url) { img.onerror = function () { box.classList.add(hideClass || 'empty'); }; img.src = url; }
+  }
+  function txt(el, key, v) {
+    v = String(v == null ? '' : v);
+    if (last[key] === v) return;
+    RFPRich.set(el, v);
+    if (last[key] !== undefined && document.body.classList.contains('cg-in')) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+    last[key] = v;
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  window.onCgData = function (d) {
+    var root = document.documentElement.style;
+    var c1 = ok(d.event_color1) ? d.event_color1 : ok(d.comp_color1) ? d.comp_color1 : '', c2 = ok(d.event_color2) ? d.event_color2 : ok(d.comp_color2) ? d.comp_color2 : '';
+    var t1 = ok(d.event_text1) ? d.event_text1 : ok(d.comp_text1) ? d.comp_text1 : '', t2 = ok(d.event_text2) ? d.event_text2 : ok(d.comp_text2) ? d.comp_text2 : '';
+    if (c1) root.setProperty('--c1', c1.trim()); if (c2) root.setProperty('--c2', c2.trim());
+    if (t1) root.setProperty('--t1', t1.trim()); if (t2) root.setProperty('--t2', t2.trim());
+    var layout = d.layout === 'fs' ? 'fs' : 'lt';
+    document.body.setAttribute('data-layout', layout);
+    var logo = d.event_logo || d.comp_logo || '';
+    if (layout === 'lt') {
+      var lt = document.getElementById('lt');
+      setImg(document.getElementById('ltLogoBox'), logo, 'gone');
+      lt.classList.toggle('nologo', !String(logo).trim());
+      txt(document.getElementById('ltName'), 'l1', d.line1);
+      txt(document.getElementById('ltTitle'), 'l2', d.line2);
+      document.getElementById('ltTitleBox').classList.toggle('empty', !RFPRich.plain(d.line2 || '').trim());
+      return;
+    }
+    var bg = document.getElementById('fsBg'), bgUrl = String(d.event_bg || '').trim(), im = bg.querySelector('img');
+    if (bgUrl) { if (!im) { im = document.createElement('img'); im.alt = ''; bg.insertBefore(im, bg.firstChild); } if (im.getAttribute('src') !== bgUrl) im.src = bgUrl; } else if (im) im.remove();
+    setImg(document.getElementById('fsLogo'), logo);
+    setImg(document.getElementById('fsLogo2'), d.event_logo2 || '');
+    txt(document.getElementById('fsTitle'), 'ti', d.title);
+    var sub = document.getElementById('fsSub'); txt(sub, 'su', d.subtitle); sub.classList.toggle('empty', !RFPRich.plain(d.subtitle || '').trim());
+    // the text: one point per line; "09:30 Welcome" puts the time in the accent colour
+    var body = String(d.body == null ? '' : d.body);
+    if (last.bo !== body) {
+      var el = document.getElementById('fsBody'); el.innerHTML = '';
+      body.split(/\r?\n|<br\s*\/?>/i).forEach(function (line) {
+        if (!line.trim()) return;
+        var row = document.createElement('div'); row.className = 'ln';
+        var m = /^\s*(\d{1,2}[:h.]\d{2}(?:\s*[-–]\s*\d{1,2}[:h.]\d{2})?)\s+(.*)$/.exec(line);
+        if (m) { var tm = document.createElement('span'); tm.className = 'tm'; tm.textContent = m[1]; row.appendChild(tm); line = m[2]; }
+        var tx = document.createElement('span'); RFPRich.set(tx, line); row.appendChild(tx);
+        el.appendChild(row);
+      });
+      last.bo = body;
+    }
+  };
+</script>
+</body></html>
