@@ -555,7 +555,7 @@
     if (!p) return App.pages.notfound();
     const org = App.org();
     const sheet = h('div', { class: 'csx' }, h('p', { class: 'csx-note' }, 'Putting the call sheet together…'));
-    const H = (text, cls) => h('h3', { class: 'csx-h' + (cls ? ' ' + cls : '') }, text);
+    const H = (text, cls) => h('div', { class: 'csx-h' + (cls ? ' ' + cls : '') }, text);
     const table = (cols, rows, cls) => h('table', { class: 'csx-t' + (cls ? ' ' + cls : '') },
       h('thead', {}, h('tr', {}, cols.map((c) => h('th', { style: c.w ? { width: c.w } : {}, class: c.center ? 'c' : '' }, c.label)))), h('tbody', {}, rows));
     const td = (v, cls) => h('td', { class: cls || '' }, v);
@@ -583,13 +583,13 @@
         cs.weather.atText ? h('p', { class: 'csx-note' }, cs.weather.atText) : null);
       } else if (cs.weather && cs.weather.note) kids.push(h('p', { class: 'csx-note no-print' }, cs.weather.note));
       // crew
-      kids.push(H('Crew'));
+      kids.push(H('Crew', 'crew'));
       const crew = [];
       for (const g of cs.groups) {
         if (g.name || cs.groups.length > 1) crew.push(h('tr', { class: 'csx-group' }, h('td', { colspan: '5' }, h('b', {}, String(g.name || 'Crew').toUpperCase()), g.where ? `  (${g.where})` : '')));
         for (const r of g.rows) crew.push(h('tr', {}, td(h('b', {}, r.role)), td(r.name || 'To be confirmed'), td(tel(r.phone)), td(r.call, 'c'), td(r.tx, 'c')));
       }
-      kids.push(crew.length ? table([{ label: 'Role', w: '27%' }, { label: 'Name', w: '27%' }, { label: 'Contact' }, { label: 'Call time', center: true }, { label: 'TX time', center: true }], crew) : h('p', { class: 'csx-dim' }, 'No crew booked yet.'));
+      kids.push(crew.length ? table([{ label: 'Role', w: '27%' }, { label: 'Name', w: '27%' }, { label: 'Contact' }, { label: 'Call time', center: true }, { label: 'TX time', center: true }], crew, 'crew') : h('p', { class: 'csx-dim' }, 'No crew booked yet.'));
       // additional information
       if (cs.description || cs.info.length) kids.push(H('Additional information'), cs.description ? h('p', { class: 'csx-pre' }, cs.description) : null, cs.info.map(([k, v]) => h('p', {}, k ? h('b', {}, k + ': ') : null, v)));
       // own hospitals
