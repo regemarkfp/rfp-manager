@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.39.1
+
+- **Productions calendar, List view:** finished productions are left out – ones marked Completed or Cancelled, and ones whose last day has passed. Tick **Finished too** to see them again. In the Month view they stay on their days, greyed out. (Matches too follow the same rule.)
+
 ### 1.39.0
 
 - **Share button** on live streams, videos (VOD) and matches, beside Subscribe on the watch page, under the title of a video and at the top of a match page. On a phone or tablet it opens the phone's own share sheet (WhatsApp, Messages, Instagram …); on a computer a small panel with **WhatsApp, Facebook, X, Telegram, Email** and the link to **Copy**. The message names the match with its score while it is live or finished ("DEMO HIGH v TEST COLLEGE (12 – 7) is live – watch it on RegemarkFP"), and a video can be shared **from the moment it is at** (Start at 12:34 → `?at=754`; videos now start there). The link is clean (no sign-in or embed leftovers) and shows its preview picture and title in WhatsApp and on social media.
