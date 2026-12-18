@@ -33,6 +33,16 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.40.0
+
+- **Event graphics** for productions that are not a match or a church service (type Corporate, Conference, Awards, Concert, Wedding, Other …). The production page has a **Set on air** button, like a match. Graphics control then has an **Event** page:
+  - **Lower thirds:** a button for each speaker (name and title), or type a name and title. Double-click takes it.
+  - **Status strip:** STARTING SOON, WELCOME, BREAK – BACK SHORTLY, Q&A … plus your own texts, and the countdown.
+  - **Full screen:** a title, a line under it and text, one point per line. A line starting with a time ("09:30 Welcome") shows the time in the accent colour, so an agenda looks right.
+- **The event's look:** main and accent colours, a logo (beside the lower third and on the full screen), a second logo (sponsor, bottom right of the full screen) and a background picture. Set them on the production (Production → **Graphics**) or in Graphics control → **Look & speakers**, with the speakers and your own strip texts. The graphics follow straight away, also while on air.
+- New template `templates/rfp/event.html` (lower third and full screen, every slant at 20°). The strip is Ruan's status strip in the event's colours.
+- Setting a match on air takes the event off air and the other way round.
+
 ### 1.39.1
 
 - **Productions calendar, List view:** finished productions are left out – ones marked Completed or Cancelled, and ones whose last day has passed. Tick **Finished too** to see them again. In the Month view they stay on their days, greyed out. (Matches too follow the same rule.)
