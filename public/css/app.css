@@ -260,6 +260,7 @@ table.cs-plain td { padding: 2px 26px 2px 0; }
 .cal-ev { font-size: 12px; padding: 2px 6px; border-radius: 4px; margin-bottom: 3px; background: #3a3a3a; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-ev:hover { filter: brightness(1.25); }
 .cal-ev.production { background: #2f4e6b; }
+.cal-ev.done { opacity: .45; }
 .cal-ev.fixture { background: #4b4b4b; }
 .cal-ev.booked { background: var(--accent); color: var(--on-accent); font-weight: 600; }
 @media (max-width: 700px) { .cal-day { min-height: 70px; padding: 2px; } .cal-ev { font-size: 10px; padding: 1px 3px; } .cal-head { font-size: 10px; padding: 4px; } }
