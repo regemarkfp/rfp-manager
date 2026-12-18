@@ -65,6 +65,21 @@ test('software: GitHub releases copied here, pages, downloads, paid apps, update
   assert.equal(dl.status, 200); assert.equal(dl.data.length, 3000); assert.match(dl.headers.get('content-disposition'), /attachment; filename="Replay-Setup-1.1.0.exe"/);
   assert.equal((await anon.get('/software/regemark-replay')).status, 200, 'the page');
   assert.equal((await admin.get('/api/software')).data.list[0].downloads, 1);
+  // downloads per day (1.44.0): a browser download and one from the app's own update check, by platform and version
+  await anon.get(page.releases[0].assets[1].url, { 'user-agent': 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130' });
+  assert.equal((await anon.get('/api/software/downloads')).status, 401);
+  const st = (await admin.get('/api/software/downloads?slug=regemark-replay&days=14')).data;
+  assert.equal(st.days.length, 14); assert.equal(st.today, 2); assert.equal(st.total, 2); assert.equal(st.allTime, 2);
+  assert.deepEqual(st.platforms, { windows: 1, linux: 1 }); assert.deepEqual(st.versions, { '1.1.0': 2 });
+  assert.equal(st.app, 1, 'the first download had no browser'); assert.equal(st.days[13].n, 2); assert.equal(st.days[0].n, 0);
+  assert.equal(st.since, st.days[13].date);
+  // an earlier day is listed in its place, and all apps together
+  await app.software.countDay('regemark-replay', { platform: 'mac' }, { version: '1.0.0' }, 'Mozilla/5.0', Date.now() - 3 * 86400e3);
+  const all = (await admin.get('/api/software/downloads?days=7')).data;
+  assert.equal(all.days.length, 7); assert.equal(all.days[3].n, 1); assert.equal(all.total, 3);
+  assert.deepEqual(all.versions, { 'Regemark Replay 1.1.0': 2, 'Regemark Replay 1.0.0': 1 });
+  assert.equal(all.best.n, 2);
+  assert.equal((await admin.get('/api/software/downloads?slug=nope')).status, 404);
   // the apps' update check
   const up = (await anon.get('/api/software/regemark-replay/latest')).data;
   assert.equal(up.version, '1.1.0'); assert.equal(up.assets[0].url, 'https://site.example/download/regemark-replay/v1.1.0/Replay-Setup-1.1.0.exe');
