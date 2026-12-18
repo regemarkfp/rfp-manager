@@ -130,8 +130,10 @@
     if (d.countdown_ms !== undefined) count = { ms: Number(d.countdown_ms) || 0, at: Date.now() };
     bind(); tick();
   };
-  window.play = function () { document.body.classList.remove('cg-out'); void document.body.offsetWidth; document.body.classList.add('cg-in'); };
-  window.stop = function () { document.body.classList.remove('cg-in'); document.body.classList.add('cg-out'); };
+  // a clean out frame (1.43.2): whatever a template's out animation leaves behind, 4 s after STOP nothing is shown
+  var cleanTimer = null;
+  window.play = function () { clearTimeout(cleanTimer); document.body.style.opacity = ''; document.body.classList.remove('cg-out'); void document.body.offsetWidth; document.body.classList.add('cg-in'); };
+  window.stop = function () { document.body.classList.remove('cg-in'); document.body.classList.add('cg-out'); clearTimeout(cleanTimer); cleanTimer = setTimeout(function () { if (document.body.classList.contains('cg-out')) document.body.style.opacity = '0'; }, 4000); };
   window.next = function () { if (typeof window.onCgNext === 'function') window.onCgNext(state); };
   window.cgState = state;
   setInterval(tick, 200);

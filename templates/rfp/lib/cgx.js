@@ -377,8 +377,11 @@
     if (Object.keys(CGX._changes).length) CGX.fire('change', CGX._changes);
     CGX._animOn = false;
   };
+  // a clean out frame (1.43.2): whatever a template's out animation leaves behind, 4 s after STOP nothing is shown
+  var cleanTimer = null;
   window.play = function () {
     CGX.playing = true;
+    clearTimeout(cleanTimer); document.body.style.opacity = '';
     document.body.classList.remove('cg-out');
     // force reflow so the "in" transition always runs
     void document.body.offsetWidth;
@@ -389,6 +392,7 @@
     CGX.playing = false;
     document.body.classList.remove('cg-in');
     document.body.classList.add('cg-out');
+    clearTimeout(cleanTimer); cleanTimer = setTimeout(function () { if (!CGX.playing) document.body.style.opacity = '0'; }, 4000);
     CGX.fire('stop');
   };
   window.next = function () { CGX.fire('next'); };
