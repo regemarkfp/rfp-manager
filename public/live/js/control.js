@@ -61,11 +61,14 @@
   const NAV = {
     // 1.21.9 (Ruan's design): the Match page's quick graphics live on Main / Bug, the rest under "All match graphics" there
     cricket: [['main', 'Main / Bug'], ['batting', 'Batting'], ['bowling', 'Bowling'], ['competition', 'Competition'], ['teams', 'Teams'], ['officials', 'Officials'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['weather', 'Weather'], ['production', 'Production']],
+    // a production on air as an event (1.40.0): corporate events, conferences, awards …
+    event: [['event', 'Event'], ['elook', 'Look & speakers'], ['custom', 'Captions']],
     sport: [['smain', 'Main / Bug'], ['sscores', 'Scores & Stats'], ['steams', 'Teams & Players'], ['sofficials', 'Officials'], ['sath', 'Athletics'], ['custom', 'Captions'], ['wipes', 'Wipes'], ['weather', 'Weather'], ['production', 'Production']],
   };
   let navMode = null;
   let bugDraft = null;      // text typed for the score bar strip, kept while the page redraws (1.21.15)
-  const mode = () => (CG.isSportMode() ? 'sport' : 'cricket');
+  const evOn = () => (st() && st().rfp && st().rfp.event) || null;
+  const mode = () => (evOn() ? 'event' : CG.isSportMode() ? 'sport' : 'cricket');
   function renderSide() {
     const m = mode();
     const items = NAV[m].filter(([p]) => p !== 'sath' || (CG.sportView() && CG.sportView().kind === 'athletics'));
@@ -136,6 +139,12 @@
     renderWeather(s.weather);
     renderLightning(s.lightning);
     $('#gc-title').textContent = r.title || r.name || '';
+    if (r.event) {                                   // an event on air (1.40.0)
+      $('#gc-title').textContent = String(r.event.name || '').toUpperCase();
+      $('#matchline').innerHTML = `<span class="acc">EVENT</span> - ${esc(String(r.event.type || 'Production').toUpperCase())}`;
+      renderMatchNav();
+      return;
+    }
     if (CG.isSportMode()) {
       const v = CG.sportView();
       $('#matchline').innerHTML = v ? `<span class="acc">${esc(v.periodLabel || '')}</span> - ${esc(v.flat.match_line)}` : 'No sport event set up';
@@ -247,7 +256,7 @@
     const center = $('#center');
     // Avoid wiping inputs the operator is typing in
     if (fromState && center.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) return;
-    const fn = pages[page] || pages.main;
+    const fn = pages[page] || evPages()[page] || pages.main;
     const scroll = center.scrollTop;
     center.innerHTML = '';
     center.appendChild(fn());
@@ -313,6 +322,128 @@
     $('#wxm-layer', el).onchange = e => { CG.store.set('wxLayer', e.target.value); renderCenter(); };
     $('#wxm-view', el).onchange = e => { CG.store.set('wxView', Number(e.target.value)); renderCenter(); };
     return el;
+  }
+
+  // ---- event pages (1.40.0): lower thirds for the speakers, the status strip and a full screen, in the event's look
+  const EV_STRIPS = ['STARTING SOON', 'WELCOME', 'WE ARE LIVE', 'BREAK - BACK SHORTLY', 'LUNCH BREAK', 'Q&A', 'PANEL DISCUSSION', 'AWARDS', 'THANK YOU FOR WATCHING'];
+  let evDraft = { name: '', title: '', strip: '', fsTitle: null, fsSub: '', fsBody: '' }, evPick = '';
+  const evSave = (patch, msg) => CG.send('rfp', 'eventSave', patch).then(() => { if (msg) CG.toast(msg, 'ok'); }).catch(e => CG.toast(e.message, 'err'));
+  function evPages() {
+    return {
+      event() {
+        const ev = evOn() || { people: [], strips: [] };
+        if (evDraft.fsTitle === null) evDraft.fsTitle = ev.name || '';
+        const strips = [...new Set(EV_STRIPS.concat(ev.strips || []))];
+        const el = h(`<div class="grid cols-2">
+          <div>
+            <div class="panel" data-seg><h4>LOWER THIRDS <span class="st">OFF AIR</span></h4>
+              ${(ev.people || []).length ? `<div class="gbtns">${ev.people.map((p, i) => `<button class="gbtn${evPick === 'p' + i ? ' sel' : ''}" data-person="${i}" title="Click: load · double-click: take"><span class="kind">LT</span><span class="nm">${esc(p.name)}</span><span class="ds">${esc(p.title)}</span></button>`).join('')}</div>`
+                : '<p class="small muted">No speakers yet: type one below and "Save as speaker", or add them on the Look &amp; speakers tab.</p>'}
+              <div class="stack" style="margin-top:10px">
+                <input type="text" id="ev-name" data-rich placeholder="Name" value="${esc(evDraft.name)}">
+                <input type="text" id="ev-title" data-rich placeholder="Title / company (optional)" value="${esc(evDraft.title)}">
+                <div class="row"><button class="btn" id="ev-lt-load">Load</button><button class="btn" id="ev-lt-take">Load &amp; TAKE</button><button class="btn ghost" id="ev-lt-save">Save as speaker</button></div>
+              </div>
+              <div style="display:none">${gbtn('event_lt')}</div>
+            </div>
+            <div class="panel" data-seg style="margin-top:12px"><h4>FULL SCREEN <span class="st">OFF AIR</span></h4>
+              <div class="stack">
+                <input type="text" id="ev-fs-title" data-rich placeholder="Title" value="${esc(evDraft.fsTitle)}">
+                <input type="text" id="ev-fs-sub" data-rich placeholder="Line under it (optional)" value="${esc(evDraft.fsSub)}">
+                <textarea id="ev-fs-body" rows="6" placeholder="Text: one point per line. A line starting with a time (09:30 Welcome) shows the time in the accent colour.">${esc(evDraft.fsBody)}</textarea>
+                <div class="row"><button class="btn" id="ev-fs-load">Load</button><button class="btn" id="ev-fs-take">Load &amp; TAKE</button></div>
+              </div>
+              <div style="display:none">${gbtn('event_fs')}</div>
+            </div>
+          </div>
+          <div>
+            <div class="panel" data-seg><h4>STATUS STRIP <span class="st">OFF AIR</span></h4>
+              <div class="gbtns">${strips.map(t => `<button class="gbtn${evPick === 's' + t ? ' sel' : ''}" data-strip="${esc(t)}" title="Click: load · double-click: take"><span class="kind">STRIP</span><span class="nm">${esc(t)}</span></button>`).join('')}</div>
+              <div class="row" style="margin-top:10px"><input type="text" id="ev-strip" class="grow" data-rich placeholder="Your own text" value="${esc(evDraft.strip)}">
+                <button class="btn" id="ev-strip-load">Load</button><button class="btn ghost" id="ev-strip-save">Save</button></div>
+              <div style="display:none">${gbtn('event_strip')}</div>
+              <div style="margin-top:12px">${gbtn('countdown', { label: 'Countdown (STARTING IN … to a time)' })}</div>
+            </div>
+            <div class="panel" style="margin-top:12px"><h4>EVENT ON AIR</h4>
+              <p class="small" style="margin:0 0 8px"><b>${esc(ev.name || '')}</b></p>
+              <div class="row"><a class="btn" href="/#/edit/production/${esc(ev.id || '')}">Production in RFP Manager ↗</a><button class="btn ghost" id="ev-off">Take the event off air</button></div>
+              <p class="small muted">Colours, logos and speakers: Look &amp; speakers tab. The graphics follow at once, also while on air.</p>
+            </div>
+          </div>
+        </div>`);
+        const v = id => $(id, el).value;
+        const keep = () => { evDraft = { name: v('#ev-name'), title: v('#ev-title'), strip: v('#ev-strip'), fsTitle: v('#ev-fs-title'), fsSub: v('#ev-fs-sub'), fsBody: v('#ev-fs-body') }; };
+        $$('input,textarea', el).forEach(i => i.addEventListener('input', keep));
+        const pick = (key, id, o) => { evPick = key; select(id, {}, o); $$('[data-person],[data-strip]', el).forEach(b => b.classList.toggle('sel', (b.dataset.person != null ? 'p' + b.dataset.person : 's' + b.dataset.strip) === key)); };
+        $$('[data-person]', el).forEach(b => {
+          const p = ev.people[Number(b.dataset.person)];
+          b.onclick = () => pick('p' + b.dataset.person, 'event_lt', { line1: p.name, line2: p.title });
+          b.ondblclick = () => { pick('p' + b.dataset.person, 'event_lt', { line1: p.name, line2: p.title }); take(); };
+        });
+        $$('[data-strip]', el).forEach(b => {
+          b.onclick = () => pick('s' + b.dataset.strip, 'event_strip', { line2: b.dataset.strip });
+          b.ondblclick = () => { pick('s' + b.dataset.strip, 'event_strip', { line2: b.dataset.strip }); take(); };
+        });
+        const ltLoad = () => { if (!v('#ev-name').trim()) { CG.toast('Type a name first', 'err'); return false; } pick('', 'event_lt', { line1: v('#ev-name').trim(), line2: v('#ev-title').trim() }); return true; };
+        $('#ev-lt-load', el).onclick = ltLoad;
+        $('#ev-lt-take', el).onclick = () => { if (ltLoad()) take(); };
+        $('#ev-lt-save', el).onclick = () => {
+          const name = v('#ev-name').trim(), title = v('#ev-title').trim();
+          if (!name) { CG.toast('Type a name first', 'err'); return; }
+          evDraft.name = ''; evDraft.title = '';
+          evSave({ gfxPeople: (ev.people || []).concat([{ name, title }]) }, name + ' saved');
+        };
+        const fsLoad = () => { pick('', 'event_fs', { title: v('#ev-fs-title'), subtitle: v('#ev-fs-sub'), body: v('#ev-fs-body') }); };
+        $('#ev-fs-load', el).onclick = fsLoad;
+        $('#ev-fs-take', el).onclick = () => { fsLoad(); take(); };
+        $('#ev-strip-load', el).onclick = () => { const t = v('#ev-strip').trim(); if (t) pick('', 'event_strip', { line2: t }); };
+        $('#ev-strip-save', el).onclick = () => { const t = v('#ev-strip').trim(); if (!t) return; evDraft.strip = ''; evSave({ gfxStrips: (ev.strips || []).concat([t]) }, 'Saved'); };
+        $('#ev-off', el).onclick = () => CG.send('rfp', 'onAirEvent', { productionId: '' }).then(() => CG.toast('Event off air', 'ok')).catch(e => CG.toast(e.message, 'err'));
+        return el;
+      },
+      // the look of the event and its speakers: saved on the production (Producers and Admins)
+      elook() {
+        const ev = evOn() || {};
+        const el = h(`<div class="grid cols-2">
+          <div class="panel"><h4>LOOK</h4>
+            <div class="stack">
+              <label class="small">NAME ON THE GRAPHICS<input type="text" id="el-name" placeholder="The production name" value="${esc(ev.name || '')}"></label>
+              <div class="row"><label class="small grow">MAIN COLOUR <input type="color" id="el-c1" value="${esc(ev.color1 || '#232323')}"></label>
+                <label class="small grow">ACCENT COLOUR <input type="color" id="el-c2" value="${esc(ev.color2 || '#00ff82')}"></label></div>
+              ${[['logo', 'LOGO (lower third, full screen)'], ['logo2', 'SECOND LOGO (sponsor, bottom right of the full screen)'], ['bg', 'FULL-SCREEN BACKGROUND PICTURE']].map(([k, l]) => `<label class="small">${l}<select data-img="${k}"><option value="">None</option>${ev[k] ? `<option value="${esc(ev[k])}" selected>Chosen now</option>` : ''}</select></label>`).join('')}
+              <p class="small muted" style="margin:0">Pictures come from the team's image library. Upload a new one in RFP Manager (production → Graphics) or Images.</p>
+              <div class="row"><button class="btn" id="el-save">Save look</button><a class="btn ghost" href="/#/edit/production/${esc(ev.id || '')}">Production ↗</a></div>
+            </div>
+          </div>
+          <div class="panel"><h4>SPEAKERS &amp; PEOPLE</h4>
+            <textarea id="el-people" rows="12" placeholder="One per line: Name | Title or company">${esc((ev.people || []).map(p => p.title ? p.name + ' | ' + p.title : p.name).join('\n'))}</textarea>
+            <h4 style="margin-top:12px">YOUR STATUS STRIP TEXTS</h4>
+            <textarea id="el-strips" rows="5" placeholder="One per line">${esc((ev.strips || []).join('\n'))}</textarea>
+            <div class="row" style="margin-top:8px"><button class="btn" id="el-psave">Save speakers &amp; texts</button></div>
+          </div>
+        </div>`);
+        fetch('api/picks' + (CG.query || '')).then(r => (r.ok ? r.json() : null)).then(pj => {
+          if (!pj) return;
+          $$('[data-img]', el).forEach(sel0 => {
+            const cur = sel0.value, groups = new Map();
+            for (const x of (pj.images || [])) { if (!/^\/media\/img_/.test(x.url)) continue; if (!groups.has(x.group)) groups.set(x.group, []); groups.get(x.group).push(x); }
+            sel0.innerHTML = '<option value="">None</option>' + [...groups].map(([g, l]) => `<optgroup label="${esc(g)}">${l.map(x => `<option value="${esc(x.url.replace('/media/', ''))}">${esc(x.label)}</option>`).join('')}</optgroup>`).join('');
+            sel0.value = cur; if (sel0.value !== cur && cur) sel0.insertAdjacentHTML('afterbegin', `<option value="${esc(cur)}" selected>Chosen now</option>`);
+          });
+        }).catch(() => { });
+        $('#el-save', el).onclick = () => {
+          const patch = { gfxName: $('#el-name', el).value.trim(), gfxColor1: $('#el-c1', el).value, gfxColor2: $('#el-c2', el).value };
+          $$('[data-img]', el).forEach(x => { patch['gfx' + { logo: 'Logo', logo2: 'Logo2', bg: 'Bg' }[x.dataset.img]] = x.value; });
+          if (patch.gfxName === (ev.name || '')) delete patch.gfxName;   // the production name stays the default
+          evSave(patch, 'Look saved');
+        };
+        $('#el-psave', el).onclick = () => {
+          const people = $('#el-people', el).value.split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf('|'); return i < 0 ? { name: l, title: '' } : { name: l.slice(0, i).trim(), title: l.slice(i + 1).trim() }; });
+          evSave({ gfxPeople: people, gfxStrips: $('#el-strips', el).value.split('\n').map(l => l.trim()).filter(Boolean) }, 'Saved');
+        };
+        return el;
+      },
+    };
   }
 
   const pages = {
