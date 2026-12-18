@@ -148,7 +148,7 @@
       { k: 'abbreviation', l: 'Abbreviation', t: 'text', inherit: 'abbreviation' }, { k: 'primaryColor', l: 'Primary colour', t: 'color', inherit: 'primaryColor' },
       { k: 'secondaryColor', l: 'Secondary colour', t: 'color', inherit: 'secondaryColor' }, { k: 'image', l: 'Logo', t: 'image', inherit: 'image' },
       { k: 'coach', l: 'Coach', t: 'text' },
-      { k: 'players', l: 'Players', t: 'list', help: 'Starter ticked = in the starting line-up by default; the scorer can change the line-up for each match.', fields: [{ k: 'number', l: 'No.', t: 'text', w: 70 }, { k: 'player', l: 'Player', t: 'ref', ref: 'player' }, { k: 'position', l: 'Position', t: 'text' },
+      { k: 'players', l: 'Players', t: 'list', help: 'Starter ticked = in the starting line-up by default; the scorer can change the line-up for each match.', fields: [{ k: 'number', l: 'No.', t: 'text', w: 70 }, { k: 'player', l: 'Player', t: 'ref', ref: 'player', quickEdit: true }, { k: 'position', l: 'Position', t: 'text' },
         { k: 'positionType', l: 'Type', t: 'combo', opts: POSITION_TYPES, w: 120 }, { k: 'starter', l: 'Starter', t: 'bool', w: 70 }, { k: 'captain', l: 'Capt.', t: 'bool', w: 60 }] },
       { k: 'archived', l: 'Archived (greyed out in lists, left out of pickers)', t: 'bool' }] },
 
@@ -193,6 +193,7 @@
         { k: 'confirmed', l: 'Confirmed', t: 'bool', w: 90, help: 'Tick when this person has said yes: they get an email that they are hired, with the call sheet.' },
         { k: 'rate', l: 'Day rate', t: 'money', w: 110, ph: 'role rate', help: 'Only if this person is paid differently from the role.' }, { k: 'paid', l: 'Paid', t: 'bool', w: 70 }] },
       { k: 'crewNotes', group: 'Crew & kit', l: 'Additional information', t: 'textarea', ph: 'Entrance: please use the bottom gate. Bring a set of headphones for comms.', help: 'One point per line. Start a line with "Label:" to print the label in bold.' },
+      { k: 'nearbyRadius', group: 'Crew & kit', l: 'Near the venue (call sheet)', t: 'select', opts: ['5 km', '10 km', '20 km', 'Off'], def: '5 km', help: 'The call sheet lists the nearest hospitals, emergency services, petrol stations, ATMs, accommodation and restaurants around the venue (OpenStreetMap). Hospitals and emergency services further than this are looked for up to 25 km away.' },
       { k: 'hospitals', group: 'Crew & kit', l: 'Emergency: nearest hospitals', t: 'list', fields: [{ k: 'name', l: 'Hospital', t: 'text' }, { k: 'area', l: 'Area', t: 'text' }, { k: 'phone', l: 'Phone', t: 'phone' }] },
       { k: 'equipment', group: 'Crew & kit', l: 'Equipment', t: 'list', fields: [{ k: 'item', l: 'Item', t: 'ref', ref: 'equipment' }, { k: 'quantity', l: 'Qty', t: 'number', w: 80 }, { k: 'notes', l: 'Notes', t: 'text' }] },
       { k: 'extras', group: 'Crew & kit', l: 'Other costs', t: 'list', fields: [{ k: 'description', l: 'Description', t: 'text' }, { k: 'cost', l: 'Cost', t: 'money' }, { k: 'invoice', l: 'Invoice', t: 'money' }] },
