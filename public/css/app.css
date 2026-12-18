@@ -193,19 +193,23 @@ table.cs tr.cs-group td { background: #d9d9d9; }
 .cs-more { padding: 22px 30px 0; } .cs-more .runorder { padding: 0; }
 table.cs-plain td { padding: 2px 26px 2px 0; }
 /* the call sheet page in the PDF's look (1.42.0): Helvetica, coloured section headings with a rule, tables with header bars */
-.csx { background: #fff; color: #1d1d1d; padding: 34px 38px 26px; border-radius: 6px; font: 13px/1.38 Helvetica, Arial, sans-serif; max-width: 860px; }
+.csx { background: #fff; color: #1d1d1d; padding: 34px 38px 26px; border-radius: 6px; font: 12px/1.38 Helvetica, Arial, sans-serif; max-width: 860px; }
 .csx p { margin: 0 0 3px; }
 .csx a { color: inherit; text-decoration: none; }
-.csx-top { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 4px; }
+.csx-top { display: flex; gap: 18px; align-items: flex-start; margin-bottom: -10px; }
 .csx-top .grow { flex: 1; min-width: 0; }
 .csx-title { font-size: 21px; font-weight: 700; margin-bottom: 8px; }
 .csx-logo { max-width: 175px; max-height: 94px; object-fit: contain; }
-.csx-h { font: 700 14.5px Helvetica, Arial, sans-serif; text-transform: uppercase; color: #00a95a; border-bottom: 1px solid currentColor; padding-bottom: 3px; margin: 20px 0 8px; letter-spacing: 0; }
+.csx-h { font: 700 13.5px Helvetica, Arial, sans-serif; text-transform: uppercase; color: #00a95a; border-bottom: 1px solid currentColor; padding-bottom: 3px; margin: 34px 0 9px; letter-spacing: 0; }
 .csx-h.red { color: #c62828; } .csx-h.blue { color: #1f4e9c; }
-table.csx-t { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 4px; }
-table.csx-t th { background: #262626; color: #fff; text-align: left; font-weight: 700; padding: 5px; }
+table.csx-t { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 4px; }
+/* the crew stand out (1.43.1): bigger heading and table, the rest of the sheet a little smaller */
+.csx-h.crew { font-size: 17px; margin-top: 38px; }
+table.csx-t.crew { font-size: 14px; }
+table.csx-t.crew th, table.csx-t.crew td { padding: 7px 6px; }
+table.csx-t th { background: #262626; color: #fff; text-align: left; font-weight: 700; padding: 4px 5px; }
 table.csx-t.red th { background: #c62828; } table.csx-t.blue th { background: #1f4e9c; }
-table.csx-t td { padding: 5px; border-bottom: 1px solid #ddd; vertical-align: top; }
+table.csx-t td { padding: 4px 5px; border-bottom: 1px solid #ddd; vertical-align: top; }
 table.csx-t .c { text-align: center; }
 table.csx-t.zebra tbody tr:nth-child(even) td { background: #f3f6fb; }
 table.csx-t.small { font-size: 10.5px; }
