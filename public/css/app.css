@@ -673,3 +673,10 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .rp-row:hover, .rp-row.on { background: #2c2c2c; }
 .rp-row.sel { box-shadow: inset 3px 0 0 var(--accent, #00ff82); }
 .rp-row.new .rp-name { color: var(--accent, #00ff82); }
+/* downloads per day (1.44.0) */
+.dltiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.dltile { background: var(--panel2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.dltile b { font-size: 22px; font-family: Saira, sans-serif; }
+.dlchart { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 6px 2px; }
+.dlchart svg { display: block; overflow: visible; }
+.dlchart g:hover rect:not([fill="transparent"]) { filter: brightness(1.2); }
