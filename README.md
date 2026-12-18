@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.42.0
+
+- **The call sheet page now looks like the PDF:** the same title and details with the logo, the same coloured section headings (green, red for emergencies, blue for the weather), and tables with the same header bars. The page now gets its sheet from the server, built by the same code as the PDF, so the two show the same thing. Links still work on the page (places open in Google Maps, phone numbers are tap-to-call).
+- **Near the venue was empty on the live site:** OpenStreetMap's main Overpass server kept answering 502 or timing out. RFP Manager now tries several Overpass servers in turn (private.coffee first, then overpass-api.de and kumi.systems), asks a lighter question, and when every server is busy it uses the last list it found for that place.
+
 ### 1.41.0
 
 - **Near the venue on the call sheet**, found by itself from OpenStreetMap (free, no key):
