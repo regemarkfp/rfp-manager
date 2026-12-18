@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.43.2
+
+- **Clean out frames.** Every built-in graphic was played, taken out (after its in, and part-way through its in) and checked that nothing is left on screen. Fixed:
+  - **Standings, both squads and squad with pictures (slant):** the slanted panels stayed on screen after OUT. Their own slanted shape overrode the wipe, so they never went out. The whole layout now wipes in and out as well.
+  - **Event full screen:** a thin accent bar stayed on screen (it moved by a share of its own width, not off the screen).
+  - **Athletics event strip, attempts:** the attempt boxes stayed on screen.
+  - **Safety net** in the template libraries (`lib/rfx.js`, `lib/cgx.js`): 4 seconds after STOP nothing of the graphic is shown, whatever its out does. PLAY brings it back as usual.
+
 ### 1.43.1
 
 - **Call sheet: the crew stands out.** The Crew section is bigger (heading and table) on the page and in the PDF. Everything else is a little smaller: the details at the top, weather, additional information, hospitals, near the venue, equipment and rundown. The page's section headings now use the same font as the PDF's, and there is more space between the sections.
