@@ -576,10 +576,65 @@
     api('GET', `/api/productions/${encodeURIComponent(id)}/forecast?team=${App.team}`).then((r) => {
       if (r.rows && r.rows.length) {
         wx.append(h('p', {}, h('b', {}, h('u', {}, 'Weather forecast at the venue'))),
-          h('table', { class: 'cs-plain' }, h('tbody', {}, r.rows.map((w) => h('tr', {}, h('td', {}, h('b', {}, w.day)), h('td', {}, w.sky), h('td', {}, w.temp), h('td', {}, w.rain ? 'Rain ' + w.rain : ''), h('td', {}, w.wind ? 'Wind ' + w.wind : ''), h('td', {}, w.sun ? 'Sun ' + w.sun : ''))))));
+          h('table', { class: 'cs-plain cs-wx-t' }, h('tbody', {}, r.rows.map((w) => {
+            const ic = (name, size, deg) => { const sp = h('span', { class: 'cs-ic' }); if (window.WxIcons) sp.innerHTML = WxIcons.svg(name, size, deg); return sp; };   // our own shapes only (shared/wxicons.js)
+            return h('tr', {}, h('td', { class: 'cs-wx-ic' }, ic(w.kind || 'cloudy', 30)), h('td', { class: 'nowrap' }, h('b', {}, w.day)), h('td', {}, w.sky), h('td', { class: 'nowrap' }, h('b', {}, w.temp)),
+              h('td', { class: 'nowrap' }, w.rainPct ? [ic('drop', 14), h('b', {}, ' ' + w.rainPct), w.rainMm ? h('span', { class: 'dim small' }, ' ' + w.rainMm) : null] : ''),
+              h('td', { class: 'nowrap' }, w.windShort ? [ic('wind', 14, w.windDeg), h('b', {}, ' ' + w.windShort), w.gust ? h('span', { class: 'dim small' }, ' ' + w.gust) : null] : ''),
+              h('td', { class: 'nowrap' }, w.sun ? [ic('sunrise', 14), ' ' + w.sun] : ''));
+          }))), r.atText ? h('p', { class: 'small dim' }, r.atText) : null);
         wx.hidden = false;
       } else if (r.note) { wx.append(h('p', { class: 'dim no-print' }, r.note)); wx.hidden = false; }
     }).catch(() => {});
+    // near the venue (1.41.0): hospitals, emergency services, petrol, ATMs, accommodation, restaurants from OpenStreetMap
+    const near = h('div', { class: 'cs-more cs-near', hidden: true });
+    const mapUrl = (x) => `https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lon}`;
+    const nearRow = (x) => h('tr', {}, h('td', { class: 'nowrap', style: { width: '28px' } }, h('b', {}, String(x.n || ''))), h('td', {}, h('a', { href: mapUrl(x), target: '_blank', rel: 'noopener' }, h('b', {}, x.name)), x.kind || x.emergency || x.open ? h('div', { class: 'small dim' }, [x.kind, x.emergency ? '24h emergency' : '', x.open].filter(Boolean).join(' · ')) : null),
+      h('td', { class: 'nowrap' }, x.km + ' km'), h('td', { class: 'nowrap' }, x.phone ? h('a', { href: 'tel:' + x.phone.replace(/\s+/g, '') }, x.phone) : ''), h('td', {}, x.address || ''));
+    const loadNear = (fresh) => api('GET', `/api/productions/${encodeURIComponent(id)}/nearby?team=${App.team}${fresh ? '&fresh=1' : ''}`).then((n) => {
+      const cat = (cid) => (n.categories || []).find((c) => c.id === cid) || { items: [], label: '' };
+      const em = [...cat('hospital').items, ...cat('emergency').items];
+      const rest = ['fuel', 'atm', 'stay', 'food'].map(cat).filter((c) => c.items.length);
+      near.replaceChildren();
+      if (n.off) return;
+      if (!em.length && !rest.length) { if (n.note) { near.append(h('p', { class: 'dim no-print' }, n.note)); near.hidden = false; } return; }
+      if (em.length || n.numbers) near.append(h('p', {}, h('b', {}, h('u', {}, 'Emergency near the venue'))), n.numbers ? h('p', {}, h('b', {}, 'Emergency numbers: '), n.numbers) : null,
+        em.length ? h('table', { class: 'cs-plain cs-near-t' }, h('tbody', {}, em.map(nearRow))) : null);
+      if (rest.length) near.append(h('p', { style: { marginTop: '10px' } }, h('b', {}, h('u', {}, `Near the venue (within ${n.radius} km)`))),
+        h('table', { class: 'cs-plain cs-near-t' }, h('tbody', {}, rest.flatMap((c) => [h('tr', { class: 'cs-group' }, h('td', { colspan: '5' }, h('b', {}, c.label))), ...c.items.map(nearRow)]))));
+      // the small map (1.41.0): OpenStreetMap tiles, the venue and the numbered places
+      if (window.MapPlan && n.place) {
+        const pts = [{ lat: n.place.lat, lon: n.place.lon, cat: 'venue' }, ...(n.categories || []).flatMap((c) => c.items.map((x) => ({ lat: x.lat, lon: x.lon, cat: c.id, n: x.n, name: x.name })))];
+        const W = 700, H = 380, pl = MapPlan.plan(pts, W, H);
+        if (pl) {
+          const svgNS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(svgNS, 'svg');
+          svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('class', 'cs-map-svg');
+          const mk = (tag, at) => { const e = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(at)) e.setAttribute(k, v); return e; };
+          const sb = MapPlan.scaleBar(pl.kmPerPx, W);
+          svg.append(mk('rect', { x: 8, y: H - 30, width: sb.px + 16, height: 22, fill: '#fff', opacity: 0.85 }));
+          svg.append(mk('line', { x1: 16, x2: 16 + sb.px, y1: H - 13, y2: H - 13, stroke: '#111', 'stroke-width': 2.5 }));
+          const st = mk('text', { x: 16, y: H - 17, 'font-size': 9, 'font-weight': 700, fill: '#111' }); st.textContent = sb.label; svg.append(st);
+          const v = pl.at(n.place.lat, n.place.lon);
+          svg.append(mk('circle', { cx: v.x, cy: v.y, r: 10, fill: '#111', stroke: '#00ff82', 'stroke-width': 3.5 }));
+          svg.append(mk('rect', { x: v.x + 14, y: v.y - 22, width: 50, height: 16, fill: '#111' }));
+          const vt = mk('text', { x: v.x + 19, y: v.y - 10, 'font-size': 10.5, 'font-weight': 700, fill: '#00ff82' }); vt.textContent = 'VENUE'; svg.append(vt);
+          for (const q of pts.slice(1).reverse()) {
+            const xy = pl.at(q.lat, q.lon), g = mk('g', {});
+            const t = mk('title', {}); t.textContent = `${q.n}. ${q.name}`; g.append(t);
+            g.append(mk('circle', { cx: xy.x, cy: xy.y, r: 9, fill: MapPlan.COLORS[q.cat] || '#333', stroke: '#fff', 'stroke-width': 1.6 }));
+            const tx = mk('text', { x: xy.x, y: xy.y + 3.6, 'text-anchor': 'middle', 'font-size': 10, 'font-weight': 700, fill: '#fff' }); tx.textContent = q.n; g.append(tx);
+            svg.append(g);
+          }
+          const box = h('div', { class: 'cs-map' }, pl.tiles.map((t) => h('img', { alt: '', src: `https://tile.openstreetmap.org/${t.z}/${t.x}/${t.y}.png`, style: { left: (t.left / W * 100) + '%', top: (t.top / H * 100) + '%', width: ((t.size + 0.5) / W * 100) + '%', height: ((t.size + 0.5) / H * 100) + '%' } })), svg,
+            h('div', { class: 'cs-map-attr' }, '© ', h('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, 'OpenStreetMap'), ' contributors'));
+          near.append(h('p', { style: { marginTop: '10px' } }, h('b', {}, h('u', {}, 'Map'))), box);
+        }
+      }
+      near.append(h('p', { class: 'small dim' }, `From OpenStreetMap. Straight-line distance from ${n.venue || 'the venue'}${(n.categories || []).some((c) => c.wider) ? `; hospitals and emergency services up to ${n.wideKm} km away when none is closer` : ''}. Tap a name for the map.`,
+        App.canEdit('production') ? h('button', { class: 'sm no-print', style: { marginLeft: '8px', color: '#111', background: '#eee', border: '1px solid #999' }, onclick: () => { toast('Looking again…'); loadNear(true); } }, 'Look again') : null));
+      near.hidden = false;
+    }).catch(() => {});
+    loadNear(false);
     const sheet = h('div', { class: 'callsheet' },
       h('div', { class: 'cs-box' },
         h('div', { class: 'cs-top' }, h('div', {},
@@ -594,6 +649,7 @@
       wx,
       (p.hospitals || []).some((x) => x.name) ? h('div', { class: 'cs-more' }, h('p', {}, h('b', {}, 'Emergency Contact Details:')), h('p', {}, 'Nearest Hospital'),
         h('table', { class: 'cs-plain' }, h('tbody', {}, p.hospitals.filter((x) => x.name).map((x) => h('tr', {}, h('td', {}, x.name), h('td', {}, x.area || ''), h('td', {}, x.phone || '')))))) : null,
+      near,
       Object.keys(eq).length ? h('div', { class: 'cs-more' }, h('p', {}, h('b', {}, h('u', {}, 'Equipment'))), Object.entries(eq).map(([c, items]) => h('p', {}, h('b', {}, c + ': '), items.join(', ')))) : null,
       (p.rundown || []).length ? h('div', { class: 'cs-more cs-break' }, App.rundownSheet('production', p, p.rundown)) : null,
       company ? h('div', { class: 'cs-foot' }, `${org.name || ''}  ·  ${company}`) : null);
