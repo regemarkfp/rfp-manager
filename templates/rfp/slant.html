@@ -24,6 +24,11 @@
   body.cg-in .wipe { clip-path: inset(-60px -60px -60px -60px); }
   body.cg-out .wipe { clip-path: inset(0 0 0 100%); transition-delay: calc(var(--d, 0) * .25s); }
   .fade { opacity: 0; transition: opacity .45s; transition-delay: calc(var(--d, 0) * 1s); } body.cg-in .fade { opacity: 1; } body.cg-out .fade { opacity: 0; transition-delay: 0s; }
+  /* 1.43.2: the whole layout wipes in and out as well – the slabs and the frame have their own slanted clip-path, which
+     overrode .wipe, so they appeared at once and never went out (they stayed on screen after OUT) */
+  .lay { clip-path: inset(0 100% 0 0); }
+  body.cg-in .lay { clip-path: inset(-10px -10px -10px -10px); transition: clip-path .7s var(--ease); }
+  body.cg-out .lay { clip-path: inset(0 0 0 100%); transition: clip-path .6s var(--ease) .2s; }
 
   /* ===== standings (designed at 2560×1440, here ×0.75) ===== */
   #st .slabL { left: 0; top: 0; width: 400px; height: 945px; --g: var(--c1); clip-path: polygon(0 0, 398px 0, 53px 945px, 0 945px); overflow: hidden; }
