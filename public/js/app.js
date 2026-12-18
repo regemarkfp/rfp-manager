@@ -601,8 +601,15 @@ function listField(f, value, onChange, ctx) {
   const commit = () => { onChange(rows); wrap.dispatchEvent(new Event('change', { bubbles: true })); };
   const paint = () => {
     const body = rows.map((r, i) => h('tr', {},
-      f.fields.map((sf) => h('td', { style: sf.w ? { width: sf.w + 'px' } : {} }, fieldInput(sf, r[sf.k], (v) => { r[sf.k] = v; commit(); }, { form: ctx.form }))),
-      h('td', { class: 'nowrap', style: { width: '96px' } },
+      f.fields.map((sf) => h('td', { style: sf.w ? { width: sf.w + 'px' } : {} }, fieldInput(sf, r[sf.k], (v) => { r[sf.k] = v; commit(); if (sf.quickEdit) paint(); }, { form: ctx.form }))),
+      h('td', { class: 'nowrap', style: { width: f.fields.some((sf) => sf.quickEdit) ? '150px' : '96px' } },
+        // a record picked in the row can be edited right here (1.40.1, a team's players: date of birth, photo … without leaving the team)
+        f.fields.filter((sf) => sf.quickEdit && sf.t === 'ref' && App.canEdit(sf.ref)).map((sf) => {
+          const d = r[sf.k] ? App.docs.get(r[sf.k]) : null, img = d && d.data.image;
+          return h('button', { type: 'button', class: 'ghost sm', disabled: !d, title: d ? 'Edit ' + App.title(sf.ref, d.id) + ' here' : 'Choose a ' + (Schema.ENTITIES[sf.ref] || {}).label.toLowerCase() + ' first (or "+ New" in the list)', 'aria-label': 'Edit ' + ((Schema.ENTITIES[sf.ref] || {}).label || 'record').toLowerCase(),
+            style: { display: 'inline-flex', alignItems: 'center', gap: '4px' }, onclick: () => App.editDoc(sf.ref, d.id, () => paint()) },
+            img ? h('img', { src: '/media/' + img, alt: '', style: { width: '22px', height: '22px', objectFit: 'cover', borderRadius: '50%' } }) : null, '✎');
+        }),
         h('button', { type: 'button', class: 'ghost sm', title: 'Move up', 'aria-label': 'Move up', disabled: i === 0, onclick: () => { [rows[i - 1], rows[i]] = [rows[i], rows[i - 1]]; commit(); paint(); } }, '↑'),
         h('button', { type: 'button', class: 'ghost sm', title: 'Move down', 'aria-label': 'Move down', disabled: i === rows.length - 1, onclick: () => { [rows[i + 1], rows[i]] = [rows[i], rows[i + 1]]; commit(); paint(); } }, '↓'),
         h('button', { type: 'button', class: 'ghost sm danger', title: 'Remove', 'aria-label': 'Remove row', onclick: () => { rows.splice(i, 1); commit(); paint(); } }, '✕'))));
@@ -702,6 +709,18 @@ function buildForm(type, initial, { fields, onChange, phaseTop, tabExtras, noPha
   return { el: grid, data, widgets, repaint: paint, show: (g) => { if (PH) { phase = phaseOf(g); formPhaseMemo[type] = phase; } active = g; paint(); } };
 }
 
+// edit a record in a window without leaving the page (1.40.1): a team's player from the team page, the whole player form
+App.editDoc = (type, id, onSaved) => {
+  const e = Schema.ENTITIES[type], doc = App.docs.get(id);
+  if (!e || !doc) return;
+  const form = buildForm(type, doc.data);
+  modal({ title: App.title(type, id) || e.label, wide: true, body: h('div', {}, form.el, h('p', { class: 'small', style: { margin: '10px 0 0' } }, h('a', { href: `#/edit/${type}/${id}`, onclick: () => { const v = document.querySelector('.veil'); if (v) v.remove(); } }, 'Open the full ' + e.label.toLowerCase() + ' page ↗'))),
+    actions: [{ label: 'Cancel' }, { label: 'Save', primary: true, onClick: async () => {
+      const now = (App.docs.get(id) || doc).data;
+      const saved = await App.save(type, id, { ...now, ...form.data });   // fields this form does not show stay as they are
+      toast(e.label + ' saved'); if (onSaved) onSaved(saved);
+    } }] });
+};
 App.editModal = (type, onSaved, initial) => {
   const e = Schema.ENTITIES[type];
   const form = buildForm(type, initial || {});
