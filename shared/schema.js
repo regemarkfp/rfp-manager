@@ -20,6 +20,8 @@
   const BOOKING_STAGES = ['Received', 'Being reviewed', 'Quote sent', 'Confirmed', 'Crew booked', 'Event day', 'Completed', 'Declined', 'Cancelled'];   // what the client sees (lib/bookings.js)
   const EXPENSE_STATUS = ['Submitted', 'Approved', 'Rejected', 'Paid back'];
   const PRODUCTION_TYPES = ['Sport', 'Corporate', 'Religion', 'Concert', 'Conference', 'Wedding', 'Awards', 'E-Sports', 'Other'];
+  // productions with their own event graphics (1.40.0): every type but a match (Sport, E-Sports) or a church service (Religion)
+  const eventGfx = (type) => !['sport', 'religion', 'e-sports', 'esports'].includes(String(type || 'Sport').trim().toLowerCase());
   const GENDERS = ['Male', 'Female', 'Mixed'];
   const AGE_GROUPS = ['Adults', 'Seniors', 'U21', 'U20', 'U19', 'U18', 'U17', 'U16', 'U15', 'U14', 'U13', 'U12', 'U11', 'U10', 'U9', 'U8', 'Veterans', 'Masters'];
   const DIVISIONS = ['First Grade', 'Second Grade', 'Third Grade', 'Reserves', '1st Team', '2nd Team', 'A', 'B', 'C', 'D', 'Premier', 'Division 1', 'Division 2'];
@@ -172,7 +174,7 @@
       ...MATCH_SETTINGS('Match settings (empty = from the competition)').map((f) => Object.assign({}, f, { def: undefined, opts: f.t === 'select' ? ['', ...f.opts] : f.opts, t: f.t === 'bool' ? 'select' : f.t }, f.t === 'bool' ? { opts: ['', 'Yes', 'No'] } : {})),
       RUNDOWN] },
 
-    production: { label: 'Production', plural: 'Productions', group: 'Productions', phases: { 'Pre-production': ['Details', 'Crew & kit', 'Tech rider', 'Music', 'Live stream'], 'Production': ['On the day', 'Sermon (church services)'], 'Post-production': ['Report'] }, title: (d) => (d.number ? d.number + ' · ' : '') + (d.name || ''), cols: ['number', 'date', 'name', 'type', 'status', 'venue', 'client'], fields: [
+    production: { label: 'Production', plural: 'Productions', group: 'Productions', phases: { 'Pre-production': ['Details', 'Crew & kit', 'Tech rider', 'Music', 'Live stream'], 'Production': ['On the day', 'Graphics', 'Sermon (church services)'], 'Post-production': ['Report'] }, title: (d) => (d.number ? d.number + ' · ' : '') + (d.name || ''), cols: ['number', 'date', 'name', 'type', 'status', 'venue', 'client'], fields: [
       { k: 'number', group: 'Details', l: 'Production no.', t: 'text', readonly: true, ph: 'Given when saved', w: 130, help: 'Given by the website in order (P + year + number) and never reused, so every production can be told apart and found again.' },
       { k: 'name', group: 'Details', l: 'Name', t: 'text', req: true }, { k: 'type', group: 'Details', l: 'Type', t: 'combo', opts: PRODUCTION_TYPES, def: 'Sport' },
       { k: 'status', group: 'Details', l: 'Status', t: 'select', opts: PRODUCTION_STATUS, def: 'Planned', help: 'Complete a production with the "Complete production" button: it asks for the report (ratings and issues).' },
@@ -212,6 +214,16 @@
         { k: 'time', l: 'Time', t: 'time', w: 100 }, { k: 'category', l: 'Kind', t: 'combo', opts: ['Technical', 'Delay', 'Graphics', 'Audio', 'Vision', 'Stream', 'Crew', 'Equipment', 'Client', 'Weather', 'Other'], w: 130 },
         { k: 'severity', l: 'Severity', t: 'select', opts: ISSUE_SEVERITY, def: 'Minor', w: 120 }, { k: 'text', l: 'What happened', t: 'text' }, { k: 'action', l: 'What was done / to do', t: 'text' }, { k: 'resolved', l: 'Resolved', t: 'bool', w: 80 }] },
       { k: 'reportNotes', l: 'Report summary', t: 'textarea', group: 'Report' },
+      // event graphics (1.40.0): productions that are not a match or a church service (corporate events, conferences, awards
+      // …) go on air with their own lower thirds, status strip and full screen, in these colours and logos
+      { k: 'gfxName', l: 'Name on the graphics', t: 'text', group: 'Graphics', when: (d) => eventGfx(d.type), ph: 'The production name', help: 'In the status strip and on the full screen. Empty: the production name.' },
+      { k: 'gfxColor1', l: 'Main colour', t: 'color', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'The dark box of the lower third and strip, and the full-screen background. Empty: RFP\'s dark grey.' },
+      { k: 'gfxColor2', l: 'Accent colour', t: 'color', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'The title box, the status box and the lines. Empty: the team\'s accent colour (RFP green).' },
+      { k: 'gfxLogo', l: 'Logo', t: 'image', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'The client\'s or the event\'s logo: beside the lower third and at the top of the full screen.' },
+      { k: 'gfxLogo2', l: 'Second logo', t: 'image', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'A sponsor or organiser: bottom right of the full screen.' },
+      { k: 'gfxBg', l: 'Full-screen background picture', t: 'image', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'Behind the full screen, darkened in the main colour. Empty: the main colour alone.' },
+      { k: 'gfxPeople', l: 'Speakers & people', t: 'list', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'One button each in Graphics control: their name and title as a lower third.', fields: [{ k: 'name', l: 'Name', t: 'text' }, { k: 'title', l: 'Title / company', t: 'text' }] },
+      { k: 'gfxStrips', l: 'Status strip texts', t: 'list', group: 'Graphics', when: (d) => eventGfx(d.type), help: 'Your own texts for the status strip (besides STARTING SOON, BREAK … that are always there).', fields: [{ k: 'text', l: 'Text', t: 'text' }] },
       { k: 'sermonTitle', l: 'Sermon / message title', t: 'text', group: 'Sermon (church services)', help: 'Church services: shown in the channel\'s sermon archive with the recording.' },
       { k: 'preacher', l: 'Preacher / speaker', t: 'text', group: 'Sermon (church services)' }, { k: 'scripture', l: 'Scripture', t: 'text', ph: 'John 3:16-21; Ps 23', group: 'Sermon (church services)' },
       { k: 'series', l: 'Series', t: 'text', group: 'Sermon (church services)' }, { k: 'sermonNotes', l: 'Notes for viewers', t: 'textarea', group: 'Sermon (church services)' },
@@ -590,6 +602,6 @@
     const b = v(comp); if (b !== null) return b;
     return !!(org && org.publicMatches);
   }
-  return { onWebsite, ENTITIES: E, ATHLETICS_AREAS, ATHLETICS_AREA_KINDS, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
+  return { onWebsite, eventGfx, ENTITIES: E, ATHLETICS_AREAS, ATHLETICS_AREA_KINDS, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
     parseDuration, fmtDuration, rundownTimes, costing, CAN };
 });
