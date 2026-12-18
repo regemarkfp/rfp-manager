@@ -33,6 +33,22 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.41.0
+
+- **Near the venue on the call sheet**, found by itself from OpenStreetMap (free, no key):
+  - **Emergency near the venue:** the emergency numbers (Police 10111 · Ambulance & fire 10177 · 112 from a cell phone), the nearest hospitals (ones with a 24-hour emergency unit first), and police, fire and ambulance stations.
+  - **Near the venue (within 5 km):** petrol stations, ATMs, accommodation and restaurants, each with the distance, phone number and address.
+  - The radius is on the production (Crew & kit → **Near the venue**): 5 km (the default), 10 km, 20 km or Off. Hospitals and emergency services that are further away are looked for up to 25 km out, so a sheet for a country venue still has them.
+  - Kept for 14 days, so each sheet doesn't ask OpenStreetMap again. A Producer can press **Look again** on the call sheet page.
+  - The venue needs its latitude and longitude (Venue → Location), or an address that OpenStreetMap can find.
+- **A small map at the bottom of the call sheet** (page and PDF): OpenStreetMap around the venue, with the venue marked and every place numbered as in the lists, plus a scale bar and a legend. On the page, tap a name to open it in Google Maps.
+- Your own "Emergency: nearest hospitals" list on the production still prints as before.
+- **The weather on the call sheet has icons** (page and PDF): sun, clouds, rain, thunder and so on for each day, a drop beside the chance of rain (with the millimetres), an arrow showing where the wind blows (with gusts) and a sunrise icon. Under it, the date and time the forecast was taken ("Forecast as at Fri 18 Dec 2026, 14:05") instead of the OpenWeatherMap line.
+
+### 1.40.1
+
+- **Edit a player from the team:** each player row in a team has a **✎** button, with the player's photo next to it once there is one. It opens the whole player form in a window: date of birth (the age is worked out from it), photo (upload, library or address), names, position, tags and career numbers. Save, and the row shows the new name and photo straight away, without leaving the team. A new player still comes from "+ New player…" in the row's list. (Ask from a coach: add ages and photos at the team instead of going to Players.)
+
 ### 1.40.0
 
 - **Event graphics** for productions that are not a match or a church service (type Corporate, Conference, Awards, Concert, Wedding, Other …). The production page has a **Set on air** button, like a match. Graphics control then has an **Event** page:
