@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.43.1
+
+- **Call sheet: the crew stands out.** The Crew section is bigger (heading and table) on the page and in the PDF. Everything else is a little smaller: the details at the top, weather, additional information, hospitals, near the venue, equipment and rundown. The page's section headings now use the same font as the PDF's, and there is more space between the sections.
+
 ### 1.43.0
 
 - **Club and team pickers show which is which:** the Club field of a team and the Team fields of a match open a list where every row shows the logo, the name, and a tag per team. The tag is the short name in the team's own colours with an icon of its sport, so SOUTH AFRICA with a cricket tag (the Proteas) and SOUTH AFRICA with a rugby tag (the Bokke) are easy to tell apart. The chosen one shows the same way in the field. There's a search box when the list is long, and **+ New club…** / **+ New team…** at the end. Arrow keys, Enter and Esc work. (A coach's request.)
