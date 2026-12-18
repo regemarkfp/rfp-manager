@@ -2,6 +2,16 @@
 'use strict';
 (() => {
   const E = Schema.ENTITIES;
+  // event graphics (1.40.0): a production that is not a match or a church service (corporate event, conference, awards …)
+  // is set on air like a match; Graphics control then has its Event page (lower thirds, status strip, full screen)
+  App.eventAirButton = (doc) => {
+    const p = (App.docs.get(doc.id) || doc).data || {};
+    if (!Schema.eventGfx(p.type) || !(App.gfx || App.machine.outputKey) || !App.can('score')) return null;
+    if (App.machine.onAirEvent === doc.id) return h('span', { class: 'row no-print', style: { gap: '8px' } }, h('a', { class: 'btn', href: '/live/control.html', title: 'Lower thirds, status strip and full screen in this production\'s colours and logos' }, 'Graphics control ↗'),
+      h('button', { title: 'Graphics control goes back to the match on air (or nothing)', onclick: () => App.gfxDo('setEvent', { productionId: '' }).then(() => { App.machine.onAirEvent = ''; toast('Off air'); route(); }).catch(oops) }, 'Take off air'));
+    return h('button', { class: 'no-print', title: 'Graphics control, outputs and monitors switch to this production: lower thirds, a status strip and a full screen in its colours and logos (Production → Graphics). A match on air goes off air.',
+      onclick: () => App.gfxDo('setEvent', { productionId: doc.id }).then(() => { App.machine.onAirEvent = doc.id; App.machine.onAirFixture = ''; toast('On air: ' + (p.name || 'production')); route(); }).catch(oops) }, 'Set on air');
+  };
   const cur = () => App.org().currency || 'ZAR';
   const res = (f) => f.result || null;
   const scoreText = (f) => (res(f) && res(f).started ? res(f).text : '');
@@ -399,7 +409,7 @@
         h('div', { class: 'row' }, App.canScore() ? h('a', { class: 'btn primary', href: App.scorerUrl(doc.id, f) }, sp && sp.id === 'cricket' ? 'Open cricket scorer' : sp && sp.id === 'rocketleague' ? (App.cfg.mode === 'local' ? 'Open Rocket League controller' : 'Enter results') : 'Open scorer') : null,
           sp && sp.id === 'rocketleague' ? h('a', { class: 'btn', href: '#/rlmatch/' + doc.id, title: 'Each game\'s score and, if wanted, each player\'s stats' }, 'Results & player stats') : null,
           App.gfx && App.can('score') ? (App.machine.onAirFixture === doc.id ? h('a', { class: 'btn', href: '/live/control.html' }, 'Graphics control ↗')
-            : h('button', { title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: doc.id }).then(() => { App.machine.onAirFixture = doc.id; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air')) : null,
+            : h('button', { title: 'Graphics control, outputs and monitors switch to this match', onclick: () => App.gfxDo('setFixture', { fixtureId: doc.id }).then(() => { App.machine.onAirFixture = doc.id; App.machine.onAirEvent = ''; toast('On air: ' + App.fixtureName(f)); route(); }).catch(oops) }, 'Put on air')) : null,
           h('a', { class: 'btn', href: App.commsUrl(doc.id, f), target: '_blank', rel: 'noopener' }, 'Commentary screen ↗'), h('a', { class: 'btn', href: '#/rundown/fixture/' + doc.id }, `Rundown (${(f.rundown || []).length})`), App.addToStreamButton ? App.addToStreamButton(doc.id) : null)),
         sp ? null : h('p', { class: 'pill warn', style: { marginTop: '10px' } }, f.sport ? `There are no built-in rules for "${f.sport}". The scorer opens on its Setup tab so you can pick the closest sport.` : 'Choose a sport so the right scorer and rules are used.'));
     },
@@ -468,6 +478,7 @@
       } catch (err) { oops(err); }
     };
     const el = h('div', {}, pageHead(h('div', {}, h('a', { class: 'small', href: back }, '← ' + (App.role === 'Guest' ? 'My productions' : e.plural)), h('h1', {}, isNew ? 'New ' + e.label.toLowerCase() : e.title(doc.data, (x) => App.get(x)) || e.label)),
+      type === 'production' && !isNew ? App.eventAirButton(doc) : null,
       !isNew && canEdit && App.role !== 'Guest' ? h('button', { class: 'danger no-print', onclick: async () => { if (await confirmBox(deleteText(type, [doc.id]))) { try { const r = await App.remove(type, doc.id); toast((r && r.removed && r.removed.length) ? `Deleted, with ${r.removed.length} team${r.removed.length === 1 ? '' : 's'}` : 'Deleted'); location.hash = back; } catch (err) { oops(err); } } } }, 'Delete') : null,
       canEdit ? h('button', { class: 'primary no-print', onclick: save }, 'Save') : null),
     type !== 'production' || !canEdit || App.role === 'Guest' ? panel : null,

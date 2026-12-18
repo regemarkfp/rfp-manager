@@ -38,6 +38,7 @@
         S('Confirmed', ['Confirmed', 'Completed'].includes(p.status) ? true : false, { group: 'Details' }, p.status || 'Planned'),
         S('Rundown', (p.rundown || []).length ? true : false, { href: '#/rundown/production/' + id }, `${(p.rundown || []).length} item${(p.rundown || []).length === 1 ? '' : 's'}`, true),
         (p.fixtures || []).length ? S('Matches', true, { group: 'Details' }, `${p.fixtures.length} match${p.fixtures.length === 1 ? '' : 'es'}`) : null,
+        Schema.eventGfx(p.type) ? S('Graphics', p.gfxColor1 || p.gfxLogo || (p.gfxPeople || []).length ? true : 'half', { group: 'Graphics' }, [(p.gfxPeople || []).length ? `${p.gfxPeople.length} speaker${p.gfxPeople.length === 1 ? '' : 's'}` : '', App.machine && App.machine.onAirEvent === id ? 'ON AIR' : ''].filter(Boolean).join(' · ') || 'colours, logos, speakers', true) : null,
         S('Issues on the day', true, { group: 'On the day' }, (p.incidents || []).length ? `${p.incidents.length} logged, ${(p.incidents || []).filter((x) => !x.resolved).length} open` : 'none logged', true),
       ].filter(Boolean),
       'Post-production': [
