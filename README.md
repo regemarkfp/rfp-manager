@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.44.0
+
+- **Downloads per day.** Settings → Website → Software on the website now has a **📈 Downloads** button (all apps) and a **Downloads** button on each app. It shows a bar per day for the last 14, 30, 90 or 365 days, split by Windows, Mac and Linux (point at a bar for the numbers). Above it: today, the period's total, the average per day, the best day and the all-time total. Below it: downloads per version, and how many came from the apps' own update check rather than a web browser.
+- Each download is now counted on its day (South African time) as well as in the running total, kept for 400 days. Daily counts start from this update; earlier downloads are only in the all-time total.
+- New: `GET /api/software/downloads?slug=&days=` (site admins).
+
 ### 1.43.2
 
 - **Clean out frames.** Every built-in graphic was played, taken out (after its in, and part-way through its in) and checked that nothing is left on screen. Fixed:
