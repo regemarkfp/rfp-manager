@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.43.0
+
+- **Club and team pickers show which is which:** the Club field of a team and the Team fields of a match open a list where every row shows the logo, the name, and a tag per team. The tag is the short name in the team's own colours with an icon of its sport, so SOUTH AFRICA with a cricket tag (the Proteas) and SOUTH AFRICA with a rugby tag (the Bokke) are easy to tell apart. The chosen one shows the same way in the field. There's a search box when the list is long, and **+ New club…** / **+ New team…** at the end. Arrow keys, Enter and Esc work. (A coach's request.)
+- Other pickers that hold two records of the same name add the city or abbreviation to tell them apart; a competition picker shows its logo.
+
 ### 1.42.0
 
 - **The call sheet page now looks like the PDF:** the same title and details with the logo, the same coloured section headings (green, red for emergencies, blue for the weather), and tables with the same header bars. The page now gets its sheet from the server, built by the same code as the PDF, so the two show the same thing. Links still work on the page (places open in Google Maps, phone numbers are tap-to-call).
