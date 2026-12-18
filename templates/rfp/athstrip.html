@@ -38,6 +38,7 @@
          white-space: nowrap; width: var(--w, 560px); clip-path: polygon(0 0, 0 0, 0 var(--row), 0 var(--row)); transition: clip-path .4s var(--ease); font-variant-numeric: tabular-nums; }
   .list.on .row { clip-path: polygon(0 0, 100% 0, calc(100% - 12.4px) var(--row), 0 var(--row)); }
   body.cg-out .list .row { clip-path: polygon(0 0, 0 0, 0 var(--row), 0 var(--row)); transition-delay: 0s !important; }
+  body.cg-out .list .tries { clip-path: polygon(0 0, 0 0, 0 52px, 0 52px); transition-delay: 0s !important; }   /* the attempt boxes go out too (1.43.2) */
   .row .c { width: 46px; text-align: center; color: var(--hi); font-weight: 700; flex: none; }
   .row .c.medal { color: #1d1a10; }
   .row .nm { padding-left: 8px; flex: 1; overflow: hidden; text-overflow: ellipsis; }

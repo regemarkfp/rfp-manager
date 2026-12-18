@@ -50,12 +50,12 @@
   body.cg-in .fs .bg { opacity: 1; }
   body.cg-out .fs .bg { opacity: 0; transition-delay: .3s; transition-duration: .4s; }
   /* slanted bars on the right (20°) */
-  .fs .bar { position: absolute; top: -20px; height: 1120px; transform: skewX(-20deg) translateX(120%); transition: transform .8s var(--ease); }
+  .fs .bar { position: absolute; top: -20px; height: 1120px; transform: skewX(-20deg) translateX(1500px); transition: transform .8s var(--ease); }
   .fs .bar.b1 { right: 140px; width: 360px; background: var(--c2); opacity: .16; transition-delay: .1s; }
   .fs .bar.b2 { right: 560px; width: 46px; background: var(--c2); opacity: .9; transition-delay: .2s; }
   .fs .bar.b3 { right: -60px; width: 150px; background: var(--c2); opacity: .45; transition-delay: .25s; }
   body.cg-in .fs .bar { transform: skewX(-20deg) translateX(0); }
-  body.cg-out .fs .bar { transform: skewX(-20deg) translateX(140%); transition-delay: 0s; transition-duration: .45s; transition-timing-function: var(--out); }
+  body.cg-out .fs .bar { transform: skewX(-20deg) translateX(1500px); transition-delay: 0s; transition-duration: .45s; transition-timing-function: var(--out); }  /* px, not %: a thin bar moved by 140% of its own width stayed on screen (1.43.2) */
   .fs .in { position: absolute; left: 150px; top: 0; bottom: 0; width: 1180px; display: flex; flex-direction: column; justify-content: center; color: var(--t1); }
   .fs .rise { opacity: 0; transform: translateY(30px); transition: opacity .45s ease, transform .6s var(--ease); }
   body.cg-in .fs .rise { opacity: 1; transform: none; }
