@@ -50,10 +50,12 @@
     const mine = myCrew();
     const out = App.list('production').filter((p) => p.data.date).map((p) => ({
       kind: 'production', id: p.id, title: p.data.name, start: p.data.date, end: addDays(p.data.date, Math.max(1, Number(p.data.days) || 1) - 1), time: p.data.txTime || '',
-      venue: App.title('venue', p.data.venue), booked: (p.data.crew || []).some((r) => mine.has(r.crewMember)), doc: p }));
-    if (withMatches) for (const f of App.list('fixture')) if (f.data.startDate) out.push({ kind: 'fixture', id: f.id, title: App.fixtureName(f.data), start: f.data.startDate, end: f.data.endDate || f.data.startDate, time: f.data.startTime || '', venue: App.title('venue', f.data.venue), doc: f });
+      venue: App.title('venue', p.data.venue), booked: (p.data.crew || []).some((r) => mine.has(r.crewMember)), status: p.data.status || '', doc: p }));
+    if (withMatches) for (const f of App.list('fixture')) if (f.data.startDate) out.push({ kind: 'fixture', id: f.id, title: App.fixtureName(f.data), start: f.data.startDate, end: f.data.endDate || f.data.startDate, time: f.data.startTime || '', venue: App.title('venue', f.data.venue), status: f.data.status || '', doc: f });
     return out.sort((a, b) => (a.start + a.time).localeCompare(b.start + b.time));
   }
+  // finished: completed or cancelled, or its last day is before today
+  const finished = (ev, today) => ev.status === 'Completed' || ev.status === 'Cancelled' || ev.end < today;
   function open(ev) {
     if (ev.kind === 'fixture') { location.hash = '#/edit/fixture/' + ev.id; return; }
     if (App.can('edit')) { location.hash = '#/edit/production/' + ev.id; return; }
@@ -87,7 +89,7 @@
   }
 
   // ---- the calendar page
-  let monthStart = null, showMatches = false, view = 'month';
+  let monthStart = null, showMatches = false, showDone = false, view = 'month';
   App.pages.calendar = () => {
     if (!monthStart) { const t = new Date(); monthStart = new Date(Date.UTC(t.getFullYear(), t.getMonth(), 1)); }
     try { view = localStorage.getItem('rfp.cal.view') || (innerWidth < 700 ? 'list' : 'month'); } catch { /* default */ }
@@ -99,7 +101,7 @@
       const title = monthStart.toLocaleDateString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' });
       const move = (n) => { monthStart = new Date(Date.UTC(y, m + n, 1)); paint(); };
       const today = UI.today();
-      const chip = (ev) => h('div', { class: 'cal-ev ' + ev.kind + (ev.booked ? ' booked' : ''), title: [ev.title, ev.time, ev.venue].filter(Boolean).join(' · '), onclick: (e) => { e.stopPropagation(); open(ev); } }, ev.time ? h('b', {}, ev.time + ' ') : null, ev.title);
+      const chip = (ev) => h('div', { class: 'cal-ev ' + ev.kind + (ev.booked ? ' booked' : '') + (finished(ev, today) ? ' done' : ''), title: [ev.title, ev.time, ev.venue].filter(Boolean).join(' · '), onclick: (e) => { e.stopPropagation(); open(ev); } }, ev.time ? h('b', {}, ev.time + ' ') : null, ev.title);
       let body;
       if (view === 'month') {
         const lead = (new Date(first + 'T12:00:00Z').getUTCDay() + 6) % 7;            // weeks start on Monday
@@ -113,15 +115,16 @@
         }
         body = h('div', { class: 'cal' }, ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((w) => h('div', { class: 'cal-head' }, w)), cells);
       } else {
-        const list = evs.filter((ev) => ev.end >= first && ev.start <= last);
+        const list = evs.filter((ev) => ev.end >= first && ev.start <= last && (showDone || !finished(ev, today)));
         body = list.length ? h('div', { class: 'card' }, list.map((ev) => h('div', { class: 'fx click', style: { cursor: 'pointer' }, onclick: () => open(ev) },
           h('div', { class: 'when' }, UI.fmtDate(ev.start, { day: 'numeric', month: 'short' })), h('div', { class: 'grow' }, h('b', {}, ev.title), h('div', { class: 'dim small' }, [ev.kind === 'fixture' ? 'Match' : 'Production', ev.time, ev.venue].filter(Boolean).join(' · '))),
-          ev.booked ? h('span', { class: 'pill ok' }, 'You are booked') : null))) : h('div', { class: 'card empty' }, 'Nothing this month.');
+          ev.booked ? h('span', { class: 'pill ok' }, 'You are booked') : null))) : h('div', { class: 'card empty' }, showDone ? 'Nothing this month.' : 'Nothing still to come this month.');
       }
       el.replaceChildren(pageHead(title,
         h('button', { onclick: () => move(-1), 'aria-label': 'Previous month' }, '‹'), h('button', { onclick: () => { const t = new Date(); monthStart = new Date(Date.UTC(t.getFullYear(), t.getMonth(), 1)); paint(); } }, 'Today'), h('button', { onclick: () => move(1), 'aria-label': 'Next month' }, '›'),
         h('select', { style: { width: 'auto' }, onchange: (e) => { view = e.target.value; try { localStorage.setItem('rfp.cal.view', view); } catch { /* not kept */ } paint(); } }, h('option', { value: 'month', selected: view === 'month' }, 'Month'), h('option', { value: 'list', selected: view === 'list' }, 'List')),
         isCrew() ? null : h('label', { class: 'row small', style: { gap: '6px' } }, h('input', { type: 'checkbox', checked: showMatches, onchange: (e) => { showMatches = e.target.checked; paint(); } }), 'Matches too'),
+        view === 'list' ? h('label', { class: 'row small', style: { gap: '6px' } }, h('input', { type: 'checkbox', checked: showDone, onchange: (e) => { showDone = e.target.checked; paint(); } }), 'Finished too') : null,
         App.canCreate('production') ? h('a', { class: 'btn primary', href: '#/edit/production/new' }, '+ New production') : null),
         isCrew() ? h('p', { class: 'dim', style: { marginTop: 0 } }, 'Every production of ', h('b', {}, App.org().name || 'the team'), '. Green ones are yours: click one for the details and the crew you work with.') : null,
         body);
