@@ -192,6 +192,36 @@ table.cs td:first-child { border-left: 0; padding-left: 12px; }
 table.cs tr.cs-group td { background: #d9d9d9; }
 .cs-more { padding: 22px 30px 0; } .cs-more .runorder { padding: 0; }
 table.cs-plain td { padding: 2px 26px 2px 0; }
+/* the call sheet page in the PDF's look (1.42.0): Helvetica, coloured section headings with a rule, tables with header bars */
+.csx { background: #fff; color: #1d1d1d; padding: 34px 38px 26px; border-radius: 6px; font: 13px/1.38 Helvetica, Arial, sans-serif; max-width: 860px; }
+.csx p { margin: 0 0 3px; }
+.csx a { color: inherit; text-decoration: none; }
+.csx-top { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 4px; }
+.csx-top .grow { flex: 1; min-width: 0; }
+.csx-title { font-size: 21px; font-weight: 700; margin-bottom: 8px; }
+.csx-logo { max-width: 175px; max-height: 94px; object-fit: contain; }
+.csx-h { font: 700 14.5px Helvetica, Arial, sans-serif; text-transform: uppercase; color: #00a95a; border-bottom: 1px solid currentColor; padding-bottom: 3px; margin: 20px 0 8px; letter-spacing: 0; }
+.csx-h.red { color: #c62828; } .csx-h.blue { color: #1f4e9c; }
+table.csx-t { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 4px; }
+table.csx-t th { background: #262626; color: #fff; text-align: left; font-weight: 700; padding: 5px; }
+table.csx-t.red th { background: #c62828; } table.csx-t.blue th { background: #1f4e9c; }
+table.csx-t td { padding: 5px; border-bottom: 1px solid #ddd; vertical-align: top; }
+table.csx-t .c { text-align: center; }
+table.csx-t.zebra tbody tr:nth-child(even) td { background: #f3f6fb; }
+table.csx-t.small { font-size: 10.5px; }
+table.csx-t tr.csx-group td { background: #e3f6ec; }
+table.csx-t .csx-wxi { width: 44px; text-align: center; vertical-align: middle; }
+table.csx-t.blue td { vertical-align: middle; }
+.csx-sub { font-size: 10.5px; color: #555; font-weight: 400; }
+.csx-ic { display: inline-flex; vertical-align: middle; }
+.csx-note { font-size: 10px; color: #777; margin: 2px 0 4px !important; }
+.csx-dim { color: #666; }
+.csx-pre { white-space: pre-wrap; }
+.csx-again { margin-left: 8px; color: #111 !important; background: #eee !important; border: 1px solid #999 !important; }
+.csx-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 10.5px; color: #333; margin: 2px 0; }
+.csx-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.csx-foot { margin-top: 26px; padding-top: 6px; border-top: 1px solid #bbb; font-size: 10px; color: #666; }
+@media print { .csx { padding: 0; border-radius: 0; max-width: none; } table.csx-t th, table.csx-t tr td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .csx-h, .csx-t thead { break-after: avoid; } .cs-map { break-inside: avoid; } }
 /* the weather with icons on the call sheet (1.41.0) */
 table.cs-wx-t td { vertical-align: middle; padding: 3px 22px 3px 0; }
 .cs-wx-t .cs-wx-ic { width: 34px; padding-right: 8px; }
