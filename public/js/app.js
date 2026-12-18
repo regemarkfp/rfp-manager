@@ -526,6 +526,87 @@ function pickOrType(options, value, onChange, ph) {
   if (!opts.length && !value) typeIt(''); else choose(value || '');
   return wrap;
 }
+// the logo beside a club / team / competition picker (1.43.0), and how a record reads in a picker
+const PICTURED = { competition: true };
+App.refPicture = (type, id) => {
+  const d = id ? App.get(id) : null;
+  if (!d) return '';
+  if (type === 'squad') return App.img(d.image) || (d.club && App.get(d.club) ? App.img(App.get(d.club).image) : '');
+  return App.img(d.image || d.logo);
+};
+// A club / team picker (1.43.0, from a coach: "which SOUTH AFRICA is the Proteas and which the Bokke?"): every row has the
+// logo, the name and a tag per team – its short name in its own colours with an icon of its sport. Search when the list is
+// long, "+ New …" at the end, arrow keys / Enter / Esc.
+const hexOk = (c) => /^#[0-9a-f]{6}$/i.test(String(c || '').trim());
+const lumOf = (c) => { const n = parseInt(c.slice(1), 16), f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(n >> 16) + 0.7152 * f((n >> 8) & 255) + 0.0722 * f(n & 255); };
+function teamTag(short, c1, c2, sport) {
+  const bg = hexOk(c1) ? c1 : '#3a3a3a', fg = hexOk(c2) && c2.toLowerCase() !== bg.toLowerCase() ? c2 : lumOf(bg) > 0.45 ? '#111111' : '#ffffff';
+  const t = h('span', { class: 'rp-tag', style: { background: bg, color: fg }, title: [short, sport].filter(Boolean).join(' · ') });
+  if (sport && window.SportIcons) { const i = h('span', { class: 'rp-sp' }); i.innerHTML = SportIcons.svg(sport, 13); t.append(i); }
+  if (short) t.append(h('b', {}, short));
+  return t;
+}
+App.teamTags = (type, d) => {
+  const D = d.data || {};
+  if (type === 'squad') {
+    const club = D.club ? App.get(D.club) || {} : {};
+    const short = D.abbreviation || club.abbreviation || String(D.name || club.name || '').slice(0, 3).toUpperCase();
+    return [teamTag(short, D.primaryColor || club.primaryColor, D.primaryTextColor || club.primaryTextColor || D.secondaryColor || club.secondaryColor, D.sport)];
+  }
+  // a club: one tag per sport of its teams (its short name in its colours), else just its short name
+  const sports = [...new Set(App.list('squad').filter((q) => q.data.club === d.id && !q.data.archived && q.data.sport).map((q) => q.data.sport))].sort();
+  const short = D.abbreviation || String(D.name || '').slice(0, 3).toUpperCase();
+  return (sports.length ? sports : ['']).map((sp) => teamTag(short, D.primaryColor, D.primaryTextColor || D.secondaryColor, sp));
+};
+App.refPicker = (f, value, onChange, docs) => {
+  const E = Schema.ENTITIES[f.ref] || {};
+  const pic = (d) => { const u = App.refPicture(f.ref, d.id); return u ? h('img', { class: 'rp-logo', src: u, alt: '' }) : h('span', { class: 'rp-logo ph' }, String(App.title(f.ref, d.id) || '?').slice(0, 1).toUpperCase()); };
+  const row = (d) => [pic(d), h('span', { class: 'rp-name' }, App.title(f.ref, d.id) || '—'), h('span', { class: 'rp-tags' }, App.teamTags(f.ref, d))];
+  const btn = h('button', { type: 'button', class: 'rp-btn', 'aria-haspopup': 'listbox' });
+  const wrap = h('div', { class: 'rp' }, btn);
+  const paintBtn = () => { const d = value ? App.docs.get(value) : null; btn.replaceChildren(...(d ? row(d) : [h('span', { class: 'rp-name dim' }, '—')]), h('span', { class: 'rp-caret' }, '▾')); };
+  let pop = null, at = -1, shown = [];
+  const close = () => { if (pop) { pop.remove(); pop = null; document.removeEventListener('mousedown', outside, true); } };
+  const outside = (e) => { if (!wrap.contains(e.target)) close(); };
+  const pick = (id) => { close(); if (id === '+') { App.editModal(f.ref, (doc) => { value = doc.id; docs.push(doc); paintBtn(); onChange(doc.id); }); return; } value = id; paintBtn(); onChange(id); btn.focus(); };
+  const open = () => {
+    if (pop) return close();
+    const search = docs.length > 8 ? h('input', { class: 'rp-search', placeholder: 'Search…', autocomplete: 'off' }) : null;
+    const list = h('div', { class: 'rp-list', role: 'listbox' });
+    const mark = () => [...list.children].forEach((el, i) => el.classList.toggle('on', i === at));
+    const paintList = () => {
+      const q = search ? search.value.trim().toLowerCase() : '';
+      shown = [{ id: '' }, ...docs.filter((d) => !q || (App.title(f.ref, d.id) + ' ' + (d.data.abbreviation || '') + ' ' + (d.data.sport || '')).toLowerCase().includes(q)), ...(App.canEdit(f.ref) && E.label ? [{ id: '+' }] : [])];
+      list.replaceChildren(...shown.map((d) => h('div', { class: 'rp-row' + (d.id === value ? ' sel' : '') + (d.id === '+' ? ' new' : ''), role: 'option', onmousedown: (e) => { e.preventDefault(); pick(d.id); } },
+        d.id === '' ? h('span', { class: 'rp-name dim' }, '—') : d.id === '+' ? h('span', { class: 'rp-name' }, '+ New ' + E.label.toLowerCase() + '…') : row(d))));
+      at = Math.max(0, shown.findIndex((d) => d.id === value)); mark();
+    };
+    pop = h('div', { class: 'rp-pop' }, search, list);
+    wrap.append(pop); paintList();
+    const keys = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, Math.min(shown.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1))); mark(); const el = list.children[at]; if (el) el.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (shown[at]) pick(shown[at].id); }
+    };
+    pop.addEventListener('keydown', keys);
+    if (search) { search.addEventListener('input', paintList); search.focus(); } else { list.tabIndex = -1; list.focus(); }
+    const cur = list.querySelector('.sel'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+    document.addEventListener('mousedown', outside, true);
+  };
+  btn.onclick = open;
+  btn.onkeydown = (e) => { if (['ArrowDown', 'Enter', ' '].includes(e.key) && !pop) { e.preventDefault(); open(); } };
+  paintBtn();
+  return wrap;
+};
+App.refLabel = (type, d, among) => {
+  const t = App.title(type, d.id) || '';
+  let hint = '';
+  if (type === 'club') {
+    const sports = [...new Set(App.list('squad').filter((q) => q.data.club === d.id && !q.data.archived && q.data.sport).map((q) => q.data.sport))].sort();
+    hint = sports.length ? sports.join(' / ') : d.data.abbreviation || '';
+  } else if (among && among.some((x) => x.id !== d.id && (App.title(type, x.id) || '') === t)) hint = d.data.city || d.data.abbreviation || d.data.season || d.data.sport || '';
+  return hint ? `${t}  ·  ${hint}` : t;
+};
 function fieldInput(f, value, onChange, ctx = {}) {
   const ph = ctx.placeholder || f.ph || '';
   if (f.t === 'text' && REUSE.has(f.k) && !f.noPick && typeof App !== 'undefined' && App.docs) { const used = usedValues(f.k, ctx.type); if (used.length) return pickOrType(used, value, onChange, ph); }
@@ -564,12 +645,19 @@ function fieldInput(f, value, onChange, ctx = {}) {
     case 'ref': {
       let docs = App.sorted(f.ref).filter((d) => !d.data.archived || d.id === value);   // archived records stay out of the pickers
       if (f.sameSport && ctx.form && ctx.form.sport) { const k = Scoring.keyOf(ctx.form.sport); docs = docs.filter((d) => Scoring.keyOf(d.data.sport) === k || d.id === value); }
+      // 1.43.0: two records with the same name (SOUTH AFRICA the cricket club and SOUTH AFRICA the rugby club) are told apart:
+      // a club shows the sports of its teams (else its abbreviation), others their city or abbreviation
+      if (App.refPicker && (f.ref === 'club' || f.ref === 'squad')) return App.refPicker(f, value, onChange, docs);   // logos, short names in colour, sport icons (1.43.0)
+      const label = (d) => App.refLabel(f.ref, d, docs);
+      const pic = PICTURED[f.ref] ? h('img', { class: 'ref-pic', alt: '' }) : null;
+      const showPic = (id) => { if (!pic) return; const u = App.refPicture(f.ref, id); pic.src = u || ''; pic.style.visibility = u ? 'visible' : 'hidden'; };
       const sel = h('select', { onchange: (e) => {
-        if (e.target.value !== '+') return onChange(e.target.value);
+        if (e.target.value !== '+') { showPic(e.target.value); return onChange(e.target.value); }
         e.target.value = value || '';
-        App.editModal(f.ref, (doc) => { value = doc.id; sel.insertBefore(h('option', { value: doc.id }, App.title(f.ref, doc.id)), sel.lastChild); sel.value = doc.id; onChange(doc.id); });
-      } }, h('option', { value: '' }, '—'), docs.map((d) => h('option', { value: d.id, selected: d.id === value }, App.title(f.ref, d.id))),
+        App.editModal(f.ref, (doc) => { value = doc.id; sel.insertBefore(h('option', { value: doc.id }, label(doc)), sel.lastChild); sel.value = doc.id; showPic(doc.id); onChange(doc.id); });
+      } }, h('option', { value: '' }, '—'), docs.map((d) => h('option', { value: d.id, selected: d.id === value }, label(d))),
       App.canEdit(f.ref) && Schema.ENTITIES[f.ref] ? h('option', { value: '+' }, '+ New ' + Schema.ENTITIES[f.ref].label.toLowerCase() + '…') : null);
+      if (pic) { showPic(value); return h('div', { class: 'ref-wrap' }, pic, sel); }
       // channels: also the ones other production teams share with everyone
       if (f.ref === 'channel' && App.cfg && App.cfg.mode === 'cloud') App.loadSharedChannels().then((list) => {
         const mine = new Set(docs.map((d) => d.id));
