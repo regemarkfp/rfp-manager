@@ -277,7 +277,7 @@ button:not(.icon):not(.avatar-btn):not(.chip), .btn-big, .dl { border-radius: 2p
 .avatar-btn { clip-path: none; padding: 0; border-radius: 50% !important; }
 .search button { clip-path: polygon(0 0, 100% 0, calc(100% - var(--sl, 8px)) 100%, 0 100%); padding: 8px 20px 8px 14px; }
 input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), select, textarea {
-  --fs: 6px; border-radius: 2px !important; border: 0 !important; border-bottom: 2px solid #3d3d3d !important; background-color: #1b1b1b !important;
+  --fs: 6px; border-radius: 2px !important; border: 0 !important; border-bottom: 2px solid #3d3d3d !important; background-color: #1b1b1b !important; color: var(--text); font: inherit;
   clip-path: polygon(var(--sl, 8px) 0, 100% 0, 100% calc(100% - var(--sh, 100%)), calc(100% - var(--sl, 8px)) 100%, 0 100%, 0 var(--sh, 100%)); padding-left: calc(10px + var(--sl, 6px)) !important; padding-right: calc(10px + var(--sl, 6px)) !important; }
 textarea { --fs: 10px; }
 .search input { clip-path: polygon(var(--sl, 8px) 0, 100% 0, 100% 100%, 0 100%); }
