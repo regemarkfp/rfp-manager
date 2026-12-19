@@ -33,6 +33,26 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.46.0
+
+- **DESIGN.md**: the RFP design system in one file at the top of the repository – brand, colours (website, Studio, Graphics control, on air), Saira and Barlow, the 20° slant and how to draw it, components, layout, on-air graphics and motion (clean out frames), accessibility and how to word things. Give it to anyone (or any AI tool) building for RFP. Ruan's mock-ups still win.
+- **Accessibility audit** of 134 screens (website, Studio, live screens, Sharing, Universe; desktop and phone) with axe-core, and fixes that don't change the look:
+  - `shared/a11y.js` (loaded on the website, Studio, watch page, Sharing, Universe and the live screens): names every field, drop-down and tick box that had none (from its placeholder, title, column or "All …" choice), marks tab rows as tabs, lets sideways-scrolling tables be reached with the keyboard, gives frames and empty table headers names, and gives pages without a main heading one for screen readers.
+  - Website: typed text in the search and filter boxes (Matches, Teams, Channels …) was black on dark – now light. The side menu and footer links are named for screen readers; headings on the legal pages are in order.
+  - Studio: red Delete buttons slightly lighter (#ff6b6b) to be readable; counts on form tabs and other-month days in the calendar a little brighter. Shirt numbers on team sheets, the bowler list in the cricket scorer and the logo pickers in Rocket League control have names.
+  - Critical problems (unnamed fields and drop-downs, broken tab rows) went from 135 to 0 across all pages; what is left is listed in the status notes (a few changes to the look that need a yes).
+
+### 1.45.0
+
+The legal clean-up list (from a reel about apps getting sued): what applied to this website is fixed.
+- **Age on every account.** Making an account on the website now asks: 18 or older, 13 to 17 with a parent or guardian who agrees (their email is asked and they get a notice), or under 13 (no account). Accounts made before this are asked once after signing in (website, Studio and the Android app). Comments need an answer; only people 18 or older can buy (tickets, passes, videos, licences); buying a ticket without an account asks "I'm 18 or older".
+- **Self-hosted fonts everywhere.** Emails no longer load fonts from Google; they use the site's own fonts. (The website and Studio already did.)
+- **No session replay.** Nothing on the site records screens, clicks or typing; the privacy policy now says so.
+- **Unsubscribe and address in every email.** Each email has an Unsubscribe link and the List-Unsubscribe headers (the one-tap button in Gmail and Apple Mail), plus the registered name and address from Settings → Website → Legal & company. The link asks for a press first (mail scanners open links). A channel's "is live" email unsubscribes from that channel only. Emails someone can't do without (a parent or guardian notice) have no link.
+- **Renewal terms by the button.** Every subscription plan says under its button that it renews automatically, at what price, and how to stop it; pressing Subscribe shows it again before PayFast opens. My licences has a **Stop renewing** button: PayFast stops the subscription (through PayFast's API) and the licence keeps working to the end of the paid period.
+- **Copyright & take-down page** at /copyright (linked in the footer): how to send a take-down notice (ECTA section 77, the same details a US DMCA notice needs), what happens, counter-notices, repeat infringers. Settings → Website → Legal & company: your own text and an "Agent for copyright notices" line (for a DMCA registration number).
+- Privacy policy (standard text): age groups, no session replay, unsubscribe in every email, which outside services the browser contacts (Google only when signing in with Google, YouTube on pages with a YouTube video).
+
 ### 1.44.0
 
 - **Downloads per day.** Settings → Website → Software on the website now has a **📈 Downloads** button (all apps) and a **Downloads** button on each app. It shows a bar per day for the last 14, 30, 90 or 365 days, split by Windows, Mac and Linux (point at a bar for the numbers). Above it: today, the period's total, the average per day, the best day and the all-time total. Below it: downloads per version, and how many came from the apps' own update check rather than a web browser.
