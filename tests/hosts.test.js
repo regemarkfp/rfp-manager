@@ -27,7 +27,7 @@ test('two addresses: website and Studio (admin.) share one sign-in', async (t) =
   const cfg = await (await go('admin.example.com', '/api/config')).json();
   assert.equal(cfg.siteUrl, 'https://example.com');
   // the session cookie covers both on example.com, and stays host-only elsewhere
-  const signup = (host) => go(host, '/api/auth/signup', { method: 'POST', headers: { 'x-rfp': '1', 'content-type': 'application/json' }, body: JSON.stringify({ name: 'A', email: Math.random() + '@example.org', password: 'correct horse' }) });
+  const signup = (host) => go(host, '/api/auth/signup', { method: 'POST', headers: { 'x-rfp': '1', 'content-type': 'application/json' }, body: JSON.stringify({ name: 'A', email: Math.random() + '@example.org', password: 'correct horse', age: 'adult' }) });
   r = await signup('admin.example.com');
   assert.match(r.headers.get('set-cookie'), /Domain=example\.com/);
   r = await signup('139-84-251-145.sslip.io');

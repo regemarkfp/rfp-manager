@@ -22,6 +22,12 @@ function client(base) {
     const h = { 'x-rfp': '1', ...headers };
     if (jar.size) h.cookie = cookieStr();
     let payload = body;
+    // 1.45.0: the people in the tests are adults (signing up and buying a ticket without an account ask for it);
+    // tests/age.test.js checks the rules themselves
+    if (body && typeof body === 'object' && !Buffer.isBuffer(body) && method === 'POST') {
+      if (p === '/api/auth/signup' && !('age' in body)) body = { ...body, age: 'adult' };
+      if (/^\/api\/(pay\/start|public\/vod\/buy)$/.test(p) && !('adult' in body)) body = { ...body, adult: true };
+    }
     if (body !== undefined && !Buffer.isBuffer(body) && typeof body !== 'string') { payload = JSON.stringify(body); h['content-type'] = 'application/json'; }
     const r = await fetch(base + p, { method, headers: h, body: payload });
     for (const sc of r.headers.getSetCookie ? r.headers.getSetCookie() : [r.headers.get('set-cookie')].filter(Boolean)) {
