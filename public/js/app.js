@@ -566,8 +566,22 @@ App.refPicker = (f, value, onChange, docs) => {
   const wrap = h('div', { class: 'rp' }, btn);
   const paintBtn = () => { const d = value ? App.docs.get(value) : null; btn.replaceChildren(...(d ? row(d) : [h('span', { class: 'rp-name dim' }, '—')]), h('span', { class: 'rp-caret' }, '▾')); };
   let pop = null, at = -1, shown = [];
-  const close = () => { if (pop) { pop.remove(); pop = null; document.removeEventListener('mousedown', outside, true); } };
-  const outside = (e) => { if (!wrap.contains(e.target)) close(); };
+  // 1.46.1: the list floats over the page (position: fixed, on <body>) so a card's slanted edge or a scrolling form
+  // can't cut it off, opens upwards when there is no room below, and opening it never scrolls the page
+  const place = () => {
+    if (!pop) return;
+    if (!btn.isConnected) return close();
+    const r = btn.getBoundingClientRect(), vh = window.innerHeight, vw = window.innerWidth;
+    if (r.bottom < 0 || r.top > vh) return close();
+    const w = Math.min(Math.max(r.width, 400), vw - 16), left = Math.max(8, Math.min(r.left, vw - w - 8));
+    const below = vh - r.bottom - 12, above = r.top - 12, up = below < 260 && above > below;
+    const room = Math.max(160, Math.min(420, up ? above : below));
+    Object.assign(pop.style, { left: left + 'px', width: w + 'px', top: up ? '' : (r.bottom + 4) + 'px', bottom: up ? (vh - r.top + 4) + 'px' : '' });
+    const list = pop.querySelector('.rp-list'), s = pop.querySelector('.rp-search');
+    if (list) list.style.maxHeight = (room - (s ? s.offsetHeight : 0)) + 'px';
+  };
+  const close = () => { if (pop) { pop.remove(); pop = null; document.removeEventListener('mousedown', outside, true); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); } };
+  const outside = (e) => { if (!wrap.contains(e.target) && !(pop && pop.contains(e.target))) close(); };
   const pick = (id) => { close(); if (id === '+') { App.editModal(f.ref, (doc) => { value = doc.id; docs.push(doc); paintBtn(); onChange(doc.id); }); return; } value = id; paintBtn(); onChange(id); btn.focus(); };
   const open = () => {
     if (pop) return close();
@@ -582,15 +596,16 @@ App.refPicker = (f, value, onChange, docs) => {
       at = Math.max(0, shown.findIndex((d) => d.id === value)); mark();
     };
     pop = h('div', { class: 'rp-pop' }, search, list);
-    wrap.append(pop); paintList();
+    document.body.append(pop); paintList(); place();
+    window.addEventListener('scroll', place, true); window.addEventListener('resize', place);
     const keys = (e) => {
       if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
-      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, Math.min(shown.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1))); mark(); const el = list.children[at]; if (el) el.scrollIntoView({ block: 'nearest' }); }
+      else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); at = Math.max(0, Math.min(shown.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1))); mark(); const el = list.children[at]; if (el) { if (el.offsetTop < list.scrollTop) list.scrollTop = el.offsetTop; else if (el.offsetTop + el.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = el.offsetTop + el.offsetHeight - list.clientHeight; } }
       else if (e.key === 'Enter') { e.preventDefault(); if (shown[at]) pick(shown[at].id); }
     };
     pop.addEventListener('keydown', keys);
-    if (search) { search.addEventListener('input', paintList); search.focus(); } else { list.tabIndex = -1; list.focus(); }
-    const cur = list.querySelector('.sel'); if (cur) cur.scrollIntoView({ block: 'nearest' });
+    if (search) { search.addEventListener('input', paintList); search.focus({ preventScroll: true }); } else { list.tabIndex = -1; list.focus({ preventScroll: true }); }
+    const cur = list.querySelector('.sel'); if (cur) list.scrollTop = Math.max(0, cur.offsetTop - list.clientHeight / 2);
     document.addEventListener('mousedown', outside, true);
   };
   btn.onclick = open;
