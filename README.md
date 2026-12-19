@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.47.0
+
+- **Import players from a spreadsheet** (a team's page, replaces the "Add players quickly" text box): **⬇ Download the template** gives a CSV with the columns Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL (this team's name filled in, two example rows that are skipped). Fill it in with Excel or Google Sheets, save as CSV and press **⬆ Upload players (CSV)**.
+  - A check of every row comes first: new player, update (same name and surname already in the players list – nothing is doubled), or skipped with the reason (no name, an age or date that can't be read, a team that doesn't exist, a headshot that isn't a web link, a row in the file twice).
+  - Age/date of birth takes a date (2008-03-14, 14/03/2008, 14 Mar 2008) or an age in years (players get an "Age" field for when the birthday isn't known).
+  - Team: empty = this team; another team's name puts the player in that team (saved straight away). Headshots are fetched by the server and kept as the player's photo.
+  - Commas or semicolons between columns both work (Excel in South Africa often saves semicolons).
+- Coaches can add pictures from a web address too (they could already upload them).
+
 ### 1.46.1
 
 - **Team and club picker** (New match → Team 1 / Team 2, and every club or team field): the list was cut off by the edge of the form card, so only two or three teams showed, and opening it made the page jump. The list now floats over the page, is as tall as the room allows (opening upwards near the bottom of the screen), is wider so names fit, follows the field when the page scrolls, and opening it never scrolls the page.
