@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.46.1
+
+- **Team and club picker** (New match → Team 1 / Team 2, and every club or team field): the list was cut off by the edge of the form card, so only two or three teams showed, and opening it made the page jump. The list now floats over the page, is as tall as the room allows (opening upwards near the bottom of the screen), is wider so names fit, follows the field when the page scrolls, and opening it never scrolls the page.
+
 ### 1.46.0
 
 - **DESIGN.md**: the RFP design system in one file at the top of the repository – brand, colours (website, Studio, Graphics control, on air), Saira and Barlow, the 20° slant and how to draw it, components, layout, on-air graphics and motion (clean out frames), accessibility and how to word things. Give it to anyone (or any AI tool) building for RFP. Ruan's mock-ups still win.
