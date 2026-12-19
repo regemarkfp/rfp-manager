@@ -86,7 +86,7 @@
       const name = p ? [p.data.name, p.data.surname].filter(Boolean).join(' ') : 'Player';
       return h('tr', { style: { opacity: r.out ? 0.45 : 1 } },
         h('td', {}, can ? h('input', { type: 'checkbox', checked: !r.out, title: 'In the squad for this match', onchange: (e) => { r.out = !e.target.checked; paintRows(); } }) : null),
-        h('td', { style: { width: '70px' } }, can ? h('input', { value: r.number || '', style: { width: '56px' }, oninput: (e) => { r.number = e.target.value; } }) : r.number || ''),
+        h('td', { style: { width: '70px' } }, can ? h('input', { value: r.number || '', 'aria-label': 'Shirt number', style: { width: '56px' }, oninput: (e) => { r.number = e.target.value; } }) : r.number || ''),
         h('td', {}, name),
         h('td', {}, can ? h('input', { value: r.position || '', placeholder: 'Position', oninput: (e) => { r.position = e.target.value; } }) : r.position || ''),
         h('td', {}, can ? h('label', { class: 'row small', style: { gap: '4px' } }, h('input', { type: 'checkbox', checked: !!r.bench, onchange: (e) => { r.bench = e.target.checked; } }), 'Bench') : r.bench ? 'Bench' : ''),

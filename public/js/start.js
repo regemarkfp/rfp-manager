@@ -122,7 +122,13 @@ function rfpFresh(version) {
     const box = h('div', {});
     const paint = () => {
       const create = mode === 'create';
-      const submit = async (ev) => { ev.preventDefault(); err.classList.add('hide'); try { await api('POST', create ? '/api/auth/signup' : '/api/auth/login', f); start(); } catch (e) { fail(err, e); } };
+      // 1.45.0: an account on the website says how old its owner is (RFPAge, public/js/age.js)
+      const ageF = create && !local && window.RFPAge ? RFPAge.fields() : null;
+      const submit = async (ev) => {
+        ev.preventDefault(); err.classList.add('hide');
+        if (ageF && ageF.check()) { fail(err, new Error(ageF.check())); return; }
+        try { await api('POST', create ? '/api/auth/signup' : '/api/auth/login', ageF ? { ...f, ...ageF.value() } : f); start(); } catch (e) { fail(err, e); }
+      };
       if (c.needsSetup) {
         // first run: link to the website (sign in there) is the usual way; an account for this PC only is the other
         const localForm = h('form', { class: 'stack', onsubmit: submit },
@@ -147,6 +153,7 @@ function rfpFresh(version) {
           create ? h('label', { class: 'f' }, h('span', {}, 'Your name'), h('input', { autocomplete: 'name', oninput: (e) => { f.name = e.target.value; } })) : null,
           h('label', { class: 'f' }, h('span', {}, 'Email'), h('input', { type: 'email', required: true, autocomplete: 'username', value: f.email, oninput: (e) => { f.email = e.target.value; } })),
           h('label', { class: 'f' }, h('span', {}, create ? 'Password (8+ characters)' : 'Password'), h('input', { type: 'password', required: true, autocomplete: create ? 'new-password' : 'current-password', oninput: (e) => { f.password = e.target.value; } })),
+          ageF ? ageF.node : null,
           h('button', { class: 'primary', type: 'submit', style: { width: '100%' } }, create ? 'Create account' : 'Sign in'),
           c.allowSignup && !c.needsSetup ? h('button', { type: 'button', class: 'ghost', style: { width: '100%' }, onclick: () => { mode = create ? 'signin' : 'create'; paint(); } }, create ? 'I already have an account' : 'Create an account') : null) : null,
         c.needsSetup ? linkBox(err) : null,
@@ -197,6 +204,7 @@ function rfpFresh(version) {
       if (App.cfg.mode === 'cloud' && location.protocol === 'https:' && 'serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
       document.title = App.cfg.name;
       try { await App.loadMe(); } catch (e) { if (e.status === 401) return login(); throw e; }
+      if (App.cfg.mode === 'cloud' && !App.me.age && window.RFPAge) { await RFPAge.gate(); await App.loadMe(); }
       if (App.cfg.bridge && !App.machine.linked) return App.linkGate(root);
       // Signed in after following a screen link (pc-name/scorer …) or from the website: go back there.
       let next = new URLSearchParams(location.search).get('next');

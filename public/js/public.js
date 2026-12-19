@@ -530,9 +530,12 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       if (!plans.length) return;
       const buy = async (plan, btn) => {
         if (!D.me) return signIn(`Sign in to buy ${p.name} ${plan.name}: the licence is kept on your account.`);
+        // 1.45.0: a subscription says how it renews and how to stop it before PayFast is opened
+        if (renewsText(plan) && !(await ask({ title: `Subscribe to ${p.name} ${plan.name}?`, text: renewsText(plan) + ' By pressing Subscribe you agree to this and to the terms and conditions.', ok: 'Subscribe' }))) return;
         btn.disabled = true;
         try { await payGo(`/api/public/software/${encodeURIComponent(slug)}/plans/${encodeURIComponent(plan.id)}/buy`); } catch (x) { say(x.message); btn.disabled = false; }
       };
+      const renewsText = (x) => (x.kind === 'month' || x.kind === 'year' ? `${zarR(x.price)} is charged now and again every ${x.kind} until you stop it. Stop renewing any time under My licences: it keeps working to the end of the period you paid for.` : '');
       const fx = st.fx && st.fx.currencies && st.fx.currencies.length ? st.fx : null;
       let ccy = myCcy(fx);
       const approxEls = [];
@@ -548,7 +551,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
           plans.map((x) => el('div', { class: 'lic-plan' + (x.id === 'pro-year' ? ' best' : '') }, x.id === 'pro-year' ? el('div', { class: 'lic-tag' }, 'Best value') : null,
             el('div', { class: 'lic-name' }, x.name), el('div', { class: 'lic-price' }, zarR(x.price), el('span', { class: 'sub' }, PER[x.kind] || '')), fxLine(x.price),
             el('div', { class: 'sub' }, [x.note, x.seats ? `${x.seats} computer${x.seats === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ')),
-            st.payments ? el('button', { class: 'primary', onclick: (e) => buy(x, e.target) }, x.kind === 'month' || x.kind === 'year' ? 'Subscribe' : 'Buy') : el('span', { class: 'sub' }, 'Buying here is coming soon.')))),
+            st.payments ? el('button', { class: 'primary', onclick: (e) => buy(x, e.target) }, x.kind === 'month' || x.kind === 'year' ? 'Subscribe' : 'Buy') : el('span', { class: 'sub' }, 'Buying here is coming soon.'),
+            renewsText(x) ? el('div', { class: 'sub lic-renew' }, `Renews automatically every ${x.kind} at ${zarR(x.price)} until you stop it (My licences).`) : null))),
         note,
         D.me ? el('p', { class: 'sub' }, 'Already bought? Your keys are on ', el('a', { href: '/account/licences', 'data-nav': '' }, 'My licences'), '.') : null);
       paintFx();
@@ -570,7 +574,10 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         l.activations.length ? el('div', { class: 'up-list' }, l.activations.map((a) => el('div', { class: 'up-row' },
           el('div', { class: 'what' }, el('b', {}, a.name || 'Computer'), el('span', { class: 'sub' }, [a.version && 'v' + a.version, 'last seen ' + day(a.seen || a.at)].filter(Boolean).join(' · '))),
           el('button', { class: 'sm', onclick: async (e) => { if (!(await ask({ title: 'Remove this computer?', text: `${a.name || 'It'} stops using this licence (it falls back to the free version) and the seat is free for another computer.`, ok: 'Remove' }))) return; e.target.disabled = true; try { await post(`/api/licenses/mine/${encodeURIComponent(l.id)}/deactivate`, { machine: a.machine }); load(); } catch (x) { say(x.message); e.target.disabled = false; } } }, 'Remove')))) : el('div', { class: 'sub' }, 'Not used on a computer yet. In the app: Help → Licence…, paste the key, Activate.'),
-        !l.validUntil && l.updatesPrice && l.status === 'active' ? el('button', { class: 'sm lic-more', onclick: async (e) => { e.target.disabled = true; try { await payGo(`/api/public/software/${encodeURIComponent(l.product)}/plans/updates-year/buy`, { license: l.id }); } catch (x) { say(x.message); e.target.disabled = false; } } }, `Add a year of updates · ${zarR(l.updatesPrice)}`) : null)));
+        !l.validUntil && l.updatesPrice && l.status === 'active' ? el('button', { class: 'sm lic-more', onclick: async (e) => { e.target.disabled = true; try { await payGo(`/api/public/software/${encodeURIComponent(l.product)}/plans/updates-year/buy`, { license: l.id }); } catch (x) { say(x.message); e.target.disabled = false; } } }, `Add a year of updates · ${zarR(l.updatesPrice)}`) : null,
+        l.renews ? el('button', { class: 'sm ghost lic-stop', onclick: async (e) => {
+          if (!(await ask({ title: 'Stop renewing?', text: `PayFast stops charging you. The licence keeps working until ${day(l.validUntil)}, then ${l.productName || 'the app'} goes back to the free version. Nothing already paid is refunded.`, ok: 'Stop renewing' }))) return;
+          e.target.disabled = true; try { await post(`/api/licenses/mine/${encodeURIComponent(l.id)}/stop`, {}); say('Stopped: it will not renew'); load(); } catch (x) { say(x.message); e.target.disabled = false; } } }, 'Stop renewing') : null)));
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
     load();
     return [el('h1', {}, 'My licences'), box];
@@ -1472,14 +1479,15 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const name = el('input', { placeholder: 'Your name', autocomplete: 'name' });
     const email = el('input', { type: 'email', placeholder: 'Your email address (the ticket is sent there)', autocomplete: 'email' });
     const err = el('div', { class: 'err' });
+    const adult = el('input', { type: 'checkbox' });     // 1.45.0: buying without an account: 18 or older
     const go = async (kind, id, btn) => {
       btn.disabled = true; err.textContent = '';
-      try { await payGo('/api/public/vod/buy', { kind, id, email: email.value, name: name.value }); } catch (e) { err.textContent = e.message; btn.disabled = false; }
+      try { await payGo('/api/public/vod/buy', { kind, id, email: email.value, name: name.value, adult: adult.checked }); } catch (e) { err.textContent = e.message; btn.disabled = false; }
     };
     if (!info.payments) return el('div', { class: 'vod-lock' }, el('h2', {}, 'This needs a ticket'), el('p', {}, 'Tickets are not on sale yet. Try again later.'));
     return el('div', { class: 'vod-lock' }, el('h2', {}, 'Watch with a ticket'),
       el('div', { class: 'vod-buy' }, options.map((o) => { const b = el('button', { class: 'primary', onclick: () => go(o.kind, o.id, b) }, o.label); return el('div', {}, b, el('div', { class: 'sub' }, o.sub)); })),
-      D.me ? el('p', { class: 'sub' }, 'Signed in as ' + D.me.email + ': the ticket is kept on your account.') : el('div', { class: 'vod-who' }, name, email, el('p', { class: 'sub' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); signIn('Sign in to keep your tickets on your account.'); } }, 'Sign in'), ' to keep it on your account instead.')),
+      D.me ? el('p', { class: 'sub' }, 'Signed in as ' + D.me.email + ': the ticket is kept on your account.') : el('div', { class: 'vod-who' }, name, email, el('p', { class: 'sub' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); signIn('Sign in to keep your tickets on your account.'); } }, 'Sign in'), ' to keep it on your account instead.'), el('label', { class: 'sub', style: { display: 'flex', gap: '8px', alignItems: 'center' } }, adult, "I'm 18 or older")),
       err, el('p', { class: 'sub' }, 'Paid securely with PayFast (card, Instant EFT, SnapScan …).'));
   }
   function seasonsList(series, currentId) {
@@ -1944,7 +1952,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
               D = await get('/api/public/home');
               if (backTo) { location.href = backTo; return; }
               if (studio && D.me && D.me.teams) { location.href = '/app'; return; }
-              close(); render(); return;
+              close(); render(); askAge(); return;
             } catch (e) { err.textContent = e.message; err.style.display = ''; }
           } else if (why && why !== 'cancelled') { window.RFPNative.signInWithGoogle(nx); }
           btn.disabled = false; btn.textContent = 'Sign in with Google';
@@ -1962,7 +1970,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
           D = await get('/api/public/home');
           if (backTo) { location.href = backTo; return; }
           if (studio && D.me && D.me.teams) { location.href = '/app'; return; }
-          close(); render();
+          close(); render(); askAge();
         } catch (e) { err.textContent = e.message; err.style.display = ''; holder.replaceChildren(); }
       } });
       holder.replaceChildren();
@@ -1970,6 +1978,13 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     }).catch((e) => { holder.replaceChildren(el('span', { class: 'sub' }, e.message)); });
   }
   const signInButton = () => el('button', { class: 'primary', onclick: () => signIn() }, 'Sign in');
+  // 1.45.0: signed in without saying how old you are → asked once (lib/api.js setAge)
+  let askingAge = false;
+  async function askAge() {
+    if (askingAge || !D || !D.me || D.me.age || !window.RFPAge) return;
+    askingAge = true;
+    try { await RFPAge.gate(); D = await get('/api/public/home'); render(); } finally { askingAge = false; }
+  }
   async function signOut() { try { await post('/api/auth/logout', {}); } catch (e) { /* signed out anyway */ } D = await get('/api/public/home'); render(); }
   async function subscribe(id, on) {
     if (!D.me) { signIn('Sign in to subscribe. The channel emails you when it goes live.'); return; }
@@ -1982,7 +1997,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
 
   // ---- data and routing
   async function get(url) { const r = await fetch(url, { credentials: 'same-origin' }); const j = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { status: r.status }); return j; }
-  async function post(url, body) { const r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; }
+  async function post(url, body) { const r = await fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify(body) }); const j = await r.json().catch(() => ({})); if (r.status === 428 && window.RFPAge) { await RFPAge.ensure(); return post(url, body); } if (!r.ok) throw new Error(j.error || 'Something went wrong'); return j; }
 
   // notifications: the inbox and what to get (lib/push.js); live now for channels you subscribe to, match moments …
   function notificationsPage() {
@@ -2023,7 +2038,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     return el('div', { class: 'legal-text' }, String(text || '').split(/\n/).map((raw) => {
       const l = raw.trim();
       if (!l) return null;
-      if (/^\d+\.\s+\S/.test(l) && l.length < 80 && !/^\d+\.\d/.test(l)) return el('h3', {}, l);
+      if (/^\d+\.\s+\S/.test(l) && l.length < 80 && !/^\d+\.\d/.test(l)) return el('h3', { role: 'heading', 'aria-level': '2' }, l);
       if (/^[-•*]\s+/.test(l)) return el('div', { class: 'bul' }, '• ' + l.replace(/^[-•*]\s+/, ''));
       return el('p', {}, l);
     }));
@@ -2031,17 +2046,18 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   function legalPage(kind) {
     const box = el('div', { class: 'legal' }, el('div', { class: 'empty' }, 'Loading…'));
     legalInfo().then((L) => {
-      const tabs = el('div', { class: 'legal-tabs' }, [['/legal', 'Company information'], ['/terms', 'Terms and conditions'], ['/privacy', 'Privacy policy (POPIA)']].map(([href, label]) => el('a', { href, 'data-nav': '', class: location.pathname === href ? 'on' : '' }, label)));
+      const tabs = el('div', { class: 'legal-tabs' }, [['/legal', 'Company information'], ['/terms', 'Terms and conditions'], ['/privacy', 'Privacy policy (POPIA)'], ['/copyright', 'Copyright & take-down']].map(([href, label]) => el('a', { href, 'data-nav': '', class: location.pathname === href ? 'on' : '' }, label)));
       const rows = [['Registered name', L.company], L.tradingAs && ['Trading as', L.tradingAs], L.regNo && ['Registration number', L.regNo], L.vatNo && ['VAT number', L.vatNo], L.directors && ['Directors', L.directors],
         L.address && ['Physical address (also for legal notices)', L.address], L.email && ['Email', L.email], L.phone && ['Phone', L.phone], ['Website', location.origin], L.infoOfficer && ['Information officer (POPIA)', L.infoOfficer]].filter(Boolean);
       const body = kind === 'terms' ? (L.terms ? legalText(L.terms) : el('p', { class: 'sub' }, 'The terms and conditions are given with every quote.'))
         : kind === 'privacy' ? legalText(L.privacy)
+        : kind === 'copyright' ? legalText(L.copyright)
         : [el('table', { class: 'legal-info' }, rows.map(([k, v]) => el('tr', {}, el('th', {}, k), el('td', { style: { whiteSpace: 'pre-line' } }, v)))),
           el('h3', {}, 'Prices, payment and cancellations'),
           el('p', {}, 'Prices are quoted per booking and include VAT where VAT applies. A quote is accepted by signing it in the client portal. Payments are made by EFT or through PayFast; we do not see or keep card details. Cancellations and refunds are set out in clause 4 of the terms and conditions.'),
           el('h3', {}, 'Complaints'),
           el('p', { style: { whiteSpace: 'pre-line' } }, L.complaints || `Contact us first at ${L.email || 'our email address'}; we answer within 5 business days. If we cannot resolve it, you may contact the Consumer Goods and Services Ombud (cgso.org.za) or the National Consumer Commission (thencc.gov.za). For personal information: the Information Regulator (inforegulator.org.za).`)];
-      document.title = { terms: 'Terms and conditions', privacy: 'Privacy policy' }[kind] || 'Company information';
+      document.title = { terms: 'Terms and conditions', privacy: 'Privacy policy', copyright: 'Copyright & take-down notices' }[kind] || 'Company information';
       box.replaceChildren(el('h1', {}, document.title), tabs, body);
     }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
     return box;
@@ -2050,7 +2066,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const year = new Date().getFullYear();
     const line = el('span', {}, `© ${year} ${D.site || ''}. All rights reserved.`);
     legalInfo().then((L) => { line.textContent = `© ${L.year} ${L.company}. All rights reserved.`; }).catch(() => {});
-    return el('footer', { class: 'site-foot' }, line, el('nav', {}, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/software', 'data-nav': '' }, 'Software'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
+    return el('footer', { class: 'site-foot' }, line, el('nav', { 'aria-label': 'Site links' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/software', 'data-nav': '' }, 'Software'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/copyright', 'data-nav': '' }, 'Copyright'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
   }
   // the server writes each page's own title (1.24.0, for search engines and link previews): the first page keeps it
   // unless the page sets a better one; later pages start from the site's name
@@ -2089,7 +2105,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     else if (p === '/notifications') view = notificationsPage();
     else if (p === '/account/licences') view = licencesPage();
     else if (p === '/book') view = await bookPage(params.get('service') || '');
-    else if (p === '/legal' || p === '/terms' || p === '/privacy') view = legalPage(p.slice(1));
+    else if (p === '/legal' || p === '/terms' || p === '/privacy' || p === '/copyright') view = legalPage(p.slice(1));
     else if (p === '/' || p === '') view = await landingPage();
     else view = home();
     $('main').replaceChildren(...[view].flat(Infinity).filter(Boolean), siteFooter());
@@ -2126,6 +2142,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   async function load() {
     try { const c = await get('/api/config'); if (freshPage(c.version)) return; } catch (e) { /* carry on */ }
     try { D = await get('/api/public/home'); } catch (e) { $('main').replaceChildren(el('div', { class: 'empty' }, 'Cannot reach the website right now. ', el('a', { href: '/' }, 'Try again'))); return; }
+    setTimeout(askAge, 50);
     $('site-name').textContent = D.site || 'RegemarkFP';
     const sp = new URLSearchParams(location.search);
     const nx = sp.get('next') || '';
