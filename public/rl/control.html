@@ -293,7 +293,7 @@ function buildTeams(){
       <div class="row"><label>Name</label><input data-team="${i}" data-f="name"></div>
       <div class="row"><label>Tag</label><input data-team="${i}" data-f="tag" maxlength="5" style="width:90px"><input type="color" data-team="${i}" data-f="color"></div>
       <div class="row"><label>Logo</label><div class="logoPrev" id="lp${i}"></div><input data-team="${i}" data-f="logo" placeholder="Image URL or upload"></div>
-      <div class="row"><label></label><input type="file" accept="image/*" data-upload="${i}" style="font-size:12px;padding:4px"></div>
+      <div class="row"><label></label><input type="file" accept="image/*" data-upload="${i}" aria-label="Team logo" style="font-size:12px;padding:4px"></div>
       <div class="series"><label style="font-size:11px;letter-spacing:.16em;color:var(--muted);flex:1">SERIES WINS</label>
         <button data-s="${i}" data-d="-1">−</button><b class="num" id="sw${i}">0</b><button data-s="${i}" data-d="1">+</button></div>
     </div>`).join('');
@@ -543,5 +543,6 @@ $('rmOff').onclick = () => setPin('');
 RL.connect();
 </script>
 <script src="/js/help.js" data-help="{&quot;topic&quot;: {&quot;t&quot;: &quot;Rocket League graphics&quot;, &quot;d&quot;: &quot;Run the Rocket League graphics on CasparCG from the game feed.&quot;, &quot;s&quot;: [&quot;Connect the game feed at the top (SOS plugin, the official Stats API or a relay).&quot;, &quot;Switch each graphic on or off; they follow the game by themselves.&quot;]}, &quot;keys&quot;: []}"></script>
+<script src="/shared/a11y.js"></script>
 </body>
 </html>
