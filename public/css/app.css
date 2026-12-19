@@ -1,6 +1,6 @@
 /* RFP Manager – background #262626, accent from the production team's settings. */
 @import url("/fonts/fonts.css");   /* Saira headings, Barlow text (1.9.1) */
-:root { --accent: #00ff82; --on-accent: #0b0b0b; --bg: #262626; --panel: #1d1d1d; --panel2: #303030; --line: #3d3d3d; --text: #f2f2f2; --dim: #a8a8a8; --danger: #ff5a5a; --warn: #ffc94d; --radius: 8px; }
+:root { --accent: #00ff82; --on-accent: #0b0b0b; --bg: #262626; --panel: #1d1d1d; --panel2: #303030; --line: #3d3d3d; --text: #f2f2f2; --dim: #a8a8a8; --danger: #ff6b6b; --warn: #ffc94d; --radius: 8px; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); font: 15px/1.45 Barlow, 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
@@ -59,7 +59,7 @@ label.f { display: block; } label.f > span, .flabel { display: block; font-size:
 .form .fhide { display: none !important; }
 .ftabs { display: flex; gap: 6px; flex-wrap: wrap; position: sticky; top: 0; z-index: 3; background: var(--panel); padding: 4px 0 10px; margin-bottom: -2px; border-bottom: 1px solid var(--line); }
 .ftabs button { padding: 6px 14px; font-size: 13px; background: rgba(255,255,255,.04); border: 1px solid var(--line); color: var(--dim); }
-.ftabs button small { opacity: .6; font-size: 11px; }
+.ftabs button small { opacity: .8; font-size: 11px; }
 .ftabs button.on { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 600; }
 .ftabs button.need::after { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #ff5c5c; margin-left: 6px; vertical-align: middle; }
 @media (max-width: 860px) { .ftabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .ftabs > * { flex: none; } }
@@ -300,7 +300,7 @@ table.cs-near-t a { color: #000; text-decoration: none; }
 .cal-day { min-height: 104px; padding: 4px 5px 6px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); min-width: 0; }
 .cal-day:nth-child(7n) { border-right: 0; }
 .cal-day.other { background: #191919; }
-.cal-day.other .cal-n { opacity: .45; }
+.cal-day.other .cal-n { opacity: .6; }
 .cal-day.today .cal-n { background: var(--accent); color: var(--on-accent); border-radius: 50%; width: 22px; height: 22px; display: grid; place-items: center; font-weight: 700; }
 .cal-n { font-size: 12px; margin-bottom: 3px; }
 .cal-ev { font-size: 12px; padding: 2px 6px; border-radius: 4px; margin-bottom: 3px; background: #3a3a3a; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
