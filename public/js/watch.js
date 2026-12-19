@@ -538,12 +538,13 @@
     if (!info.payments) return message('This stream needs a ticket', 'Tickets are not on sale yet. Try again later.');
     const email = el('input', { type: 'email', placeholder: 'Your email address (the ticket is sent there)', autocomplete: 'email', value: info.email || '' });
     const name = el('input', { type: 'text', placeholder: 'Your name', autocomplete: 'name' });
+    const adult = el('input', { type: 'checkbox' });     // 1.45.0: buying without an account: 18 or older
     const giftTo = el('input', { type: 'email', placeholder: 'Their email address (the ticket is sent to them)', style: 'display:none' });
     const gift = el('label', { class: 'small', style: 'display:flex;gap:8px;align-items:center;justify-content:center' }, el('input', { type: 'checkbox', onchange: (e) => { giftTo.style.display = e.target.checked ? '' : 'none'; if (!e.target.checked) giftTo.value = ''; } }), 'Buy it as a gift for someone else');
     const go = async (kind, btn) => {
       btn.disabled = true;
       try {
-        const r = await fetch('/api/pay/start', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify({ slug, kind, giftTo: giftTo.value, email: email.value, name: name.value }) });
+        const r = await fetch('/api/pay/start', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify({ slug, kind, giftTo: giftTo.value, email: email.value, name: name.value, adult: adult.checked }) });
         const out = await r.json().catch(() => ({}));
         if (!r.ok) throw new Error(out.error || 'Could not start the payment');
         const f = el('form', { method: 'POST', action: out.url, style: 'display:none' });
@@ -556,6 +557,7 @@
     message('This stream needs a ticket', pr.pass ? 'A ticket is for this stream, live and its recordings. A pass covers every paid stream on this channel.' : 'Your ticket is for this stream, live and its recordings afterwards.',
       problem ? el('p', { class: 'err' }, problem) : null,
       info.signedIn ? el('p', { class: 'dim small' }, 'Signed in as ' + info.email + ': the ticket is kept on your account.') : el('div', { class: 'col' }, name, email, el('p', { class: 'dim small' }, el('a', { href: '/?signin=1&next=' + encodeURIComponent(location.pathname) }, 'Sign in'), ' to keep it on your account instead.')),
+      info.signedIn ? null : el('label', { class: 'small', style: 'display:flex;gap:8px;align-items:center;justify-content:center' }, adult, "I'm 18 or older"),
       el('div', { class: 'col' }, gift, giftTo),
       el('div', { class: 'row' }, tBtn, pBtn), el('p', { class: 'dim small' }, 'Paid safely with PayFast (card, Instant EFT, SnapScan and more).'));
   }
@@ -592,6 +594,7 @@
         const text = input.value.trim(); if (!text) return;
         const x = await fetch('/api/watch/' + encodeURIComponent(slug) + '/comments' + key, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json', 'x-rfp': '1' }, body: JSON.stringify({ text }) });
         const o = await x.json().catch(() => ({}));
+        if (x.status === 428 && window.RFPAge) { if (await RFPAge.ensure()) send(); return; }
         if (!x.ok) { err.textContent = o.error || 'Could not send'; return; }
         err.textContent = ''; input.value = ''; loadChat();
       };

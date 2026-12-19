@@ -624,7 +624,9 @@
           text('email', 'Email', r.shown.email), text('phone', 'Phone', r.shown.phone), text('infoOfficer', 'Information officer (POPIA)', 'Name and email', true),
           area('complaints', 'How complaints are handled', 'Empty: contact us first; then the Consumer Goods and Services Ombud or the National Consumer Commission.', 3),
           area('terms', 'Terms and conditions', 'Empty: the terms and conditions from the booking team\'s Billing details (the same as on quotes).', 6, 'Leave empty to keep one copy: the one under Quotes & invoices → Billing details.'),
-          area('privacy', 'Privacy policy', 'Empty: the standard POPIA privacy policy with your details.', 6, r.shown.privacyStandard ? 'Now showing the standard policy. Type your own here to replace it.' : '')),
+          area('privacy', 'Privacy policy', 'Empty: the standard POPIA privacy policy with your details.', 6, r.shown.privacyStandard ? 'Now showing the standard policy. Type your own here to replace it.' : ''),
+          text('copyrightAgent', 'Agent for copyright notices (optional)', 'Name, address and email of the person who receives take-down notices; your DMCA registration number if you have one', true),
+          area('copyright', 'Copyright & take-down page', 'Empty: the standard page (how to send a take-down notice) with your details.', 5, r.shown.copyrightStandard ? 'Now showing the standard page at /copyright.' : '')),
         h('div', { class: 'row', style: { marginTop: '14px' } }, UI.autosave(box, async () => { await api('PUT', '/api/site/legal', f); App.cfg = await api('GET', '/api/config'); }),
           h('a', { class: 'btn', href: (App.cfg.siteUrl || '') + '/legal', target: '_blank', rel: 'noopener' }, 'View ↗')));
     }).catch((e) => { box.textContent = e.message; });
