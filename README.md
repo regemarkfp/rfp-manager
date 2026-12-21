@@ -33,6 +33,28 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.52.0
+
+- **Chess in-game bar** (Ruan's design; Graphics control → Tournament → **Chess bar (in game)**): black on the left, white on the right, both clocks in the middle, the round and match number above (GRAND FINAL BEST OF 11 · MATCH 5), and in a longer match a box per point needed, filled from the middle as each player scores (a draw fills half a box). Clocks read 05:00.
+- **Knockout matches over several games**: Games per match (knockout) and Games in the final on the competition's Tournament tab (e.g. a grand final best of 11 = first to 6 points). Colours swap every game; a finished game shows the match score and **Start game N** on the live board (clocks back to the start); the match is decided once someone has enough points. The live board and graphics follow who has white in each game.
+
+### 1.51.0
+
+**Tournaments, and chess as a new sport.**
+- **Tournament formats on a competition** (Tournament tab): **Swiss**, **round robin** (single or double) and **knockout**. Swiss pairs players on the same score, never the same opponent twice, keeps colours balanced (never three whites in a row, never more than two ahead) and gives the bye to the lowest player without one; rounds default to what the field needs (change it under Rounds (Swiss)). Round robin pairs every round at the start (Berger tables). Knockout seeds by seed, then rating, top seeds get the byes.
+- **Open tournament** on the competition: start it, pair the next round, take a round back, type results, withdraw a player. Tabs for **Rounds**, **Standings** (points, Buchholz cut 1, Buchholz, Sonneborn-Berger, wins, and the crosstable: 5w1 = beat number 5 with white), **Score pools** (Swiss) and **Bracket** (knockout).
+- **Team sports too**: a pairing becomes a match with one click (Make match); its final score counts in the tournament.
+- **Chess**: a new sport. Players get a rating, a title (GM, IM, FM …) and a FIDE ID; a chess competition has Players (with rating and seed) and a bye score.
+- **Live chess boards** (Board on a pairing): click a piece and where it goes (every move is checked; promotion asks which piece), flip the board, take back a move. **Clocks** with minutes and increment: start, pause, press (space bar), ±10 s. Checkmate, stalemate and too little material end the game by themselves; resignation, draws and flags are a click.
+- **Tournament graphics** (Graphics control → Tournament, once **Put on air** on the tournament): **Pairings**, **Standings / crosstable**, **Score pools** (the flow from round to round), **Knockout bracket**, and for chess the **Chess board** (live, the last move marked), **Chess clocks** (bug) and **Chess players** (lower third). Round and board are picked on the tournament, the live board or Graphics control. In the competition's colours, else RFP's.
+- Players' **batting and bowling style** fields show again on cricket players (they had stopped showing).
+
+### 1.50.0
+
+- **Stream recordings start at once and jump quickly.** They were asked from the media server as one plain MP4, which the server can only start sending after reading the whole recording (a 5-hour cricket stream: more than 30 seconds of nothing). They are now asked as fragmented MP4, which starts streaming straight away (measured on the live site: picture in under 0.2 s instead of over 30 s).
+- **Jumps in a recording**: quick taps (10 s, 10 s, 10 s …) and drags make one request, a quarter second after the last one, instead of one each; a spinner shows while the picture waits.
+- **Recordings are saved in 10-minute files instead of 1-hour ones** (set on the media server by RFP Manager while nothing is live; new installs too), so the server finds a jump in a small file: a jump deep into a long stream goes from a few seconds to under a second. Recordings made before keep their 1-hour files.
+
 ### 1.49.0
 
 More from the coach's notes:
