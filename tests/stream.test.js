@@ -98,7 +98,7 @@ test('streams: a production streams on a branded channel; keys, who may watch, l
   assert.equal(w.whep, `/webrtc/${path}/whep`);
   const wv = (await anon.get(`/api/watch/${p.streamSlug}?v=2026-10-10T13:00:00Z`)).data;
   assert.equal(wv.vod.duration, 5400);
-  assert.match(wv.vod.url, /^\/vod\/get\?path=live%2Fsaturday-rugby-2026-10-17&start=2026-10-10T13%3A00%3A00Z&duration=5400&format=mp4$/);
+  assert.match(wv.vod.url, /^\/vod\/get\?path=live%2Fsaturday-rugby-2026-10-17&start=2026-10-10T13%3A00%3A00Z&duration=5400&format=fmp4$/);
 
   // the public website
   const home = (await anon.get('/api/public/home')).data;
