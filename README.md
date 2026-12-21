@@ -33,6 +33,23 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.49.0
+
+More from the coach's notes:
+- **Duplicate** button on a player (also crew members, venues, equipment, services, clients, songs, adverts, channels): makes a copy and opens it, to change what is different.
+- **Players list**: an **Any team** filter (only the players in that team) and an order – **A to Z**, **Recently added**, **Recently changed**. Players, teams, clubs and crew now remember when they were first added.
+- **A team's player rows show the player's own position and type** (greyed, "(player)") when the row has none – set it once on the player. Graphics already used the player's.
+- **The players template has more columns**: Nationality, Height (cm), Weight (kg), Name on graphics, Surname on graphics, Batting style, Bowling style. Only Name is needed; empty cells leave what is there.
+- **"Graphic name" is now "Name on graphics"** (players, teams, clubs, competitions, venues) with a note under it: it only changes what the TV graphics show (e.g. SIYA for Siyamthanda), it is not a second name and does not make another player.
+
+### 1.48.0
+
+From a coach's notes while adding teams:
+- **A photo per team**: each player row in a team has a **Team photo** (a small thumbnail; press it to upload, pick from the library or paste a link). A player in more than one team (an SA20 side and the Proteas) can wear a different photo in each; empty = the player's own photo. Graphics, the team page on the website, the match centre and the player page use it.
+- **Coach photo** on a team, sent to the Head Coach lower thirds (`coach_photo` / `player_photo`, `team…_coach_photo`).
+- **Bigger search box** at the top of the club / team picker (16 px text, taller, green line while typing).
+- (Already in 1.46.1 and 1.47.0: the team list no longer gets cut off – Team 2 near the bottom opens upwards; players have an Age field for when only the age is known.)
+
 ### 1.47.0
 
 - **Import players from a spreadsheet** (a team's page, replaces the "Add players quickly" text box): **⬇ Download the template** gives a CSV with the columns Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL (this team's name filled in, two example rows that are skipped). Fill it in with Excel or Google Sheets, save as CSV and press **⬆ Upload players (CSV)**.
