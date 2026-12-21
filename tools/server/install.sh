@@ -331,7 +331,7 @@ pathDefaults:
   record: $RECORD
   recordPath: $RECDIR/%path/%Y-%m-%d_%H-%M-%S-%f
   recordFormat: fmp4
-  recordSegmentDuration: 1h
+  recordSegmentDuration: 10m
   recordDeleteAfter: ${KEEP_DAYS}d
 paths:
   all_others:
