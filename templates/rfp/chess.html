@@ -1,0 +1,202 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>RFP chess (board, clocks, players)</title>
+<!-- Chess graphics (1.51.0) for the board on air in a tournament (competition → Tournament → On air). One template, three
+     layouts (data.layout):
+       board   – full screen: the board (fen, the last move from → to marked, a king in check in red), black's box above
+                 white's on the right with names, titles, ratings and clocks, the last moves between them
+       clock   – Ruan's in-game bar (CHESS mock-up): black left, white right, both clocks in the middle, label_left / label_right
+                 above them, and in a longer match a box per point needed (need, b_pts / w_pts; ½ = half a box)
+       players – a lower third: white against black, the round and board, the result when it is in
+     Colours: comp_color1 / comp_color2 (the competition's, else RFP's dark and green), texts comp_text1 / comp_text2.
+     Every slant at 20°. Test in a browser: chess.html?demo (board), ?demo=clock, ?demo=players -->
+<meta name="rfp-fields" content="white:White, black:Black, white_title:Title, white_rating:Rating, black_title:Title, black_rating:Rating, w_text:White clock, b_text:Black clock, fen:Position (FEN), label:Round and board, result:Result">
+<link rel="stylesheet" href="lib/rfx.css">
+<style>
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-semibold.woff) format('woff'); font-weight: 600; }
+  @font-face { font-family: 'RFP Barlow'; src: url(lib/fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+  :root { --c1: #232323; --c2: #00ff82; --t1: #ffffff; --t2: #111111; --ease: cubic-bezier(.65, 0, .25, 1); --out: cubic-bezier(.5, 0, .75, 0); --red: #ff4b4b; }
+  body { font-family: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif; }
+  .board, .clock, .players { display: none; }
+  body[data-layout="board"] .board, body[data-layout="clock"] .clock, body[data-layout="players"] .players { display: block; }
+  .num { font-variant-numeric: tabular-nums; }
+  /* a box that wipes in along its 20° slant (0.364 px across per px down) */
+  .bx { position: absolute; transition: clip-path .55s var(--ease); clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); }
+  body.cg-in .bx { clip-path: polygon(0 0, 100% 0, calc(100% - var(--s, 0px)) 100%, 0 100%); }
+  body.cg-out .bx { transition-duration: .35s; transition-timing-function: var(--out); }
+  .pc { display: inline-block; width: 1em; height: 1em; vertical-align: -.14em; }
+  .pc svg { width: 100%; height: 100%; }
+
+  /* ---- full screen board */
+  .board .shade { position: absolute; inset: 0; background: rgba(12,12,12,.86); opacity: 0; transition: opacity .45s ease; }
+  body.cg-in .board .shade { opacity: 1; } body.cg-out .board .shade { opacity: 0; transition-delay: .25s; }
+  .board .bd { position: absolute; left: 150px; top: 130px; width: 820px; height: 820px; box-shadow: 0 24px 60px rgba(0,0,0,.55); border: 8px solid var(--c1);
+               opacity: 0; transform: translateX(-40px); transition: opacity .45s ease, transform .6s var(--ease); }
+  .board .bd svg { display: block; width: 100%; height: 100%; }
+  body.cg-in .board .bd { opacity: 1; transform: none; } body.cg-out .board .bd { opacity: 0; transform: translateX(-40px); transition-delay: .1s; }
+  .board .head { left: 150px; top: 46px; height: 64px; line-height: 66px; padding: 0 70px 0 26px; background: var(--c2); color: var(--t2); font-size: 34px; font-weight: 800; letter-spacing: .03em; --s: 23.3px; white-space: nowrap; }
+  .board .side { left: 1040px; width: 740px; height: 170px; background: var(--c1); color: var(--t1); --s: 0px; }
+  .board .side.b { top: 130px; } .board .side.w { top: 780px; }
+  .board .side .nm { position: absolute; left: 30px; top: 22px; right: 250px; font-size: 46px; font-weight: 800; line-height: 1.05; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .board .side .nm .ttl { display: inline-block; background: var(--c2); color: var(--t2); font-size: 28px; padding: 0 10px; margin-right: 12px; vertical-align: 6px; line-height: 38px; }
+  .board .side .info { position: absolute; left: 30px; bottom: 24px; font-size: 26px; font-weight: 600; opacity: .8; letter-spacing: .04em; }
+  .board .side .info .pc { width: 34px; height: 34px; margin-right: 10px; vertical-align: -6px; }
+  .board .side .cl { position: absolute; right: 0; top: 0; bottom: 0; width: 230px; display: flex; align-items: center; justify-content: center; font-size: 62px; font-weight: 800;
+                     background: rgba(255,255,255,.08); clip-path: polygon(61.9px 0, 100% 0, 100% 100%, 0 100%); padding-left: 40px; }
+  .board .side .cl.run { background: var(--c2); color: var(--t2); }
+  .board .side .cl.low { color: var(--red); } .board .side .cl.run.low { background: var(--red); color: #fff; }
+  .board .side .cl.none { display: none; }
+  .board .mv { left: 1040px; top: 330px; width: 740px; height: 420px; background: rgba(35,35,35,.92); color: var(--t1); --s: 0px; padding: 26px 30px; }
+  .board .mv .lb { font-size: 22px; font-weight: 700; letter-spacing: .12em; opacity: .6; margin-bottom: 10px; }
+  .board .mv .list { columns: 2; column-gap: 30px; font-size: 34px; font-weight: 600; line-height: 1.45; }
+  .board .mv .list div:last-child { color: var(--c2); }
+  .board .mv .st { position: absolute; left: 30px; right: 30px; bottom: 22px; font-size: 40px; font-weight: 800; color: var(--c2); letter-spacing: .04em; }
+  .board .mv .st:empty { display: none; }
+  .board .side.b { transition-delay: .08s; } .board .mv { transition-delay: .16s; } .board .side.w { transition-delay: .24s; }
+
+  /* ---- clocks (bug), bottom left */
+  /* ---- the in-game bar (Ruan's CHESS design, 2000 × 1125 mock-up drawn at its own size and scaled to 1080) */
+  .clock .bar { position: absolute; left: 0; top: 0; width: 2000px; height: 1125px; transform: scale(.96); transform-origin: 0 0; --lt: #cccccc; }
+  .clock .sh { position: absolute; transition: transform .6s var(--ease), opacity .4s ease; }
+  .clock .grn { left: 0; top: 0; width: 2000px; height: 1125px; background: var(--c2); clip-path: polygon(693px 975px, 1375px 975px, 1320.4px 1125px, 638.4px 1125px); transform: translateY(160px); }
+  .clock .sideB { left: 0; top: 0; width: 2000px; height: 1125px; background: var(--c1); clip-path: polygon(0 1011px, 680.1px 1011px, 638.4px 1125px, 0 1125px); transform: translateX(-700px); }
+  .clock .sideW { left: 0; top: 0; width: 2000px; height: 1125px; background: var(--lt); clip-path: polygon(1361.9px 1011px, 2000px 1011px, 2000px 1125px, 1320.4px 1125px); transform: translateX(700px); }
+  .clock .boxB { left: 0; top: 0; width: 2000px; height: 1125px; background: var(--c1); clip-path: polygon(691px 1011px, 997px 1011px, 955.5px 1125px, 649.5px 1125px); transform: translateY(130px); }
+  .clock .boxW { left: 0; top: 0; width: 2000px; height: 1125px; background: var(--lt); clip-path: polygon(1043px 1011px, 1352px 1011px, 1310.5px 1125px, 1001.5px 1125px); transform: translateY(130px); }
+  body.cg-in .clock .sh { transform: none; }
+  .clock .grn { transition-delay: .12s; } .clock .boxB, .clock .boxW { transition-delay: .2s; }
+  body.cg-out .clock .sh { transition-duration: .4s; transition-timing-function: var(--out); transition-delay: 0s; }
+  .clock .lab { position: absolute; top: 975px; height: 36px; line-height: 38px; font-size: 26px; font-weight: 700; color: var(--t2); white-space: nowrap; }
+  .clock .lab.l { left: 698px; } .clock .lab.r { right: 643px; text-align: right; }
+  .clock .clk { position: absolute; top: 1011px; height: 114px; line-height: 116px; font-size: 86px; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+  .clock .clk.b { left: 670px; width: 306px; color: var(--lt); } .clock .clk.w { left: 1022px; width: 309px; color: var(--c1); }
+  .clock .nm { position: absolute; top: 1030px; font-size: 48px; line-height: 1; white-space: nowrap; }
+  .clock .nm .f { font-weight: 300; font-style: italic; margin-right: 12px; } .clock .nm .s { font-weight: 700; }
+  .clock .nm.b { right: 1362px; color: var(--lt); text-align: right; } .clock .nm.w { left: 1362px; color: var(--c1); }
+  .clock .col { position: absolute; top: 1080px; font-size: 27px; font-weight: 300; font-style: italic; line-height: 1; }
+  .clock .col.b { right: 1363px; color: var(--lt); } .clock .col.w { left: 1362px; color: var(--c1); }
+  .clock .pts { position: absolute; top: 1084px; height: 17px; display: flex; gap: 3px; }
+  .clock .pts.b { right: 1488px; } .clock .pts.w { left: 1488px; }
+  .clock .pts i { display: block; width: 62px; height: 17px; position: relative; }
+  .clock .pts i::before, .clock .pts i::after { content: ''; position: absolute; inset: 0; clip-path: polygon(6.2px 0, 100% 0, calc(100% - 6.2px) 100%, 0 100%); }
+  .clock .pts.b i::before { background: var(--lt); } .clock .pts.w i::before { background: var(--c1); }
+  .clock .pts i::after { inset: 1.6px 2.2px; background: var(--c1); clip-path: polygon(5.6px 0, 100% 0, calc(100% - 5.6px) 100%, 0 100%); }
+  .clock .pts.w i::after { background: var(--lt); }
+  .clock .pts i.on::before, .clock .pts i.on::after { background: var(--c2); }
+  .clock .pts i.half::after { background: linear-gradient(90deg, var(--c2) 50%, var(--c1) 50%); }
+  .clock .pts.w i.half::after { background: linear-gradient(90deg, var(--c2) 50%, var(--lt) 50%); }
+  .clock .pts.b i.half::after { background: linear-gradient(90deg, var(--c1) 50%, var(--c2) 50%); }
+  .clock .txt { opacity: 0; transition: opacity .35s ease .45s; } body.cg-in .clock .txt { opacity: 1; } body.cg-out .clock .txt { opacity: 0; transition-delay: 0s; transition-duration: .2s; }
+
+  /* ---- players (lower third) */
+  .players .lab { left: 62px; top: 800px; height: 40px; line-height: 42px; padding: 0 44px 0 22px; background: var(--c2); color: var(--t2); font-size: 25px; font-weight: 800; letter-spacing: .06em; --s: 14.6px; white-space: nowrap; }
+  .players .vs { left: 62px; top: 846px; height: 104px; background: var(--c1); color: var(--t1); --s: 37.9px; white-space: nowrap; display: flex; align-items: center; padding: 0 70px 0 24px; transition-delay: .08s; }
+  .players .p { display: flex; align-items: center; gap: 14px; }
+  .players .p .pc { width: 56px; height: 56px; }
+  .players .p .n { font-size: 46px; font-weight: 800; line-height: 1; }
+  .players .p .m { font-size: 24px; font-weight: 600; opacity: .75; margin-top: 6px; letter-spacing: .04em; }
+  .players .p .m b { color: var(--c2); margin-right: 8px; }
+  .players .v { margin: 0 34px; font-size: 32px; font-weight: 800; color: var(--c2); }
+  .players .v.res { background: var(--c2); color: var(--t2); padding: 4px 18px; }
+  .swap { animation: sw .45s var(--ease); }
+  @keyframes sw { 0% { transform: translateY(40%); opacity: 0; } 100% { transform: none; opacity: 1; } }
+</style></head>
+<body>
+<div class="board">
+  <div class="shade"></div>
+  <div class="bx head" id="bHead"></div>
+  <div class="bd" id="bBoard"></div>
+  <div class="bx side b"><div class="nm" id="bName"></div><div class="info" id="bInfo"></div><div class="cl num" id="bClock"></div></div>
+  <div class="bx mv"><div class="lb">MOVES</div><div class="list num" id="bMoves"></div><div class="st" id="bStatus"></div></div>
+  <div class="bx side w"><div class="nm" id="wName"></div><div class="info" id="wInfo"></div><div class="cl num" id="wClock"></div></div>
+</div>
+<div class="clock"><div class="bar">
+  <div class="sh grn"></div><div class="sh sideB"></div><div class="sh sideW"></div><div class="sh boxB"></div><div class="sh boxW"></div>
+  <div class="txt">
+    <div class="lab l" id="kL"></div><div class="lab r" id="kR"></div>
+    <div class="clk b" id="kBc"></div><div class="clk w" id="kWc"></div>
+    <div class="nm b" id="kBn"></div><div class="nm w" id="kWn"></div>
+    <div class="col b">BLACK</div><div class="col w">WHITE</div>
+    <div class="pts b" id="kBp"></div><div class="pts w" id="kWp"></div>
+  </div>
+</div></div>
+<div class="players">
+  <div class="bx lab" id="pLab"></div>
+  <div class="bx vs">
+    <div class="p"><span class="pc" id="pWp"></span><div><div class="n" id="pWn"></div><div class="m" id="pWm"></div></div></div>
+    <div class="v" id="pV">VS</div>
+    <div class="p"><span class="pc" id="pBp"></span><div><div class="n" id="pBn"></div><div class="m" id="pBm"></div></div></div>
+  </div>
+</div>
+<script src="lib/chesspieces.js"></script>
+<script src="lib/rfx.js"></script>
+<script>
+  (function () {
+    var q = location.search, base = { white: 'ALEX EXAMPLE', white_title: 'IM', white_rating: '2412', black: 'SAM SAMPLE', black_title: 'FM', black_rating: '2350',
+      label: 'ROUND 4 · BOARD 1', title: 'RFP CHESS OPEN', w_text: '12:41', b_text: '9:05', running: 'w', clock: '1', comp_color1: '#232323', comp_color2: '#00ff82' };
+    var pick = /demo=clock/.test(q) ? { layout: 'clock', label_left: 'GRAND FINAL BEST OF 11', label_right: 'MATCH 5', black_first: 'SAM', black_last: 'SAMPLE', white_first: 'ALEX', white_last: 'EXAMPLE', need: '6', b_pts: '3', w_pts: '1.5', b_text: '09:05', w_text: '12:41' } : /demo=players/.test(q) ? { layout: 'players' }
+      : { layout: 'board', fen: 'r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/3P1N2/PPP2PPP/RNBQK2R', from: 'd2', to: 'd3', turn: 'b', moves: '1. e4 e5\n2. Nf3 Nc6\n3. Bc4 Bc5\n4. d3 Nf6', last: '4. d3' };
+    window.CG_DEMO = Object.assign({}, base, pick);
+  })();
+  var ok = function (v) { return /^#[0-9a-f]{6}([0-9a-f]{2})?$/i.test(String(v || '').trim()); };
+  var last = {};
+  function $(id) { return document.getElementById(id); }
+  function txt(el, key, v, anim) {
+    v = String(v == null ? '' : v);
+    if (last[key] === v) return;
+    el.textContent = v;
+    if (anim && last[key] !== undefined && document.body.classList.contains('cg-in')) { el.classList.remove('swap'); void el.offsetWidth; el.classList.add('swap'); }
+    last[key] = v;
+  }
+  function html(el, key, v) { if (last[key] === v) return; el.innerHTML = v; last[key] = v; }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function clockCls(el, d, side) {
+    var on = d.clock === '1' || d.clock === 'true';
+    el.classList.toggle('none', !on);
+    el.classList.toggle('run', on && d.running === side);
+    el.classList.toggle('low', on && (d[side + '_low'] === '1' || d[side + '_low'] === 'true'));
+  }
+  function nameHtml(d, k) { return (d[k + '_title'] ? '<span class="ttl">' + esc(d[k + '_title']) + '</span>' : '') + esc(d[k]); }
+  function resOf(d, side) { var r = String(d.result || ''); if (!r) return ''; var p = r.split('-'); return side === 'w' ? p[0] : p[1] || ''; }
+  window.onCgData = function (d) {
+    var root = document.documentElement.style;
+    if (ok(d.comp_color1)) root.setProperty('--c1', d.comp_color1.trim()); if (ok(d.comp_color2)) root.setProperty('--c2', d.comp_color2.trim());
+    if (ok(d.comp_text1)) root.setProperty('--t1', d.comp_text1.trim()); if (ok(d.comp_text2)) root.setProperty('--t2', d.comp_text2.trim());
+    var layout = d.layout === 'clock' ? 'clock' : d.layout === 'players' ? 'players' : 'board';
+    document.body.setAttribute('data-layout', layout);
+    var c2 = ok(d.comp_color2) ? d.comp_color2.trim() : '#00ff82';
+    if (layout === 'board') {
+      txt($('bHead'), 'hd', [d.title, d.label].filter(Boolean).join('  ·  '));
+      html($('bBoard'), 'fen', ChessPieces.board(d.fen, { from: d.from, to: d.to, check: d.check === '1' || d.check === 'true', turn: d.turn, mark: c2 + '88' }));
+      html($('bName'), 'bn', nameHtml(d, 'black')); html($('wName'), 'wn', nameHtml(d, 'white'));
+      html($('bInfo'), 'bi', '<span class="pc">' + ChessPieces.svg('bk', '', true) + '</span>BLACK' + (d.black_rating ? '  ·  ' + esc(d.black_rating) : '') + (d.black_nat ? '  ·  ' + esc(d.black_nat) : ''));
+      html($('wInfo'), 'wi', '<span class="pc">' + ChessPieces.svg('wk') + '</span>WHITE' + (d.white_rating ? '  ·  ' + esc(d.white_rating) : '') + (d.white_nat ? '  ·  ' + esc(d.white_nat) : ''));
+      txt($('bClock'), 'bc', d.b_text); txt($('wClock'), 'wc', d.w_text);
+      clockCls($('bClock'), d, 'b'); clockCls($('wClock'), d, 'w');
+      html($('bMoves'), 'mv', String(d.moves || '').split('\n').filter(Boolean).map(function (l) { return '<div>' + esc(l) + '</div>'; }).join(''));
+      txt($('bStatus'), 'st', d.result ? (d.result + (d.status ? '  ·  ' + d.status : '')) : d.status, true);
+      return;
+    }
+    if (layout === 'clock') {
+      txt($('kL'), 'kl', d.label_left); txt($('kR'), 'kr', d.label_right);
+      txt($('kBc'), 'kbc', d.b_text); txt($('kWc'), 'kwc', d.w_text);
+      var nmH = function (k) { var f = d[k + '_first'], l = d[k + '_last']; return f || l ? '<span class="f">' + esc(f) + '</span><span class="s">' + esc(l) + '</span>' : '<span class="s">' + esc(d[k]) + '</span>'; };
+      html($('kBn'), 'kbn', nmH('black')); html($('kWn'), 'kwn', nmH('white'));
+      // a box per point needed; filled from the middle out as they score (½ = half a box)
+      var boxes = function (pts, side) {
+        var n = Math.min(12, Number(d.need) || 0), v = Number(pts) || 0, out = '';
+        for (var i = 0; i < n; i++) { var k = side === 'b' ? n - 1 - i : i, c = v >= k + 1 ? 'on' : v > k ? 'half' : ''; out += '<i class="' + c + '"></i>'; }
+        return out;
+      };
+      html($('kBp'), 'kbp', boxes(d.b_pts, 'b')); html($('kWp'), 'kwp', boxes(d.w_pts, 'w'));
+      return;
+    }
+    txt($('pLab'), 'pl', [d.title, d.label].filter(Boolean).join('  ·  '));
+    html($('pWp'), 'pwp', ChessPieces.svg('wk')); html($('pBp'), 'pbp', ChessPieces.svg('bk', '', true));
+    txt($('pWn'), 'pwn', d.white); txt($('pBn'), 'pbn', d.black);
+    html($('pWm'), 'pwm', (d.white_title ? '<b>' + esc(d.white_title) + '</b>' : '') + esc([d.white_rating, d.white_nat].filter(Boolean).join('  ·  ')));
+    html($('pBm'), 'pbm', (d.black_title ? '<b>' + esc(d.black_title) + '</b>' : '') + esc([d.black_rating, d.black_nat].filter(Boolean).join('  ·  ')));
+    txt($('pV'), 'pv', d.result || 'VS', true); $('pV').classList.toggle('res', !!d.result);
+  };
+</script>
+</body></html>
