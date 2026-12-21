@@ -538,7 +538,7 @@
     }
     setTeam(d) {
       const t = team(this.match, d.key);
-      for (const [k, f] of [['name', 'name'], ['shortName', 'shortName'], ['logo', 'logo'], ['coach', 'coach']]) if (d[k] !== undefined && d[k] !== null) t[f] = String(d[k]).trim();
+      for (const [k, f] of [['name', 'name'], ['shortName', 'shortName'], ['logo', 'logo'], ['coach', 'coach'], ['coachPhoto', 'coachPhoto']]) if (d[k] !== undefined && d[k] !== null) t[f] = String(d[k]).trim();
       if (d.color1) t.color1 = d.color1;
       if (d.color2) t.color2 = d.color2;
       if (Array.isArray(d.players)) {

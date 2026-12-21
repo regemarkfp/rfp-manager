@@ -1407,7 +1407,7 @@
     ['A', 'B'].forEach(k => {
       const t = v.teams[k];
       set(`team${k}_name`, U.up(t.name)); set(`team${k}_short`, U.up(t.short)); set(`team${k}_logo`, t.logo);
-      set(`team${k}_color1`, t.color1); set(`team${k}_color2`, t.color2); set(`team${k}_coach`, U.up(t.coach));
+      set(`team${k}_color1`, t.color1); set(`team${k}_color2`, t.color2); set(`team${k}_coach`, U.up(t.coach)); set(`team${k}_coach_photo`, t.coachPhoto || '');
     });
     set('scoreA', v.score.A); set('scoreB', v.score.B);
     set('period', v.periodLabel); set('status_text', v.status); set('finished', v.finished ? '1' : '');

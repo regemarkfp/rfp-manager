@@ -79,7 +79,7 @@
       { k: 'templateFolder', l: 'CasparCG template folder', t: 'text', ph: 'rfp', help: 'Folder inside CasparCG\'s template path that holds this theme\'s templates (bug, lowerthird, fullframe, advert).' }] },
 
     competition: { label: 'Competition', plural: 'Competitions', group: 'Assets', title: (d) => [d.name, d.season].filter(Boolean).join(' '), cols: ['logo', 'name', 'sport', 'season', 'theme'], fields: [
-      { k: 'name', group: 'Competition', l: 'Name', t: 'text', req: true }, { k: 'graphicName', group: 'Competition', l: 'Graphic name', t: 'text', ph: 'The name', help: 'How the name reads on graphics.' }, { k: 'shortName', group: 'Competition', l: 'Short name', t: 'text', ph: 'CCC' },
+      { k: 'name', group: 'Competition', l: 'Name', t: 'text', req: true }, { k: 'graphicName', group: 'Competition', l: 'Name on graphics', t: 'text', ph: 'Same as the name', help: 'Only what the TV graphics show (a shorter name that fits). Not used on the website or in lists. Empty = the name.' }, { k: 'shortName', group: 'Competition', l: 'Short name', t: 'text', ph: 'CCC' },
       { k: 'sport', group: 'Competition', l: 'Sport', t: 'combo', opts: 'sports' },
       { k: 'description', group: 'Competition', l: 'Description', t: 'textarea', help: 'Public: shown on the website (the competition\'s page and its match cards). Its matches use it unless they have their own.' },
       { k: 'website', group: 'Competition', l: 'On the public website', t: 'select', opts: ['', 'Show', 'Hide'], help: 'Show / Hide its matches on the website (Fixtures & results, match centre). Empty: as the team setting (Settings → Show our matches on the public website). A match can still say otherwise.' }, { k: 'format', group: 'Competition', l: 'Format / rules', t: 'combo', opts: 'formats', ph: 'Sport default', help: 'Used by every match in this competition unless the match sets its own.' }, { k: 'season', group: 'Competition', l: 'Season', t: 'text' },
@@ -96,7 +96,7 @@
 
     player: { label: 'Player', plural: 'Players', group: 'Assets', title: (d) => [d.name, d.surname].filter(Boolean).join(' '), cols: ['image', 'name', 'surname', 'sports', 'nationality'], fields: [
       { k: 'name', l: 'First name', t: 'text', req: true }, { k: 'surname', l: 'Last name', t: 'text' },
-      { k: 'graphicFirstName', l: 'Graphic first name', t: 'text', ph: 'First name', help: 'How the name reads on graphics (leave empty to use the name).' }, { k: 'graphicLastName', l: 'Graphic last name', t: 'text', ph: 'Last name' },
+      { k: 'graphicFirstName', l: 'First name on graphics', t: 'text', ph: 'Same as the first name', help: 'Only what the TV graphics show, e.g. SIYA for Siyamthanda – not another player. The lower thirds, line-ups, score bug and team sheets show this; the website, lists and the scorer keep the real name. Empty = the first name.' }, { k: 'graphicLastName', l: 'Surname on graphics', t: 'text', ph: 'Same as the surname', help: 'Only what the TV graphics show, for example a shorter surname that fits. Not a second player. Empty = the surname.' },
       { k: 'sports', l: 'Sports', t: 'multi', opts: 'sports' },
       { k: 'dateOfBirth', l: 'Date of birth', t: 'date', help: 'Age is worked out from this.' }, { k: 'age', l: 'Age (when the date of birth isn\'t known)', t: 'number', help: 'Only used when there is no date of birth.' }, { k: 'height', l: 'Height (cm)', t: 'number' }, { k: 'weight', l: 'Weight (kg)', t: 'number' },
       { k: 'gamertag', l: 'Gamertag / in-game name', t: 'text', help: 'E-Sports: the name the game shows, so the game\'s stats count for this player (Rocket League stats).' },
@@ -111,7 +111,7 @@
       { k: 'archived', l: 'Archived (greyed out in lists, left out of pickers)', t: 'bool' }] },
 
     venue: { label: 'Venue', plural: 'Venues', group: 'Assets', title: (d) => d.name, cols: ['name', 'city', 'country', 'sports', 'capacity'], fields: [
-      { k: 'name', l: 'Name', t: 'text', req: true }, { k: 'graphicName', l: 'Graphic name', t: 'text', ph: 'The name' }, { k: 'address', l: 'Address', t: 'text' }, { k: 'city', l: 'City', t: 'text' }, { k: 'country', l: 'Country', t: 'text' },
+      { k: 'name', l: 'Name', t: 'text', req: true }, { k: 'graphicName', l: 'Name on graphics', t: 'text', ph: 'Same as the name', help: 'Only what the TV graphics show (a shorter name that fits). Empty = the name.' }, { k: 'address', l: 'Address', t: 'text' }, { k: 'city', l: 'City', t: 'text' }, { k: 'country', l: 'Country', t: 'text' },
       { k: 'homeClub', l: 'Home ground of', t: 'ref', ref: 'club' }, { k: 'areas', l: 'Areas / fields', t: 'list', fields: [{ k: 'name', l: 'Name', t: 'text', ph: 'Field 2, Court A …' }] },
       { k: 'sports', l: 'Used for', t: 'multi', opts: 'sports' }, { k: 'capacity', l: 'Capacity', t: 'number' },
       // 1.31.0: where the events of an athletics meeting happen at this venue (shows when Athletics is ticked under Used for)
@@ -128,8 +128,8 @@
       { k: 'techNotes', l: 'Technical notes', t: 'textarea', group: 'Technical' }] },
 
     club: { label: 'Club', plural: 'Clubs', group: 'Assets', title: (d) => d.name, cols: ['image', 'name', 'graphicName', 'abbreviation', 'primaryColor'], fields: [
-      { k: 'name', l: 'Name', t: 'text', req: true }, { k: 'fullGraphicName', l: 'Full graphic name', t: 'text', ph: 'Vodacom Blue Bulls', help: 'Long name on full-frame graphics.' },
-      { k: 'graphicName', l: 'Graphic name', t: 'text', help: 'Medium name shown on most graphics.' },
+      { k: 'name', l: 'Name', t: 'text', req: true }, { k: 'fullGraphicName', l: 'Long name on graphics', t: 'text', ph: 'Vodacom Blue Bulls', help: 'Only for the TV graphics: the long name on full-frame graphics (line-ups, standings). Not used on the website or in lists. Empty = the name.' },
+      { k: 'graphicName', l: 'Name on graphics', t: 'text', ph: 'Same as the name', help: 'Only for the TV graphics: the name shown on most graphics (score bug, lower thirds), usually shorter than the real name, e.g. BULLS. Not used on the website or in lists. Empty = the name.' },
       { k: 'abbreviation', l: 'Abbreviation', t: 'text', ph: 'CHE' }, { k: 'defaultVenue', l: 'Home venue', t: 'ref', ref: 'venue' },
       { k: 'primaryColor', l: 'Primary colour', t: 'color' }, { k: 'primaryTextColor', l: 'Primary text colour', t: 'color' },
       { k: 'secondaryColor', l: 'Secondary colour', t: 'color' }, { k: 'secondaryTextColor', l: 'Secondary text colour', t: 'color' },
@@ -144,12 +144,12 @@
       cols: ['club', 'sport', 'ageGroup', 'name'], fields: [
       { k: 'club', l: 'Club', t: 'ref', ref: 'club', req: true }, { k: 'sport', l: 'Sport', t: 'combo', opts: 'sports', req: true }, { k: 'ageGroup', l: 'Age group / side', t: 'combo', opts: AGE_GROUPS, ph: '1st XV, U19A …' },
       { k: 'gender', l: 'Gender', t: 'select', opts: ['', ...GENDERS] }, { k: 'division', l: 'Division', t: 'combo', opts: DIVISIONS },
-      { k: 'name', l: 'Team name', t: 'text', inherit: 'name' }, { k: 'graphicName', l: 'Graphic name', t: 'text', inherit: 'graphicName' },
+      { k: 'name', l: 'Team name', t: 'text', inherit: 'name' }, { k: 'graphicName', l: 'Name on graphics', t: 'text', inherit: 'graphicName', help: 'Only for the TV graphics (score bug, lower thirds). Empty = the club\'s name on graphics.' },
       { k: 'abbreviation', l: 'Abbreviation', t: 'text', inherit: 'abbreviation' }, { k: 'primaryColor', l: 'Primary colour', t: 'color', inherit: 'primaryColor' },
       { k: 'secondaryColor', l: 'Secondary colour', t: 'color', inherit: 'secondaryColor' }, { k: 'image', l: 'Logo', t: 'image', inherit: 'image' },
-      { k: 'coach', l: 'Coach', t: 'text' },
-      { k: 'players', l: 'Players', t: 'list', help: 'Starter ticked = in the starting line-up by default; the scorer can change the line-up for each match.', fields: [{ k: 'number', l: 'No.', t: 'text', w: 70 }, { k: 'player', l: 'Player', t: 'ref', ref: 'player', quickEdit: true }, { k: 'position', l: 'Position', t: 'text' },
-        { k: 'positionType', l: 'Type', t: 'combo', opts: POSITION_TYPES, w: 120 }, { k: 'starter', l: 'Starter', t: 'bool', w: 70 }, { k: 'captain', l: 'Capt.', t: 'bool', w: 60 }] },
+      { k: 'coach', l: 'Coach', t: 'text' }, { k: 'coachImage', l: 'Coach photo', t: 'image', help: 'For the coach graphics.' },
+      { k: 'players', l: 'Players', t: 'list', help: 'Starter ticked = in the starting line-up by default; the scorer can change the line-up for each match.', fields: [{ k: 'number', l: 'No.', t: 'text', w: 70 }, { k: 'player', l: 'Player', t: 'ref', ref: 'player', quickEdit: true }, { k: 'image', l: 'Team photo', t: 'image', compact: true, w: 80, help: 'A photo for this team only (another team can have a different one); empty = the player\'s own photo' }, { k: 'position', l: 'Position', t: 'text', fromRef: 'player' },
+        { k: 'positionType', l: 'Type', t: 'combo', opts: POSITION_TYPES, w: 120, fromRef: 'player' }, { k: 'starter', l: 'Starter', t: 'bool', w: 70 }, { k: 'captain', l: 'Capt.', t: 'bool', w: 60 }] },
       { k: 'archived', l: 'Archived (greyed out in lists, left out of pickers)', t: 'bool' }] },
 
     fixture: { label: 'Match', plural: 'Fixtures & Results', group: 'Matches', title: (d) => d.name || d.autoName || 'Match', cols: ['startDate', 'startTime', 'name', 'sport', 'status'], fields: [
@@ -520,10 +520,10 @@
       if (!p) continue;
       const gfx = [p.graphicFirstName || p.name, p.graphicLastName || p.surname].filter(Boolean).join(' ');
       players.push({ id: row.player, number: String(row.number || ''), name: [p.name, p.surname].filter(Boolean).join(' '), gfxName: p.graphicFirstName || p.graphicLastName ? gfx : '',
-        position: row.position || p.position || '', positionType: row.positionType || p.positionType || '', captain: !!row.captain, starter: row.bench ? false : row.starter === undefined ? undefined : !!row.starter, image: p.image || '' });
+        position: row.position || p.position || '', positionType: row.positionType || p.positionType || '', captain: !!row.captain, starter: row.bench ? false : row.starter === undefined ? undefined : !!row.starter, image: row.image || p.image || '' });
     }
     return { id: squadId, name: r.graphicName || r.name, full: [r.name, r.ageGroup].filter(Boolean).join(' '), long: r.fullGraphicName || r.name, short: r.abbreviation, ageGroup: r.ageGroup || '', color1: r.primaryColor, color2: r.secondaryColor,
-      text1: r.primaryTextColor, text2: r.secondaryTextColor, kits: r.kits, logo: r.image, coach: r.coach, players };
+      text1: r.primaryTextColor, text2: r.secondaryTextColor, kits: r.kits, logo: r.image, coach: r.coach, coachImage: squad.coachImage || '', players };
   }
 
   const fieldsFor = (type, org) => {

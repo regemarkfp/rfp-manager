@@ -11,10 +11,13 @@
   else root.PlayerCsv = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
-  const COLUMNS = ['Name', 'Surname', 'Position', 'Number', 'Age/date of birth', 'Team', 'Headshot URL'];
+  // 1.49.0: + Nationality, Height, Weight, Graphic name / surname, Batting / Bowling style (cricket)
+  const COLUMNS = ['Name', 'Surname', 'Position', 'Number', 'Age/date of birth', 'Team', 'Headshot URL', 'Nationality', 'Height (cm)', 'Weight (kg)', 'Name on graphics', 'Surname on graphics', 'Batting style', 'Bowling style'];
   const KEYS = { name: /^(first ?name|name|first)$/, surname: /^(surname|last ?name|family ?name|last)$/, position: /^(position|pos)$/,
     number: /^(number|no\.?|#|shirt( number)?|jersey( number)?)$/, dob: /^(age ?\/ ?date of birth|age|date of birth|dob|birthday|born|age or date of birth)$/,
-    team: /^(team|squad|side)$/, headshot: /^(headshot( url)?|photo( url)?|picture( url)?|image( url)?|headshot link)$/ };
+    team: /^(team|squad|side)$/, headshot: /^(headshot( url)?|photo( url)?|picture( url)?|image( url)?|headshot link)$/,
+    nationality: /^(nationality|country)$/, height: /^height( ?\(cm\))?$/, weight: /^weight( ?\(kg\))?$/, gfirst: /^(graphic (first )?name|tv name|graphic first|(first )?name on graphics)$/, glast: /^(graphic (sur|last ?)name|tv surname|(sur|last ?)name on graphics)$/,
+    bat: /^(batting( style)?|bats)$/, bowl: /^(bowling( style)?|bowls)$/ };
 
   // one CSV text → rows of cells (RFC 4180 quotes; the separator is guessed from the first line)
   function cells(text) {
@@ -66,7 +69,9 @@
       if (name && !surname && at.surname === undefined && /\s/.test(name)) { const p = name.split(/\s+/); surname = p.pop(); name = p.join(' '); }
       const ad = ageOrDob(get(r, 'dob'));
       return { line: i + 2, name, surname, position: get(r, 'position'), number: get(r, 'number').replace(/^#/, ''), ageText: get(r, 'dob'),
-        dob: ad && ad.dob ? ad.dob : '', age: ad && ad.age ? ad.age : '', badAge: ad === null, team: get(r, 'team'), headshot: get(r, 'headshot') };
+        dob: ad && ad.dob ? ad.dob : '', age: ad && ad.age ? ad.age : '', badAge: ad === null, team: get(r, 'team'), headshot: get(r, 'headshot'),
+        nationality: get(r, 'nationality'), height: get(r, 'height').replace(/\s*cm$/i, ''), weight: get(r, 'weight').replace(/\s*kg$/i, ''), graphicFirstName: get(r, 'gfirst'), graphicLastName: get(r, 'glast'),
+        battingStyle: get(r, 'bat'), bowlingStyle: get(r, 'bowl') };
     }).filter((r) => !/^example\b/i.test(r.name));
     return { header: grid[0], rows, errors: [] };
   }
@@ -79,6 +84,8 @@
       if (!r.name) problems.push('No name');
       if (r.badAge) problems.push(`"${r.ageText}" is not an age or a date of birth`);
       if (r.headshot && !/^https?:\/\/\S+$/i.test(r.headshot)) problems.push('The headshot is not a web address (https://…)');
+      if (r.height && !(Number(r.height) > 50 && Number(r.height) < 260)) problems.push(`Height "${r.height}" is not in cm`);
+      if (r.weight && !(Number(r.weight) > 15 && Number(r.weight) < 250)) problems.push(`Weight "${r.weight}" is not in kg`);
       let team = ctx.thisTeam || '', teamFound = true;
       if (r.team) {
         const t = low(r.team);
@@ -97,8 +104,8 @@
   // the template: the columns and two example rows (skipped when the file comes back)
   function template(teamName) {
     const q = (v) => (/[",;\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v);
-    return [COLUMNS, ['Example', 'Player', 'Flyhalf', '10', '2008-03-14', teamName || '', 'https://example.com/headshot.jpg'],
-      ['Example', 'Second', 'Scrumhalf', '9', '17', teamName || '', '']].map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
+    return [COLUMNS, ['Example', 'Player', 'Flyhalf', '10', '2008-03-14', teamName || '', 'https://example.com/headshot.jpg', 'South Africa', '178', '84', 'EXAMPLE', 'PLAYER', 'Right hand bat', 'Right arm medium'],
+      ['Example', 'Second', 'Scrumhalf', '9', '17', teamName || '', '', '', '', '', '', '', '', '']].map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
   }
   return { COLUMNS, cells, ageOrDob, parse, plan, template };
 });
