@@ -372,10 +372,13 @@
       h('div', { class: 'row', style: { marginTop: '8px' } }, h('span', { class: 'dim' }, 'Previous teams:'), st.teams.filter((t) => !names.includes(t)).map((t) => h('span', { class: 'pill' }, t)), st.teams.filter((t) => !names.includes(t)).length ? null : '–'));
     },
     competition(doc) {
+      // chess (1.51.0): a tournament, no match log
+      if (/chess/i.test(doc.data.sport || '')) return h('div', {}, (App.tournamentCard && App.tournamentCard(doc)) || h('div', { class: 'card' }, h('h2', {}, 'Tournament'),
+        h('p', { class: 'dim', style: { margin: 0 } }, 'A chess competition runs as a tournament: choose the format on the Tournament tab below, add the players on the Players tab, save, and start it here.')));
       const c = doc.data, fx = App.list('fixture').filter((d) => d.data.competition === doc.id);
       const n = (v, def) => (v === undefined || v === '' ? def : Number(v));
       const rows = Scoring.standings(fx.map((d) => d.data), { win: n(c.pointsWin, 3), draw: n(c.pointsDraw, 1), loss: n(c.pointsLoss, 0), teams: (c.teams || []).map((t) => t && t.team), name: (id) => Schema.snapshotTeam((x) => App.get(x), id, '').name });
-      return h('div', {}, h('div', { class: 'card' }, h('h2', {}, 'Log'), rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' },
+      return h('div', {}, App.tournamentCard ? App.tournamentCard(doc) : null, h('div', { class: 'card' }, h('h2', {}, 'Log'), rows.length ? h('div', { class: 'tablewrap' }, h('table', { class: 't' },
         h('thead', {}, h('tr', {}, ['#', 'Team', 'P', 'W', 'D', 'L', 'For', 'Agst', '+/-', 'Pts'].map((x, i) => h('th', { class: i > 1 ? 'r' : '' }, x)))),
         h('tbody', {}, rows.map((r, i) => h('tr', {}, h('td', {}, i + 1), h('td', {}, h('b', {}, r.name)), [r.P, r.W, r.D, r.L, r.PF, r.PA, r.PD, r.Pts].map((x) => h('td', { class: 'r num' }, x)))))))
         : h('div', { class: 'dim' }, 'The log fills in as teams get matches in this competition; points count when a match is completed.'),

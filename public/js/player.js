@@ -80,6 +80,10 @@
   .pb-fx { position: absolute; top: 0; bottom: 0; width: 38%; z-index: 3; display: flex; align-items: center; justify-content: center; pointer-events: none; opacity: 0; transition: opacity .25s; }
   .pb-fx.l { left: 0; border-radius: 0 50% 50% 0 / 0 100% 100% 0; } .pb-fx.r { right: 0; border-radius: 50% 0 0 50% / 100% 0 0 100%; }
   .pb-fx.on { opacity: 1; background: rgba(255,255,255,.12); }
+  .pb-spin { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 4px solid rgba(255,255,255,.22); border-top-color: var(--pb-accent, #00ff82); z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s; animation: pb-spin .8s linear infinite; }
+  .pb-spin.on { opacity: 1; }
+  @keyframes pb-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .pb-spin { animation-duration: 2.4s; } }
   .pb-fx span { display: flex; flex-direction: column; align-items: center; gap: 4px; color: #fff; font: 700 14px system-ui, sans-serif; text-shadow: 0 1px 3px #000; }
   .pb-fx b { font-size: 22px; letter-spacing: -2px; }
   @media (max-width: 600px) { .pbar { gap: 2px; padding: 6px; border-radius: 0; } .pb-vol, .pb-hide-s { display: none; } .pb-play { width: 44px; } .pb-time { padding: 0 3px; font-size: 12px; } }`;
@@ -142,13 +146,20 @@
       t = Math.min(Math.max(0, t), Math.max(0, d - 0.5));
       if (!V) { video.currentTime = t; return; }
       if (t >= base && loaded(t - base)) { video.currentTime = t - base; return; }
+      // 1.50.0: quick taps (10 s, 10 s, 10 s …) and a drag make one request, a quarter second after the last one;
+      // the bar shows where it is going meanwhile
       const wasPaused = video.paused && video.readyState > 0, rate = video.playbackRate;
-      base = Math.floor(t);
-      video.src = srcAt(base);
-      video.defaultPlaybackRate = rate; video.playbackRate = rate;
-      if (!wasPaused) video.play().catch(() => {});
-      paint();
+      pending = t; paint(); busy(true);
+      clearTimeout(reload);
+      reload = setTimeout(() => {
+        base = Math.floor(t);
+        video.src = srcAt(base);
+        video.defaultPlaybackRate = rate; video.playbackRate = rate;
+        video.addEventListener('loadedmetadata', () => { if (pending === t) pending = null; paint(); }, { once: true });
+        if (!wasPaused) video.play().catch(() => {});
+      }, 250);
     };
+    let reload = null;
     let dragging = false;
     const frac = (x) => { const r = seek.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)); };
     // while dragging a recording only the knob moves; it jumps when let go (each jump is a new request)
@@ -279,6 +290,13 @@
     const tapEl = stageEl || video.parentNode || player;
     const fx = { l: el('div', 'pb-fx l', el('span', '', el('b', '', '\u25C0\u25C0'), el('i', '', ''))), r: el('div', 'pb-fx r', el('span', '', el('b', '', '\u25B6\u25B6'), el('i', '', ''))) };
     if (tapEl && tapEl.append) tapEl.append(fx.l, fx.r);
+    // 1.50.0: a spinner while the picture waits for data (starting, after a jump), shown after a moment so quick ones don't flash
+    const spin = el('div', 'pb-spin');
+    if (tapEl && tapEl.append) tapEl.append(spin);
+    let spinT = null;
+    function busy(on) { clearTimeout(spinT); if (on) spinT = setTimeout(() => spin.classList.add('on'), 300); else spin.classList.remove('on'); }
+    ['waiting', 'seeking', 'loadstart'].forEach((e) => video.addEventListener(e, () => { if (!video.paused || e !== 'loadstart') busy(true); }));
+    ['playing', 'canplay', 'seeked', 'pause', 'error'].forEach((e) => video.addEventListener(e, () => busy(false)));
     let lastTap = null, single = null, streak = null;
     const seekBy = (sec) => {
       if (!opts.live) { goTo(pos() + sec); paint(); return; }

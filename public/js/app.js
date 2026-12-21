@@ -18,7 +18,7 @@ const App = {
     return this._shared.p;
   },
   sorted(type) { return this.list(type).sort((a, b) => this.title(type, a.id).localeCompare(this.title(type, b.id), undefined, { numeric: true })); },
-  sports() { return [...new Set([...Scoring.sportNames(), 'Rugby Sevens', ...this.list('squad').map((d) => d.data.sport).filter(Boolean)])]; },
+  sports() { return [...new Set([...Scoring.sportNames(), 'Rugby Sevens', 'Chess', ...this.list('squad').map((d) => d.data.sport).filter(Boolean)])]; },
   // Where a match is scored: the cricket scorer, the sports scorer, or nowhere if the sport has no rules engine yet.
   // scoring is done on the production PC (or a device on its network), not on the website
   // on the production PC (the CasparCG bridge) most records are managed on the website and only shown here
@@ -657,7 +657,7 @@ function fieldInput(f, value, onChange, ctx = {}) {
       const pick = h('input', { type: 'color', 'data-noalpha': solid ? '' : null, value: UI.toHex(value, solid) || UI.toHex(ph, solid) || '#000000', 'aria-label': f.l + ' picker', oninput: () => { text.value = pick.value; value = pick.value; onChange(pick.value); } });
       return h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, pick, text);
     }
-    case 'select': return h('select', { onchange: (e) => onChange(e.target.value) }, optionsFor(f).map((o) => h('option', { value: o, selected: (value || f.def) === o }, o)));
+    case 'select': return h('select', { onchange: (e) => onChange(e.target.value) }, optionsFor(f).map((o) => h('option', { value: o, selected: (value || f.def) === o }, f.optLabels && f.optLabels[o] !== undefined ? f.optLabels[o] : o)));
     case 'combo': return pickOrType([...optionsFor(f, ctx.form), ...usedValues(f.k, ctx.type)], value, onChange, ph);
     case 'multi': {
       let cur = Array.isArray(value) ? value.slice() : [];
@@ -748,6 +748,15 @@ function formSport(type, data) {
   return sp ? sp.id : '';
 }
 App.formSport = formSport;
+// 1.51.0: which sports a form is about, for fields limited to some sports – a match or team (its sport, else its
+// competition's), a player (every sport ticked). Names and ids, lower case: 'cricket', 'chess', 'rugby' …
+function formSports(type, data) {
+  const names = [data.sport, ...(Array.isArray(data.sports) ? data.sports : [])].filter(Boolean);
+  if (!names.length && data.competition) { const c = App.get(data.competition); if (c && c.sport) names.push(c.sport); }
+  const out = new Set();
+  for (const n of names) { out.add(String(n).toLowerCase()); const sp = Scoring.sportFor(n); if (sp) { out.add(sp.id); out.add(String(sp.name || '').toLowerCase()); } }
+  return out;
+}
 
 // Forms with several groups show them as sub-tabs (all fields stay in the form, the other groups are just hidden),
 // so nothing gets lost further down a long page. Fields limited to some sports (f.sports) only show for those.
@@ -760,7 +769,7 @@ function buildForm(type, initial, { fields, onChange, phaseTop, tabExtras, noPha
   const grid = h('div', { class: 'form' });
   const widgets = {};
   let active = formTabMemo[type] || '';
-  const REPAINT = { squad: ['club'], fixture: ['sport', 'competition'], competition: ['sport'], venue: ['sports'] };
+  const REPAINT = { squad: ['club'], fixture: ['sport', 'competition'], competition: ['sport'], venue: ['sports'], player: ['sports'] };
   const groupOf = (f, i) => f.group || (all.slice(0, i).some((x) => x.group) ? 'More' : 'Details');
   // 1.6.0: records with phases (a production: pre-production, production, post-production) show a phase bar; the
   // tabs under it are the groups of that phase
@@ -770,7 +779,8 @@ function buildForm(type, initial, { fields, onChange, phaseTop, tabExtras, noPha
   let phase = PH ? (formPhaseMemo[type] && phaseNames.includes(formPhaseMemo[type]) ? formPhaseMemo[type] : phaseNames[0]) : '';
   const paint = () => {
     const sport = formSport(type, data);
-    const shownAll = all.map((f, i) => ({ f, g: groupOf(f, i) })).filter(({ f }) => (!f.sports || (sport && f.sports.includes(sport))) && (!f.when || f.when(data)));
+    const sportsHere = formSports(type, data);
+    const shownAll = all.map((f, i) => ({ f, g: groupOf(f, i) })).filter(({ f }) => (!f.sports || f.sports.some((x) => sportsHere.has(String(x).toLowerCase()))) && (!f.when || f.when(data)));
     // a field that only shows sometimes can start filled the first time it shows (f.defShown), e.g. a venue's athletics areas (1.31.0)
     for (const { f } of shownAll) if (f.defShown !== undefined && (data[f.k] === undefined || data[f.k] === null)) { data[f.k] = JSON.parse(JSON.stringify(f.defShown)); if (onChange) onChange(f.k, data[f.k]); }
     const shown = PH && active !== '*' ? shownAll.map((x) => ({ ...x, out: phaseOf(x.g) !== phase })) : shownAll;
