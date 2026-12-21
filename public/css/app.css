@@ -667,7 +667,10 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .rp-tag b { font-weight: 800; }
 .rp-sp { display: inline-flex; }
 .rp-pop { position: fixed; z-index: 3000; background: #1b1b1b; border: 1px solid #444; box-shadow: 0 12px 30px rgba(0,0,0,.5); }
-.rp-search { width: 100%; border: 0 !important; border-bottom: 1px solid #333 !important; }
+.rp-search { width: 100%; border: 0 !important; border-bottom: 2px solid #333 !important; font-size: 16px !important; padding: 12px 14px !important; min-height: 46px; }
+.rp-search:focus { border-bottom-color: var(--accent) !important; }
+.img-mini { padding: 2px 8px !important; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; }
+.img-mini img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; display: block; }
 .rp-list { max-height: 320px; overflow: auto; outline: none; overscroll-behavior: contain; }
 .rp-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; cursor: pointer; }
 .rp-row:hover, .rp-row.on { background: #2c2c2c; }
