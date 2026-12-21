@@ -363,13 +363,13 @@
       const want = st.mode === 'sport' ? 'sport.html' : 'stats.html';
       if (want !== page) { stopped = true; location.replace(want + location.search); return; }
     }
-    if (st.rfp.fixtureId || (st.rfp.event && role === 'control')) { if (picker) { picker.remove(); picker = null; } pickerAsked = false; return; }   // an event on air (1.40.0): Graphics control needs no match
+    if (st.rfp.fixtureId || ((st.rfp.event || st.rfp.tourney) && role === 'control')) { if (picker) { picker.remove(); picker = null; } pickerAsked = false; return; }   // an event on air (1.40.0): Graphics control needs no match
     if (picker || pickerAsked || !CG.rfp || !CG.rfp.canScore || !st.rfp.local || !['stats', 'sport', 'control'].includes(role)) return;
     pickerAsked = true;
     let used = false;
     const once = list => {
       if (used) return; used = true;
-      if (picker || (CG.state && (CG.state.rfp.fixtureId || (CG.state.rfp.event && role === 'control')))) return;
+      if (picker || (CG.state && (CG.state.rfp.fixtureId || ((CG.state.rfp.event || CG.state.rfp.tourney) && role === 'control')))) return;
       const today = new Date().toISOString().slice(0, 10);
       const rows = list.slice().sort((a, b) => (a.date === today ? 0 : 1) - (b.date === today ? 0 : 1) || Math.abs(new Date(a.date || 0) - new Date(today)) - Math.abs(new Date(b.date || 0) - new Date(today))).slice(0, 40);
       picker = CG.h(`<div class="modal-back"><div class="modal" style="width:min(720px,96vw)"><h3>Which match is this production?</h3>

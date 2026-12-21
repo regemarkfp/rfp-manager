@@ -68,10 +68,12 @@
   let navMode = null;
   let bugDraft = null;      // text typed for the score bar strip, kept while the page redraws (1.21.15)
   const evOn = () => (st() && st().rfp && st().rfp.event) || null;
+  const tnOn = () => (st() && st().rfp && st().rfp.tourney) || null;
   const mode = () => (evOn() ? 'event' : CG.isSportMode() ? 'sport' : 'cricket');
   function renderSide() {
     const m = mode();
     const items = NAV[m].filter(([p]) => p !== 'sath' || (CG.sportView() && CG.sportView().kind === 'athletics'));
+    if (tnOn()) items.splice(m === 'event' ? 1 : 0, 0, ['tourney', 'Tournament']);   // a tournament on air (1.51.0)
     const key = m + items.length;
     if (navMode !== key) {
       navMode = key;
@@ -256,7 +258,7 @@
     const center = $('#center');
     // Avoid wiping inputs the operator is typing in
     if (fromState && center.contains(document.activeElement) && document.activeElement.matches('input,textarea,select')) return;
-    const fn = pages[page] || evPages()[page] || pages.main;
+    const fn = pages[page] || evPages()[page] || (page === 'tourney' && tnOn() ? tnPage : null) || pages.main;
     const scroll = center.scrollTop;
     center.innerHTML = '';
     center.appendChild(fn());
@@ -321,6 +323,34 @@
         <div class="wxm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · weather © OpenWeatherMap</div></div></div>`);
     $('#wxm-layer', el).onchange = e => { CG.store.set('wxLayer', e.target.value); renderCenter(); };
     $('#wxm-view', el).onchange = e => { CG.store.set('wxView', Number(e.target.value)); renderCenter(); };
+    return el;
+  }
+
+  // ---- the tournament on air (1.51.0): which round and board the Tournament graphics show, and their buttons
+  function tnPage() {
+    const t = tnOn(), r = t.rounds.find(x => x.n === t.round) || t.rounds[t.rounds.length - 1] || null;
+    const setT = (round, board) => CG.send('rfp', 'onAirTournament', { competition: t.competition, round, board }).catch(e => CG.toast(e.message, 'err'));
+    const el = h(`<div class="grid cols-2">
+      <div>
+        <div class="panel"><h4>TOURNAMENT ON AIR</h4>
+          <p class="small" style="margin:0 0 8px"><b>${esc(t.name)}</b> <span class="muted">${esc([t.formatName, t.sport].filter(Boolean).join(' · '))}</span></p>
+          <div class="row"><label class="small">ROUND <select id="tn-round">${t.rounds.map(x => `<option value="${x.n}" ${r && x.n === r.n ? 'selected' : ''}>${esc(x.name)}${x.complete ? ' ✓' : ''}</option>`).join('')}</select></label>
+            ${t.individual && r ? `<label class="small">BOARD <select id="tn-board">${r.boards.filter(b => b.b !== 'bye').map(b => `<option value="${b.board}" ${b.board === (t.board || 1) ? 'selected' : ''}>${b.board}: ${esc(b.a)} – ${esc(b.b)}${b.result ? ' (' + esc(b.result) + ')' : b.moves ? ' · move ' + Math.ceil(b.moves / 2) : ''}</option>`).join('')}</select></label>` : ''}</div>
+          ${t.rounds.length ? '' : '<p class="small muted">Start the tournament in RFP Manager first.</p>'}
+          <div class="row" style="margin-top:10px"><a class="btn" href="/#/tournament/${encodeURIComponent(t.competition)}">Tournament in RFP Manager ↗</a>${t.individual && r ? `<a class="btn" href="/#/chess/${encodeURIComponent(t.competition)}/${r.n}/${t.board || 1}">Live board ↗</a>` : ''}<button class="btn ghost" id="tn-off">Take off air</button></div>
+        </div>
+        <div class="panel" style="margin-top:12px"><h4>FULL SCREENS</h4>
+          <div class="gbtns">${gbtn('t_pairings')}${gbtn('t_standings')}${t.format === 'swiss' ? gbtn('t_pools') : ''}${t.format === 'ko' ? gbtn('t_bracket') : ''}</div>
+          <p class="small muted">Pairings and standings show ten a page: Page in the Data panel for the next ten.</p>
+        </div>
+      </div>
+      <div>${t.individual ? `<div class="panel"><h4>CHESS · THE BOARD ON AIR</h4><div class="gbtns">${gbtn('chess_board')}${gbtn('chess_clock')}${gbtn('chess_players_lt')}</div>
+        <p class="small muted">The board, the clocks and the result follow every move made on the live board.</p></div>` : ''}</div>
+    </div>`);
+    const rs = $('#tn-round', el), bs = $('#tn-board', el);
+    if (rs) rs.onchange = () => setT(Number(rs.value), 1);
+    if (bs) bs.onchange = () => setT(r ? r.n : 0, Number(bs.value));
+    $('#tn-off', el).onclick = () => CG.send('rfp', 'onAirTournament', { competition: '' }).then(() => CG.toast('Tournament off air', 'ok')).catch(e => CG.toast(e.message, 'err'));
     return el;
   }
 
