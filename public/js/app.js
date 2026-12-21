@@ -462,6 +462,20 @@ function imagePicker(onPick) {
   close = modal({ title: 'Image library', wide: true, body: imgs.length ? grid : h('div', { class: 'empty' }, 'No images yet. Upload one first.'), actions: [{ label: 'Close' }] });
 }
 
+// a picture in a list row (1.48.0: a player's photo for one team): a small thumbnail; pressing it opens the full picker
+// a row field that falls back to the linked record (1.49.0: a team's player row shows the player's own position and type)
+function fromRefPh(sf, r) {
+  if (!sf.fromRef || !r || !r[sf.fromRef] || typeof App === 'undefined') return '';
+  const d = App.get(r[sf.fromRef]);
+  return d && d[sf.k] ? String(d[sf.k]) + ' (player)' : '';
+}
+function compactImage(value, onChange, f) {
+  const btn = h('button', { type: 'button', class: 'sm img-mini', title: f.help || f.l, 'aria-label': f.l });
+  const paint = () => { const d = value && App.docs.get(value); btn.replaceChildren(d ? h('img', { src: '/media/' + value, alt: '' }) : h('span', { class: 'dim' }, '+ Photo')); };
+  btn.onclick = () => UI.modal({ title: f.l, body: h('div', {}, f.help ? h('p', { class: 'dim small', style: { marginTop: 0 } }, f.help) : null, imageField(value, (v) => { value = v; paint(); onChange(v); }, 'image')), actions: [{ label: 'Done', primary: true }] });
+  paint();
+  return btn;
+}
 function imageField(value, onChange, kind) {
   const pv = h('div', { class: 'pv' });
   const receipt = kind === 'receipt';
@@ -692,7 +706,7 @@ function fieldInput(f, value, onChange, ctx = {}) {
         ms.map((m) => h('option', { value: m.data.email, selected: m.data.email === value }, (m.data.name || m.data.email) + ' (' + m.data.role + ')')));
     }
     case 'phone': return Phone.input(value, onChange, { make: h, dial: App.cfg.dial, readonly: f.readonly });
-    case 'image': return imageField(value, onChange, f.k);
+    case 'image': return f.compact ? compactImage(value, onChange, f) : imageField(value, onChange, f.k);
     case 'list': return listField(f, value, onChange, ctx);
     default: return h('input', { value: value === undefined || value === null ? '' : value, placeholder: ph, readonly: f.readonly || null, oninput: (e) => onChange(e.target.value) });
   }
@@ -704,7 +718,7 @@ function listField(f, value, onChange, ctx) {
   const commit = () => { onChange(rows); wrap.dispatchEvent(new Event('change', { bubbles: true })); };
   const paint = () => {
     const body = rows.map((r, i) => h('tr', {},
-      f.fields.map((sf) => h('td', { style: sf.w ? { width: sf.w + 'px' } : {} }, fieldInput(sf, r[sf.k], (v) => { r[sf.k] = v; commit(); if (sf.quickEdit) paint(); }, { form: ctx.form }))),
+      f.fields.map((sf) => h('td', { style: sf.w ? { width: sf.w + 'px' } : {} }, fieldInput(sf, r[sf.k], (v) => { r[sf.k] = v; commit(); if (sf.quickEdit) paint(); }, { form: ctx.form, placeholder: fromRefPh(sf, r) }))),
       h('td', { class: 'nowrap', style: { width: f.fields.some((sf) => sf.quickEdit) ? '150px' : '96px' } },
         // a record picked in the row can be edited right here (1.40.1, a team's players: date of birth, photo … without leaving the team)
         f.fields.filter((sf) => sf.quickEdit && sf.t === 'ref' && App.canEdit(sf.ref)).map((sf) => {

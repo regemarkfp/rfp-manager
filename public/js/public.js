@@ -1022,7 +1022,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     return el('div', { class: 'php', style: `--c:${safeCol(t.color, '#3a3a3a')};--n:${Math.max(6, last.length)}` },
       el('div', { class: 'php-band' }),
       el('div', { class: 'php-l' }, logo ? el('img', { class: 'php-wm', src: logo, alt: '' }) : null),
-      p.image ? el('img', { class: 'php-photo', src: img(p.image), alt: p.name || '' }) : logo ? el('img', { class: 'php-photo nohead', src: logo, alt: '' }) : null,
+      (t && t.image) || p.image ? el('img', { class: 'php-photo', src: img((t && t.image) || p.image), alt: p.name || '' }) : logo ? el('img', { class: 'php-photo nohead', src: logo, alt: '' }) : null,
       el('div', { class: 'php-names' }, el('div', { class: 'php-top' }, first && first !== last ? el('i', {}, first.toUpperCase()) : null, tags.length ? el('span', { class: 'php-tags' }, tags) : null),
         el('h1', {}, last.toUpperCase())),
       el('a', { class: 'php-r', href: t.id ? '/team/' + encodeURIComponent(t.id) : null, 'data-nav': t.id ? '' : null, title: t.name || '' }, logo ? el('img', { src: logo, alt: t.name || '' }) : null));

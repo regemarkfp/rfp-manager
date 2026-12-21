@@ -250,6 +250,7 @@
   const optLabel = (f, v) => (f.t === 'ref' ? App.title(f.ref, v) || v : f.t === 'bool' ? (v === 'yes' ? 'Yes' : 'No') : v);
   const sortKey = (f, v) => (v === undefined || v === null || v === '' ? null : f.t === 'ref' ? String(App.title(f.ref, v)).toLowerCase() : ['number', 'money'].includes(f.t) ? Number(v) : f.t === 'multi' ? (v || []).join(', ').toLowerCase() : f.t === 'bool' ? (v ? 1 : 0) : String(v).toLowerCase());
 
+  const DUPLICABLE = new Set(['player', 'crewMember', 'venue', 'equipment', 'service', 'client', 'song', 'advert', 'channel']);
   App.pages.list = (type) => {
     const e = E[type];
     if (!e) return App.pages.notfound();
@@ -265,13 +266,16 @@
     const bar = makeBulkBar(type, { picked, shown: () => shown, after: () => paint() });
     const paintFilters = (all, fl) => {
       const anyArchived = all.some((d) => d.data.archived);
-      const active = Object.values(st.f).some(Boolean) || st.archived || st.from || st.to;
+      const active = Object.values(st.f).some(Boolean) || st.archived || st.from || st.to || st.team;
       const sel = (val, opts, on, label) => h('select', { class: val ? 'on' : '', 'aria-label': label, onchange: (ev) => on(ev.target.value) }, opts.map(([v, t]) => h('option', { value: v, selected: v === val }, t)));
       filterRow.replaceChildren(
         fl.map(({ f, vals }) => sel(st.f[f.k] || '', [['', 'Any ' + f.l.toLowerCase()], ...vals.map((v) => [v, optLabel(f, v)]).sort((a, b) => String(a[1]).localeCompare(String(b[1]), undefined, { numeric: true }))], (v) => { st.f[f.k] = v; paint(); }, f.l)),
         dateF && all.length > 8 ? h('span', { class: 'row dates', title: dateF.l }, h('span', { class: 'dim small' }, dateF.l), h('input', { type: 'date', value: st.from, 'aria-label': 'From', onchange: (ev) => { st.from = ev.target.value; paint(); } }), h('span', { class: 'dim' }, '–'), h('input', { type: 'date', value: st.to, 'aria-label': 'To', onchange: (ev) => { st.to = ev.target.value; paint(); } })) : null,
+        // 1.49.0: players – which team they are in, and the newest first
+        type === 'player' ? sel(st.team || '', [['', 'Any team'], ...App.list('squad').filter((q) => !q.data.archived).map((q) => [q.id, App.title('squad', q.id)]).sort((a, b) => a[1].localeCompare(b[1]))], (v) => { st.team = v; paint(); }, 'Team') : null,
+        type === 'player' ? sel(st.order || '', [['', 'A to Z'], ['new', 'Recently added'], ['changed', 'Recently changed']], (v) => { st.order = v; st.sort = ''; paint(); }, 'Order') : null,
         anyArchived || st.archived ? sel(st.archived, [['', 'Archived last'], ['active', 'Hide archived'], ['only', 'Archived only']], (v) => { st.archived = v; paint(); }, 'Archived') : null,
-        active ? h('button', { class: 'sm ghost', onclick: () => { st.f = {}; st.archived = ''; st.from = ''; st.to = ''; paint(); } }, '✕ Clear filters') : null);
+        active ? h('button', { class: 'sm ghost', onclick: () => { st.f = {}; st.archived = ''; st.from = ''; st.to = ''; st.team = ''; paint(); } }, '✕ Clear filters') : null);
       filterRow.style.display = filterRow.childElementCount ? '' : 'none';
     };
     const paint = () => {
@@ -281,6 +285,7 @@
       const docs = all.filter((d) => {
         if (st.archived === 'active' && d.data.archived) return false;
         if (st.archived === 'only' && !d.data.archived) return false;
+        if (st.team) { const q = App.get(st.team); if (!q || !(q.players || []).some((r) => r && r.player === d.id)) return false; }
         for (const { f } of fl) { const want = st.f[f.k]; if (!want) continue; const v = fval(f, d.data[f.k]); if (Array.isArray(v) ? !v.includes(want) : v !== want) return false; }
         if (dateF && (st.from || st.to)) { const v = String(d.data[dateF.k] || ''); if (!v || (st.from && v < st.from) || (st.to && v > st.to)) return false; }
         if (words.length) { const text = (App.title(type, d.id) + ' ' + JSON.stringify(d.data) + ' ' + cols.filter((f) => f.t === 'ref').map((f) => App.title(f.ref, d.data[f.k])).join(' ')).toLowerCase(); if (!words.every((w) => text.includes(w))) return false; }
@@ -288,6 +293,7 @@
       });
       const sf = st.sort && fields.find((f) => f.k === st.sort);
       if (sf) docs.sort((a, b) => { const x = sortKey(sf, a.data[sf.k]), y = sortKey(sf, b.data[sf.k]); if (x === y) return 0; if (x === null) return 1; if (y === null) return -1; return (x < y ? -1 : 1) * st.dir; });
+      else if (st.order === 'new' || st.order === 'changed') { const t = (d) => (st.order === 'new' ? d.data.addedAt || d.updatedAt || 0 : d.updatedAt || 0); docs.sort((a, b) => t(b) - t(a)); }
       else {
         if (type === 'production') docs.sort((a, b) => String(b.data.date || '').localeCompare(String(a.data.date || '')));
         docs.sort((a, b) => (a.data.archived ? 1 : 0) - (b.data.archived ? 1 : 0));                   // archived last, greyed out
@@ -423,6 +429,13 @@
             const cur = r.player ? App.docs.get(r.player) : null, d = cur ? { ...cur.data } : { name: r.name, surname: r.surname, sports: form.data.sport ? [form.data.sport] : [] };
             if (r.position) d.position = r.position;
             if (r.dob) { d.dateOfBirth = r.dob; delete d.age; } else if (r.age) d.age = r.age;
+            if (r.nationality) d.nationality = r.nationality;
+            if (r.height) d.height = Number(r.height);
+            if (r.weight) d.weight = Number(r.weight);
+            if (r.graphicFirstName) d.graphicFirstName = r.graphicFirstName;
+            if (r.graphicLastName) d.graphicLastName = r.graphicLastName;
+            if (r.battingStyle) d.battingStyle = r.battingStyle;
+            if (r.bowlingStyle) d.bowlingStyle = r.bowlingStyle;
             if (form.data.sport && !(d.sports || []).includes(form.data.sport)) d.sports = [...(d.sports || []), form.data.sport];
             if (r.headshot) {
               try { const x = await api('POST', '/api/images/url', { team: App.team, url: r.headshot, name: [r.name, r.surname].filter(Boolean).join(' ') }); d.image = x.id; pics++; } catch (e) { picFail++; }
@@ -443,7 +456,7 @@
         } catch (e) { oops(e); }
       }
       return h('div', { class: 'card' }, h('h2', {}, 'Import players'),
-        h('p', { class: 'dim small', style: { marginTop: 0 } }, 'Download the template, fill it in (Excel or Google Sheets, saved as CSV) and upload it. Columns: Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL. Leave Team empty for this team. Players already in the list (same name and surname) are updated, not doubled. The example rows are skipped.'),
+        h('p', { class: 'dim small', style: { marginTop: 0 } }, 'Download the template, fill it in (Excel or Google Sheets, saved as CSV) and upload it. Columns: Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL, Nationality, Height, Weight, Name and Surname on graphics (only what the TV graphics show, e.g. SIYA – not a second player), Batting and Bowling style (cricket). Only Name is needed; empty cells are left as they are. Leave Team empty for this team. Players already in the list (same name and surname) are updated, not doubled. The example rows are skipped.'),
         h('div', { class: 'row' },
           h('a', { class: 'btn', href: '/api/players/template.csv?team=' + encodeURIComponent(thisName), download: '' }, '⬇ Download the template'),
           h('button', { class: 'primary', onclick: () => file.click() }, '⬆ Upload players (CSV)'), file));
@@ -524,6 +537,14 @@
     };
     const el = h('div', {}, pageHead(h('div', {}, h('a', { class: 'small', href: back }, '← ' + (App.role === 'Guest' ? 'My productions' : e.plural)), h('h1', {}, isNew ? 'New ' + e.label.toLowerCase() : e.title(doc.data, (x) => App.get(x)) || e.label)),
       type === 'production' && !isNew ? App.eventAirButton(doc) : null,
+      // 1.49.0: a copy of a player (or crew member, venue …) to change what's different
+      !isNew && canEdit && App.role !== 'Guest' && DUPLICABLE.has(type) ? h('button', { class: 'no-print', title: 'Make a copy of this ' + e.label.toLowerCase() + ' and open it', onclick: async () => {
+        try {
+          const src = { ...(App.docs.get(doc.id) || doc).data, ...(dirty ? form.data : {}) };
+          delete src.addedAt; delete src.archived;
+          const copy = await App.save(type, App.newId(type), src);
+          toast('Copy made: change what is different and Save'); location.hash = `#/edit/${type}/${copy.id}`;
+        } catch (err) { oops(err); } } }, 'Duplicate') : null,
       !isNew && canEdit && App.role !== 'Guest' ? h('button', { class: 'danger no-print', onclick: async () => { if (await confirmBox(deleteText(type, [doc.id]))) { try { const r = await App.remove(type, doc.id); toast((r && r.removed && r.removed.length) ? `Deleted, with ${r.removed.length} team${r.removed.length === 1 ? '' : 's'}` : 'Deleted'); location.hash = back; } catch (err) { oops(err); } } } }, 'Delete') : null,
       canEdit ? h('button', { class: 'primary no-print', onclick: save }, 'Save') : null),
     type !== 'production' || !canEdit || App.role === 'Guest' ? panel : null,
