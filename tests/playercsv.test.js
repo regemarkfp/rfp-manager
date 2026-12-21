@@ -52,3 +52,21 @@ test('player CSV: the template download', async (t) => {
   assert.ok(text.startsWith('\uFEFFName,Surname,Position,Number,Age/date of birth,Team,Headshot URL'));
   assert.ok(text.includes('Demo High 1st XV · Rugby'));
 });
+
+test('team photo per team and the coach photo (1.48.0)', () => {
+  const Schema = require('../shared/schema');
+  const docs = { club_a: { name: 'Demo Club' }, player_a: { name: 'Jordan', surname: 'Demo', image: 'img_own' }, player_b: { name: 'Sam', surname: 'Testing', image: 'img_b' },
+    squad_a: { club: 'club_a', sport: 'Rugby', coach: 'Chris Coach', coachImage: 'img_coach', players: [{ player: 'player_a', number: '10', image: 'img_team' }, { player: 'player_b', number: '9' }] } };
+  const t = Schema.snapshotTeam((id) => docs[id] || null, 'squad_a', '');
+  assert.equal(t.coachImage, 'img_coach');
+  assert.deepEqual(t.players.map((p) => p.image), ['img_team', 'img_b'], 'the team photo wins, else the player\'s own');
+});
+
+test('player CSV: nationality, height, weight, graphic names, cricket styles (1.49.0)', () => {
+  const r = P.parse('Name,Surname,Nationality,Height (cm),Weight (kg),Graphic name,Graphic surname,Batting style,Bowling style\nDemo,Batter,South Africa,182 cm,80,DEMO,BATTER,Left hand bat,Right arm medium fast\nTall,One,,3,999,,,,\n');
+  assert.deepEqual([r.rows[0].nationality, r.rows[0].height, r.rows[0].weight, r.rows[0].graphicFirstName, r.rows[0].graphicLastName, r.rows[0].battingStyle, r.rows[0].bowlingStyle],
+    ['South Africa', '182', '80', 'DEMO', 'BATTER', 'Left hand bat', 'Right arm medium fast']);
+  const plan = P.plan(r.rows, { thisTeam: 'squad_a', players: [], teams: [] });
+  assert.equal(plan[0].action, 'new'); assert.equal(plan[1].action, 'skip'); assert.equal(plan[1].problems.length, 2);
+  assert.equal(P.parse(P.template('X')).header.length, 14);
+});
