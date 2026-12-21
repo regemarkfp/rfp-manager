@@ -683,3 +683,47 @@ label.f > span, .flabel { font-size: 12.5px; margin-bottom: 6px; }
 .dlchart { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 6px 2px; }
 .dlchart svg { display: block; overflow: visible; }
 .dlchart g:hover rect:not([fill="transparent"]) { filter: brightness(1.2); }
+
+/* ---- tournaments and the live chess board (1.51.0) */
+.tn-who { display: inline-flex; align-items: center; gap: 6px; }
+.tn-who img { width: 22px; height: 22px; object-fit: contain; }
+.tn-title { background: var(--accent); color: var(--on-accent); font-size: 11px; padding: 1px 5px; border-radius: 3px; margin-right: 4px; }
+table.t th.c, table.t td.c { text-align: center; }
+.tn-pairs tr.tn-air td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.tn-cross td.tn-c { font-size: 12px; min-width: 40px; }
+.tn-cross td.tn-c.W { color: var(--accent); font-weight: 700; } .tn-cross td.tn-c.L { color: var(--dim); } .tn-cross td.tn-c.BYE { color: var(--dim); font-style: italic; }
+.tn-pools, .tn-bracket { display: flex; gap: 14px; overflow-x: auto; padding-bottom: 6px; }
+.tn-pcol, .tn-bcol { flex: 0 0 210px; display: flex; flex-direction: column; gap: 8px; }
+.tn-bcol { justify-content: space-around; }
+.tn-pool { background: var(--panel2); border-left: 4px solid var(--accent); padding: 8px 10px; border-radius: 4px; }
+.tn-pool b { font-family: Saira, sans-serif; font-size: 20px; margin-right: 8px; }
+.tn-m { background: var(--panel2); border-radius: 4px; overflow: hidden; }
+.tn-ms { padding: 6px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tn-ms + .tn-ms { border-top: 1px solid var(--line); }
+.tn-ms.w { font-weight: 700; box-shadow: inset 4px 0 0 var(--accent); } .tn-ms.l { color: var(--dim); }
+.tn-play { display: grid; grid-template-columns: minmax(280px, min(620px, calc(100vh - 320px))) minmax(260px, 1fr); gap: 18px; align-items: start; }
+.tn-left { min-width: 0; }
+.tn-chess .tn-nav { flex-wrap: wrap; justify-content: flex-end; }
+.tn-chess .tn-nav select { width: auto; max-width: 340px; }
+.tn-board { position: relative; width: 100%; aspect-ratio: 1; border: 4px solid var(--panel2); border-radius: 4px; overflow: hidden; }
+.tn-board > div, .tn-board svg { display: block; width: 100%; height: 100%; }
+.tn-sq { position: absolute; width: 12.5%; height: 12.5%; padding: 0; margin: 0; border: 0; border-radius: 0; background: transparent; clip-path: none; cursor: pointer; }
+.tn-sq:disabled { cursor: default; opacity: 1; }
+.tn-sq:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.tn-sq.sel { box-shadow: inset 0 0 0 4px var(--accent); }
+.tn-sq.to::after { content: ''; position: absolute; left: 37%; top: 37%; width: 26%; height: 26%; border-radius: 50%; background: rgba(0,0,0,.28); }
+.tn-sq.cap { box-shadow: inset 0 0 0 4px rgba(0,0,0,.35); }
+.tn-side { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line); border-radius: 4px; margin: 6px 0; }
+.tn-side.turn { border-color: var(--accent); }
+.tn-pc { display: inline-flex; }
+.tn-nm { flex: 1; min-width: 0; font-weight: 600; }
+.tn-clock { font-family: Saira, sans-serif; font-size: 30px; font-weight: 700; padding: 2px 14px; border-radius: 4px; background: var(--panel2); min-width: 110px; text-align: center; }
+.tn-clock.run { background: var(--accent); color: var(--on-accent); }
+.tn-clock.low { color: var(--danger); } .tn-clock.run.low { background: var(--danger); color: #fff; }
+.tn-adj { display: flex; flex-direction: column; gap: 2px; }
+.tn-moves { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 2px 12px; max-height: 340px; overflow-y: auto; margin-top: 8px; }
+.tn-mv { display: grid; grid-template-columns: 34px 1fr 1fr; gap: 6px; }
+.tn-mv:last-child span:not(.dim) { color: var(--accent); font-weight: 700; }
+.tn-promo { padding: 4px; background: #e9e6dc; clip-path: none; }
+@media (max-width: 760px) { .tn-play { grid-template-columns: 1fr; } }
+.tn-match { margin-bottom: 12px; } .tn-msc { font-family: Saira, sans-serif; font-size: 22px; font-weight: 700; }
