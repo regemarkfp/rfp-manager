@@ -819,9 +819,43 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     render2();
     return box;
   }
+  // ---- the Trust centre (/trust, 1.54.0): how the website looks after people's data, payments and safety, as a
+  // master-control status board – a lamp per check, live from the server
+  function trustPage() {
+    document.title = 'Trust centre';
+    const clock = el('span', { class: 'tr-clock' });
+    const tickClock = () => { if (!clock.isConnected && clock.dataset.on) return; clock.dataset.on = '1'; clock.textContent = new Date().toLocaleTimeString('en-GB'); setTimeout(tickClock, 1000); };
+    tickClock();
+    const box = el('div', { class: 'trust' }, el('div', { class: 'empty' }, 'Loading…'));
+    get('/api/public/trust').then((t) => {
+      const groups = [...new Set(t.items.map((i) => i.group))];
+      const label = { ok: 'OK', warn: 'CHECK', off: 'OFF' };
+      box.replaceChildren(
+        el('div', { class: 'tr-head' },
+          el('div', {}, el('div', { class: 'tr-kicker' }, 'Master control'), el('h1', {}, 'Trust centre'),
+            el('p', { class: 'sub' }, `How ${t.company || 'we'} look${t.company ? 's' : ''} after your data, your payments and the people on camera. Live from our servers, checked every week.`)),
+          el('div', { class: 'tr-status ' + (t.allOk ? 'ok' : 'warn') }, el('i', {}), el('b', {}, t.allOk ? 'ALL SYSTEMS GO' : 'ALL SYSTEMS RUNNING'), clock)),
+        ...groups.map((g) => el('section', { class: 'tr-group' }, el('h2', { class: 'tr-g' }, g),
+          el('div', { class: 'tr-grid' }, t.items.filter((i) => i.group === g).map((i) => el('div', { class: 'tr-tile ' + i.state },
+            el('div', { class: 'tr-top' }, el('i', { class: 'tr-lamp', 'aria-hidden': 'true' }), el('span', { class: 'tr-title' }, i.title), el('span', { class: 'tr-state' }, label[i.state] || '')),
+            el('div', { class: 'tr-val' }, i.value), el('p', {}, i.text)))))),
+        el('p', { class: 'sub small tr-foot' }, `Version ${t.version} · updated ${new Date(t.updated).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. `,
+          el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy policy'), ' · ', el('a', { href: '/legal', 'data-nav': '' }, 'Company information'), ' · ', el('a', { href: '/copyright', 'data-nav': '' }, 'Copyright'),
+          t.email ? [' · Questions: ', el('a', { href: 'mailto:' + t.email }, t.email)] : null));
+    }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.message)));
+    return box;
+  }
   // ---- a release form (/release/<key>): permission to be filmed, signed on the phone; a parent or guardian signs for a child
-  function releasePage(key) {
-    const box = el('div', { class: 'portal release' }, el('div', { class: 'empty' }, 'Loading…'));
+  // 1.54.0: ?kiosk=1 is the tablet at the venue – full screen, a "Next person" screen after each signature, and the
+  // form empties itself after 2 minutes without a touch, so the next person never sees the last one's details
+  let kioskCount = 0;
+  function releasePage(key, kiosk) {
+    if (kiosk) { document.body.classList.add('kiosk'); try { if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {}); } catch (e) { /* no wake lock */ } }
+    const again = () => { const v = releasePage(key, kiosk); box.replaceWith(v); window.scrollTo(0, 0); };
+    let idle = null;
+    const poke = () => { if (!kiosk) return; clearTimeout(idle); idle = setTimeout(() => { if (box.isConnected) again(); }, 120000); };
+    const box = el('div', { class: 'portal release' + (kiosk ? ' kiosk-box' : ''), onpointerdown: poke, oninput: poke }, el('div', { class: 'empty' }, 'Loading…'));
+    poke();
     const api0 = '/api/public/release/' + encodeURIComponent(key);
     get(api0).then((r) => {
       const F = r.form;
@@ -864,7 +898,18 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         if (!drawn) return fail('Sign in the white box, or load a picture of your signature.');
         btn.disabled = true;
         try {
-          const res = await post(api0, { ...f, method: mode, image: cv.toDataURL('image/png') });
+          const res = await post(api0, { ...f, method: mode, image: cv.toDataURL('image/png'), kiosk: !!kiosk });
+          if (kiosk) {                                               // the tablet: thank them, then a clean form for the next person
+            kioskCount++;
+            clearTimeout(idle);
+            const next = el('button', { class: 'primary big', onclick: () => again() }, 'Next person');
+            box.replaceChildren(el('div', { class: 'release-done kiosk-done' }, el('div', { class: 'big-tick' }, '✓'), el('h1', {}, `Thank you, ${f.name.trim().split(/\s+/)[0]}!`),
+              el('p', {}, `Signed. It allows: ${res.allows}.`), f.email ? el('p', { class: 'sub' }, `Your copy is on its way to ${f.email}.`) : null,
+              next, el('p', { class: 'sub small' }, `${kioskCount} signed on this tablet · the form clears itself in 10 seconds`)));
+            setTimeout(() => { if (box.isConnected) again(); }, 10000);
+            window.scrollTo(0, 0);
+            return;
+          }
           box.replaceChildren(el('div', { class: 'release-done' }, el('div', { class: 'big-tick' }, '✓'), el('h1', {}, 'Thank you!'),
             el('p', {}, `Your release for ${F.production || F.name} is signed. It allows: ${res.allows}.`),
             f.email ? el('p', { class: 'sub' }, `A signed copy is on its way to ${f.email}.`) : el('p', { class: 'sub' }, 'You can close this page.'),
@@ -872,11 +917,14 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
           window.scrollTo(0, 0);
         } catch (e) { fail(e.message); btn.disabled = false; }
       } }, 'Sign the release');
-      box.replaceChildren(
+      const kioskBar = kiosk ? el('div', { class: 'kiosk-bar' }, el('span', {}, `${kioskCount} signed on this tablet`),
+        el('button', { type: 'button', class: 'sm', onclick: () => { const d = document.documentElement; if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else if (d.requestFullscreen) d.requestFullscreen().catch(() => {}); } }, 'Full screen'),
+        el('button', { type: 'button', class: 'sm', onclick: () => again() }, 'Start over')) : null;
+      box.replaceChildren(kioskBar,
         el('div', { class: 'thead' }, r.company.logo ? el('img', { class: 'tlogo big', src: img(r.company.logo), alt: '' }) : null,
           el('div', { class: 'grow' }, el('div', { class: 'sub' }, `Release form · ${r.company.name}`), el('h1', {}, F.production || F.name),
             el('div', { class: 'sub' }, [F.date, F.where].filter(Boolean).join(' · ')))),
-        el('p', {}, 'Please give your permission to be filmed and photographed. It takes a minute and nothing needs printing.'),
+        el('p', {}, kiosk ? 'Welcome! Please give your permission to be filmed and photographed. It takes a minute.' : 'Please give your permission to be filmed and photographed. It takes a minute and nothing needs printing.'),
         el('div', { class: 'terms-box', style: { maxHeight: 'none' } }, lines.map((l) => (/^\s*[-•*]\s+/.test(l) ? el('div', { class: 'bul' }, '• ' + l.replace(/^\s*[-•*]\s+/, '')) : l.trim() ? el('p', {}, l) : null))),
         section('You', el('div', { class: 'portal-details' }, inp('name', 'Your full name', { autocomplete: 'name' }), inp('email', 'Email (for your copy)', { type: 'email', autocomplete: 'email' }), inp('phone', 'Phone (optional)', { type: 'tel', autocomplete: 'tel' }))),
         F.minors ? el('div', {}, el('label', { class: 'tick' }, el('input', { type: 'checkbox', onchange: (e) => { f.minor = e.target.checked; childBox.style.display = f.minor ? '' : 'none'; } }), el('span', {}, 'I am signing for a child under 18')), childBox) : null,
@@ -2068,7 +2116,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const year = new Date().getFullYear();
     const line = el('span', {}, `© ${year} ${D.site || ''}. All rights reserved.`);
     legalInfo().then((L) => { line.textContent = `© ${L.year} ${L.company}. All rights reserved.`; }).catch(() => {});
-    return el('footer', { class: 'site-foot' }, line, el('nav', { 'aria-label': 'Site links' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/software', 'data-nav': '' }, 'Software'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/copyright', 'data-nav': '' }, 'Copyright'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
+    return el('footer', { class: 'site-foot' }, line, el('nav', { 'aria-label': 'Site links' }, el('a', { href: '#', onclick: (e) => { e.preventDefault(); helpBox(); } }, 'Help'), el('a', { href: '/software', 'data-nav': '' }, 'Software'), el('a', { href: '/terms', 'data-nav': '' }, 'Terms'), el('a', { href: '/privacy', 'data-nav': '' }, 'Privacy'), el('a', { href: '/trust', 'data-nav': '' }, 'Trust centre'), el('a', { href: '/copyright', 'data-nav': '' }, 'Copyright'), el('a', { href: '/legal', 'data-nav': '' }, 'Company information')));
   }
   // the server writes each page's own title (1.24.0, for search engines and link previews): the first page keeps it
   // unless the page sets a better one; later pages start from the site's name
@@ -2086,7 +2134,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     if (p.startsWith('/client/')) view = clientPage(decodeURIComponent(p.slice(8).replace(/\/$/, '')));
     else if (p.startsWith('/rider/')) view = riderPage(decodeURIComponent(p.slice(7).replace(/\/$/, '')));
     else if (p.startsWith('/portal/')) view = portalPage(decodeURIComponent(p.slice(8).replace(/\/$/, '')));
-    else if (p.startsWith('/release/')) view = releasePage(decodeURIComponent(p.slice(9).replace(/\/$/, '')));
+    else if (p.startsWith('/release/')) view = releasePage(decodeURIComponent(p.slice(9).replace(/\/$/, '')), params.get('kiosk') === '1');
+    else if (p === '/trust') view = trustPage();
     else if (p.startsWith('/track/')) view = trackPage(decodeURIComponent(p.slice(7).replace(/\/$/, '')));
     else if (p.startsWith('/player/')) view = playerPage(decodeURIComponent(p.slice(8).replace(/\/$/, '')));
     else if (p === '/software') view = softwarePage();
@@ -2116,9 +2165,40 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a[data-nav]');
     if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.target) return;
-    e.preventDefault(); history.pushState(null, '', a.getAttribute('href')); window.scrollTo(0, 0); render();
+    e.preventDefault();
+    stinger(() => { history.pushState(null, '', a.getAttribute('href')); window.scrollTo(0, 0); return render(); });
   });
   window.addEventListener('popstate', render);
+  // ---- the website's feel (1.54.0): a production company's site moves like its broadcasts
+  //   stinger(fn)  a page change is a 20° stinger wipe (dark, then the accent), the new page cut in behind it
+  //   cut-ins      cards and section titles "cut to camera" (a slanted wipe) the first time they come into view
+  const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stingBusy = false;
+  async function stinger(fn) {
+    if (calm() || stingBusy || document.body.classList.contains('kiosk')) return fn();
+    stingBusy = true;
+    const s = el('div', { class: 'stinger', 'aria-hidden': 'true' }, el('i', { class: 'st-a' }), el('i', { class: 'st-b' }), el('img', { class: 'st-logo', src: '/brand/rfp-logo.png', alt: '', onerror: (e) => e.target.remove() }));
+    document.body.append(s);
+    try { await new Promise((r) => setTimeout(r, 330)); await fn(); } finally {
+      s.classList.add('out');
+      setTimeout(() => { s.remove(); stingBusy = false; }, 420);
+    }
+  }
+  const CUT = '.fxc, .tmc, .tcard, .scard, .vcard, .plc, .land-block > *, main h2, .tr-tile, .ep';
+  const cutObs = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {
+    for (const en of list) if (en.isIntersecting) { en.target.classList.add('cut-in'); cutObs.unobserve(en.target); }
+  }, { rootMargin: '0px 0px -8% 0px' }) : null;
+  function armCuts(root) {
+    if (!cutObs || calm()) return;
+    for (const n of root.querySelectorAll(CUT)) {
+      if (n.dataset.cut) continue;
+      n.dataset.cut = '1';
+      const r = n.getBoundingClientRect();
+      if (r.top < innerHeight * 0.92) continue;                     // already on screen: no flicker on arrival
+      n.classList.add('cut'); cutObs.observe(n);
+    }
+  }
+  new MutationObserver(() => { clearTimeout(armCuts.t); armCuts.t = setTimeout(() => armCuts(document.getElementById('main') || document.body), 60); }).observe(document.getElementById('main') || document.body, { childList: true, subtree: true });
   $('menu').addEventListener('click', () => document.body.classList.toggle('side-open'));
   // phones: the ⌕ in the header opens the search over the top bar
   if ($('msearch')) $('msearch').addEventListener('click', () => { document.body.classList.toggle('msearching'); if (document.body.classList.contains('msearching')) setTimeout(() => $('search').querySelector('input').focus(), 30); });

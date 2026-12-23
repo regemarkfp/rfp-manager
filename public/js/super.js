@@ -60,6 +60,26 @@
       el('form', { onsubmit: go }, el('label', { class: 'small dim' }, 'New password'), pw, el('label', { class: 'small dim' }, 'Again'), pw2, el('button', { type: 'submit' }, 'Save and sign in')), msg));
   }
 
+  // ---- the security log (1.54.0): a ticker like a score bug's strip, lamps for the last hours, the events
+  let secHours = 24;
+  function securityCards(r, reload) {
+    const n = (k) => r.counts[k] || 0;
+    const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'now' : m < 60 ? m + ' min' : m < 1440 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' d'; };
+    const lamp = (val, label, level) => el('div', { class: 'sec-lamp ' + (val ? level : 'ok') }, el('i', {}), el('b', {}, String(val)), el('span', {}, label));
+    const bad = n('blocked') + n('locked') + n('superfail');
+    const items = r.events.slice(0, 24);
+    const tick = el('div', { class: 'sec-strip' }, el('div', { class: 'sec-tag ' + (bad ? 'bad' : 'ok') }, bad ? 'ALERT' : 'ALL CLEAR'),
+      el('div', { class: 'sec-roll' }, el('div', { class: 'sec-track' }, [...items, ...items].map((e) => el('span', { class: 'sec-it ' + (r.levels[e.kind] || '') }, el('b', {}, r.labels[e.kind] || e.kind), ` ${e.email || e.ip || ''} · ${e.device || ''} · ${ago(e.at)}`)))));
+    if (!items.length) tick.querySelector('.sec-track').replaceChildren(el('span', { class: 'sec-it' }, 'Nothing yet in this period.'));
+    const period = el('select', { onchange: (e) => { secHours = Number(e.target.value); reload(); } }, [[24, 'Last 24 hours'], [168, 'Last 7 days'], [720, 'Last 30 days']].map(([v, t]) => el('option', { value: v, selected: v === secHours ? '' : null }, t)));
+    return el('div', {}, tick,
+      el('div', { class: 'card' }, el('h2', {}, 'Security'), el('div', { class: 'row', style: 'margin-bottom:10px' }, period, el('span', { class: 'small dim' }, 'Sign-ins, wrong passwords, blocked attempts and new devices. An account gets 8 wrong passwords, then waits 15 minutes; an address 10 tries a minute.')),
+        el('div', { class: 'sec-lamps' }, lamp(n('signin') + n('super'), 'Sign-ins', 'ok'), lamp(n('device'), 'New devices', 'warn'), lamp(n('fail') + n('superfail'), 'Wrong passwords', 'warn'), lamp(n('blocked'), 'Blocked', 'bad'), lamp(n('locked'), 'Accounts locked', 'bad'), lamp(n('password'), 'Passwords changed', 'info'))),
+      r.locked.length ? el('div', { class: 'card' }, el('h2', {}, 'Locked right now'), r.locked.map((x) => el('div', { class: 'small' }, `${x.email} · until ${new Date(x.until).toLocaleTimeString('en-GB')}`))) : null,
+      r.busiest.length ? el('div', { class: 'card' }, el('h2', {}, 'Busiest addresses'), el('div', { class: 'small dim', style: 'margin-bottom:6px' }, 'Wrong passwords and blocked attempts by address. Many from one address = someone guessing.'), r.busiest.map((x) => el('span', { class: 'pill' }, `${x.ip} · ${x.n}`))) : null,
+      el('div', { class: 'card' }, el('h2', {}, 'Events'), el('div', { class: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, ['When', 'What', 'Who', 'Device', 'Address'].map((t) => el('th', {}, t)))),
+        el('tbody', {}, r.events.map((e) => el('tr', {}, el('td', { class: 'small' }, new Date(e.at).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), el('td', { class: r.levels[e.kind] || '' }, r.labels[e.kind] || e.kind), el('td', {}, e.email || '–'), el('td', { class: 'small' }, e.device || ''), el('td', { class: 'small dim' }, e.ip || ''))))))));
+  }
   function healthCard(hl) {
     const mem = hl.memory || {}, disk = hl.disk;
     const diskFree = disk ? disk.free / disk.total : 1;
@@ -497,11 +517,11 @@
     const me = await api('GET', '/api/super/me').catch(() => ({}));
     if (!me.email) { $('who').replaceChildren(); if (quiet) return; return loginForm(); }
     $('who').replaceChildren(me.email + ' · ', el('a', { href: '#', onclick: async (e) => { e.preventDefault(); await api('POST', '/api/super/logout'); load(); } }, 'Sign out'));
-    const tab = location.hash === '#nas' ? 'nas' : location.hash === '#channels' ? 'channels' : location.hash === '#updates' ? 'updates' : location.hash.startsWith('#files') ? 'files' : location.hash === '#overview' ? 'overview' : 'live';
+    const tab = location.hash === '#security' ? 'security' : location.hash === '#nas' ? 'nas' : location.hash === '#channels' ? 'channels' : location.hash === '#updates' ? 'updates' : location.hash.startsWith('#files') ? 'files' : location.hash === '#overview' ? 'overview' : 'live';
     if (tab === 'live' && quiet && liveScr && liveScr.isConnected) return;          // it keeps itself up to date
     clearTimeout(liveT);
     if (tab === 'files' && !quiet) filesPath = decodeURIComponent(location.hash.slice(7).replace(/^\//, ''));
-    const tabs = el('div', { class: 'tabs' }, [['live', 'Live'], ['overview', 'Overview'], ['channels', 'Channels'], ['nas', 'NAS'], ['files', 'Files'], ['updates', 'Updates']].map(([k, label]) => el('a', { href: k === 'live' ? '#' : '#' + k, class: k === tab ? 'on' : '', onclick: (e) => { e.preventDefault(); history.replaceState(null, '', k === 'live' ? location.pathname : '#' + k); load(); } }, label)));
+    const tabs = el('div', { class: 'tabs' }, [['live', 'Live'], ['overview', 'Overview'], ['security', 'Security'], ['channels', 'Channels'], ['nas', 'NAS'], ['files', 'Files'], ['updates', 'Updates']].map(([k, label]) => el('a', { href: k === 'live' ? '#' : '#' + k, class: k === tab ? 'on' : '', onclick: (e) => { e.preventDefault(); history.replaceState(null, '', k === 'live' ? location.pathname : '#' + k); load(); } }, label)));
     const stamp = el('span', { class: 'small dim' }, `Updated ${new Date().toLocaleTimeString('en-GB')}`);
     const autoBox = el('label', { class: 'small dim', style: 'display:flex;gap:6px;align-items:center;cursor:pointer' }, el('input', { type: 'checkbox', checked: auto ? '' : null, style: 'width:auto;margin:0', onchange: (e) => { auto = e.target.checked; try { localStorage.setItem('su-auto', auto ? '1' : '0'); } catch (x) { /* ignore */ } later(); } }), 'Auto refresh (30 s)');
     const head = (title) => el('div', { class: 'row', style: 'justify-content:space-between' }, el('h1', {}, title), el('div', { class: 'row' }, stamp, autoBox, el('button', { class: 'ghost', onclick: () => load() }, 'Refresh')));
@@ -510,6 +530,7 @@
     try {
       if (tab === 'updates') { const u = await api('GET', '/api/super/updates'); if (quiet && document.querySelector('#main pre.code.open')) return later(); show(tabs, head('Updates'), updatesCards(u, () => load(true))); if (u.server && u.server.running) setTimeout(() => { if (location.hash === '#updates') load(true); }, 5000); }
       else if (tab === 'channels') { if (quiet && document.activeElement && document.activeElement.tagName === 'SELECT') return later(); const r = await api('GET', '/api/super/channels?days=' + chDays); show(tabs, head('Channels'), channelsCards(r, () => load(true))); }
+      else if (tab === 'security') { const r = await api('GET', '/api/super/security?hours=' + secHours); show(tabs, head('Security log'), securityCards(r, () => load(true))); }
       else if (tab === 'files') { if (uploading && quiet) return later(); show(tabs, head('Files'), await filesCard()); }
       else if (tab === 'nas') { const [n, u] = await Promise.all([api('GET', '/api/super/nas'), api('GET', '/api/super/nas/users').catch((e) => ({ ready: false, users: [], info: { error: e.message } }))]); show(tabs, head('NAS'), nasCards(n), usersCard(u)); if (n.measuring) setTimeout(() => { if (location.hash === '#nas') load(true); }, 8000); }
       else if (tab === 'live') { liveScr = liveScreen(); show(tabs, liveScr); document.body.classList.add('wide'); return; }

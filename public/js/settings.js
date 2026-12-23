@@ -633,6 +633,23 @@
     return box;
   }
 
+  // the Trust centre (1.54.0): the dates of the last weekly security and legal checks, shown on regemarkfp.com/trust
+  function trustCard() {
+    const box = h('div', { class: 'card dim' }, 'Loading…');
+    api('GET', '/api/site/trust').then((t) => {
+      const f = { securityCheck: t.securityCheck || '', legalCheck: t.legalCheck || '', securityNote: t.securityNote || '', legalNote: t.legalNote || '' };
+      const today = new Date().toISOString().slice(0, 10);
+      const date = (k, label) => h('label', { class: 'f' }, h('span', {}, label), h('div', { class: 'row' }, h('input', { type: 'date', value: f[k], max: today, oninput: (e) => { f[k] = e.target.value; } }), h('button', { type: 'button', class: 'sm', onclick: (e) => { f[k] = today; e.target.previousSibling.value = today; e.target.previousSibling.dispatchEvent(new Event('input', { bubbles: true })); } }, 'Today')));
+      const note = (k, label) => h('label', { class: 'f', style: { gridColumn: '1 / -1' } }, h('span', {}, label), h('input', { value: f[k], maxlength: 300, placeholder: 'Empty: the standard sentence', oninput: (e) => { f[k] = e.target.value; } }));
+      box.className = 'card';
+      box.replaceChildren(h('h2', {}, 'Trust centre'),
+        h('p', { class: 'dim', style: { marginTop: 0 } }, 'A status board on the website (/trust, linked at the bottom of every page): encryption, sign-in protection, payments, privacy, children, filming releases, the weekly checks. Most lamps light up by themselves; set the dates of the last weekly checks here (from the check reports). Older than 14 days shows "CHECK".'),
+        h('div', { class: 'form' }, date('securityCheck', 'Last security check'), date('legalCheck', 'Last legal & accessibility check'), note('securityNote', 'Security check: a line for visitors (optional)'), note('legalNote', 'Legal check: a line for visitors (optional)')),
+        h('div', { class: 'row', style: { marginTop: '14px' } }, UI.autosave(box, async () => { await api('PUT', '/api/site/trust', f); }), h('a', { class: 'btn', href: (App.cfg.siteUrl || '') + '/trust', target: '_blank', rel: 'noopener' }, 'View ↗')));
+    }).catch((e) => { box.textContent = e.message; });
+    return box;
+  }
+
   function websiteTab() {
     const box = h('div', { class: 'card dim' }, 'Loading…');
     api('GET', '/api/site/landing').then((l) => {
@@ -712,7 +729,7 @@
       if (window.RFPNotifyUI) window.RFPNotifyUI.settings(inner);
       return box;
     };
-    const body = { notifications: notificationsTab, team: teamTab, members: membersTab, account: () => [accountTab(), verseCard()], connections: App.connectionsTab, machine: machineTab, keys: keysTab, file: fileTab, server: App.serverTab, website: () => [websiteTab(), legalCard(), bookingFormCard(), softwareCard(), siteBiblesCard()] }[tab]();
+    const body = { notifications: notificationsTab, team: teamTab, members: membersTab, account: () => [accountTab(), verseCard()], connections: App.connectionsTab, machine: machineTab, keys: keysTab, file: fileTab, server: App.serverTab, website: () => [websiteTab(), legalCard(), trustCard(), bookingFormCard(), softwareCard(), siteBiblesCard()] }[tab]();
     return { el: h('div', {}, pageHead('Settings'), h('div', { class: 'tabs' }, tabs.map(([k, l]) => h('button', { class: k === tab ? 'on' : '', onclick: () => { tab = k; route(); } }, l))), body) };
   };
 })();

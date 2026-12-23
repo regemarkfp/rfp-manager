@@ -470,8 +470,17 @@
   const webrtcFits = () => !hlsOnly && !info.audio && typeof RTCPeerConnection === 'function' && !(info.tracks || []).some((t) => /MPEG-4 Audio|AAC/i.test(t));
 
   let current = null;
+  // warp to live (1.54.0): the first time the picture comes up, speed lines rush in and a LIVE tag slams on the 20° slant
+  function warp(stage) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const w = el('div', { class: 'warp', 'aria-hidden': 'true' }, el('i', { class: 'warp-lines' }), el('b', { class: 'warp-tag' }, 'LIVE'));
+    stage.append(w);
+    setTimeout(() => w.remove(), 1500);
+  }
   function show(video, tracks) {
+    const first = !playing;
     playing = true;
+    if (first) setTimeout(() => { const st = $('stage'); if (st) warp(st); }, 60);
     const unmute = el('button', { class: 'unmute', onclick: (e) => { e.stopPropagation(); video.muted = false; window.RFPPlayer.saveSound(video); video.play().catch(() => {}); unmute.remove(); } }, '🔊 Tap for sound');
     const stage = $('stage'), held = W.el && W.el.isConnected && (W.state === 'hold' || W.state === 'closed') && cardOn();
     const covered = !held && cardOn() && W.state !== 'hold' && stage.querySelector(':scope > .slate, :scope > .msg');
