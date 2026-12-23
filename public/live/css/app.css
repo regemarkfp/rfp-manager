@@ -308,7 +308,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   .topbar { padding: 6px 8px; gap: 6px; }
   .topbar .brand small { display: none; }
   /* the page tabs become one row you swipe */
-  .topbar .tabs { order: 5; flex: 1 1 100%; overflow-x: auto; flex-wrap: nowrap; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .topbar .tabs { order: 5; flex: 1 1 100%; flex-wrap: wrap; gap: 4px;   /* 1.53.0: wrap, no sideways scrolling */ }
   .topbar .tabs::-webkit-scrollbar { display: none; }
   .topbar .tabs .tab { flex: none; }
   .matchline { order: 4; flex: 1 1 100%; white-space: normal; }
