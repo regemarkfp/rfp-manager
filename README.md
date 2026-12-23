@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.54.0
+
+- **Trust centre** (regemarkfp.com/trust, linked at the bottom of every page): a master-control status board – a lamp per check for encryption, passwords, sign-in protection (with how many attempts were stopped this week), the weekly security check, card payments, privacy (POPIA), children, filming releases, emails, the registered company, the weekly legal & accessibility check and copyright. Most lamps light up by themselves; the dates of the weekly checks are set in Settings → Website → Trust centre (older than 14 days shows CHECK).
+- **Release forms on a tablet**: "📱 Open on a tablet" on a release form opens it for the venue – no website around it, big touch targets, Full screen, a "Thank you … Next person" screen after each signature, and the form clears itself (after 10 seconds, or 2 minutes without a touch) so nobody sees the last person's details. Signatures made there are marked "tablet".
+- **Security log** (Universe → Security): sign-ins, wrong passwords, blocked attempts, accounts locked, new devices and password changes, with a ticker like a score bug's strip (ALL CLEAR / ALERT), lamps per kind, the busiest addresses and every event. **An account now gets 8 wrong passwords, then waits 15 minutes** (on top of 10 tries a minute per address), and a sign-in from a new device emails the person "Was this you?".
+- **The website's feel**: page changes are a 20° stinger wipe (dark, the accent, the logo); cards and section titles "cut to camera" the first time they scroll into view; the phone menu wipes in on the slant; a live stream comes up with a "warp to live" – speed lines and a LIVE tag. All of it stays still for people who turned motion down on their device.
+
 ### 1.53.0
 
 - **Phones: pages only scroll up and down.** Lists and tables (productions, players, invoices, crew rows, expenses, invoice lines …) turn into one card per row on a phone, each value under the name of its column; rows of tabs and filter chips wrap onto more lines instead of sliding sideways; nothing sticks out past the screen any more (Studio, website, File Sharing, the scorers' tabs). A table can keep its columns with the class `keep`.
