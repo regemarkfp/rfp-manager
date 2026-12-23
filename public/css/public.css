@@ -891,3 +891,21 @@ body.landing h2.sec::before { content: ''; display: inline-block; width: 10px; h
 .fxc.evc:is(:hover, :focus-visible, .open) .evc-logo { left: 1%; top: 1.5%; width: 17.5%; height: 18.5%; object-position: left top; }
 .fxc.evc:is(:hover, :focus-visible, .open) .evc-wm { transform: translateX(-6%); }
 .fxc.evc:is(:hover, :focus-visible, .open) .fxc-tag { opacity: 0; }
+
+/* ---- phones (1.53.0): the page only scrolls up and down – rows that scrolled sideways wrap, wide tables become one card
+   per row with each value under its column's name (shared/narrow.js), nothing sticks out of the screen */
+@media (max-width: 700px) {
+  html, body { overflow-x: clip; }
+  .browse-bar .kinds, .ttabs, .tabs, .chips { flex-wrap: wrap !important; overflow-x: visible !important; }
+  .ttabs { display: flex; gap: 6px 18px; }
+  .chans { flex-wrap: wrap; overflow-x: visible; }
+  .shots { flex-wrap: wrap; overflow-x: visible; scroll-snap-type: none; }
+  .shots > * { flex: 1 1 100% !important; max-width: 100%; }
+  .pst-wrap { overflow-x: visible; }
+  .pst-wrap table:not(.keep), .pst-wrap table:not(.keep) > tbody, .pst-wrap table:not(.keep) > tbody > tr, .pst-wrap table:not(.keep) > tbody > tr > td { display: block; width: 100%; }
+  .pst-wrap table:not(.keep) > thead { display: none; }
+  .pst-wrap table:not(.keep) > tbody > tr { padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .pst-wrap table:not(.keep) > tbody > tr > td { display: flex; justify-content: space-between; gap: 10px; padding: 2px 6px; border: 0; text-align: right; }
+  .pst-wrap table:not(.keep) > tbody > tr > td[data-label]::before { content: attr(data-label); color: var(--dim); font-size: 12px; text-transform: uppercase; text-align: left; }
+  img, video, iframe { max-width: 100%; }
+}

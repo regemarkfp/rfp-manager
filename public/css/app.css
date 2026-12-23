@@ -727,3 +727,34 @@ table.t th.c, table.t td.c { text-align: center; }
 .tn-promo { padding: 4px; background: #e9e6dc; clip-path: none; }
 @media (max-width: 760px) { .tn-play { grid-template-columns: 1fr; } }
 .tn-match { margin-bottom: 12px; } .tn-msc { font-family: Saira, sans-serif; font-size: 22px; font-weight: 700; }
+/* a newer version on the server (1.53.0) */
+.newver { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 4000; display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); background: var(--panel); border: 1px solid var(--accent); padding: 10px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.5); font-size: 14px; }
+@media (max-width: 640px) { .newver { flex-direction: column; align-items: stretch; text-align: center; } }
+
+/* ---- phones (1.53.0): the page only scrolls up and down. Rows of tabs wrap onto more lines, tables become one card per
+   row with each value under the name of its column (shared/narrow.js puts the names in data-label), nothing sticks out */
+@media (max-width: 700px) {
+  html, body { overflow-x: clip; }
+  .main, .main > *, .card, .form, .tablewrap { min-width: 0; max-width: 100%; }
+  .tabs, .subnav, .ftabs, .content-nav, .chips { flex-wrap: wrap !important; overflow-x: visible !important; }
+  .tabs > *, .subnav > *, .ftabs > *, .chips > * { flex: 0 1 auto !important; }
+  .ftabs { position: static; }
+  .tablewrap, div:has(> table.t) { overflow-x: visible !important; }
+  table.t:not(.keep), table.t:not(.keep) > tbody, table.t:not(.keep) > tbody > tr, table.t:not(.keep) > tbody > tr > td { display: block; width: 100% !important; }
+  table.t:not(.keep) > thead, table.t:not(.keep) tr.rfp-headrow { display: none !important; }
+  table.t:not(.keep) > tbody > tr { padding: 8px 2px; border-bottom: 1px solid var(--line); }
+  table.t:not(.keep) > tbody > tr:last-child { border-bottom: 0; }
+  table.t:not(.keep) > tbody > tr > td { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 3px 8px; border: 0; text-align: left !important; white-space: normal !important; min-height: 0; overflow-wrap: anywhere; }
+  table.t:not(.keep) > tbody > tr > td[data-label]::before { content: attr(data-label); flex: 0 0 34%; max-width: 34%; font-size: 11px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; font-weight: 600; overflow-wrap: anywhere; }
+  table.t:not(.keep) > tbody > tr > td:empty { display: none; }
+  table.t:not(.keep) > tbody > tr > td > * { min-width: 0; max-width: 100%; }
+  table.t:not(.keep) > tbody > tr > td > input:not([type=checkbox]):not([type=radio]), table.t:not(.keep) > tbody > tr > td > select, table.t:not(.keep) > tbody > tr > td > textarea, table.t:not(.keep) > tbody > tr > td > .rp, table.t:not(.keep) > tbody > tr > td > .ref-wrap { flex: 1 1 140px; width: auto !important; }
+  table.t:not(.keep) > tbody > tr { position: relative; }
+  table.t:not(.keep) > tbody > tr > td.pick, table.t:not(.keep) > tbody > tr > td.tick { position: absolute; top: 8px; right: 6px; width: auto !important; padding: 0; z-index: 1; }
+  table.t:not(.keep) > tbody > tr > td.pick::before, table.t:not(.keep) > tbody > tr > td.tick::before { display: none; }
+  table.t.sub:not(.keep) > tbody > tr { background: rgba(255,255,255,.025); margin-bottom: 8px; border: 1px solid var(--line); }
+  label.f, .form > *, .grid > * { min-width: 0; }
+  input, select, textarea { max-width: 100%; }
+  pre, code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  img, video, iframe { max-width: 100%; }
+}
