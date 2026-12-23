@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.53.0
+
+- **Phones: pages only scroll up and down.** Lists and tables (productions, players, invoices, crew rows, expenses, invoice lines …) turn into one card per row on a phone, each value under the name of its column; rows of tabs and filter chips wrap onto more lines instead of sliding sideways; nothing sticks out past the screen any more (Studio, website, File Sharing, the scorers' tabs). A table can keep its columns with the class `keep`.
+- **"A newer version is ready – Reload"**: a page left open while the server updated kept running the old code (a coach's player import only read the old columns: height, weight and nationality were left out). The page now checks the version when the connection comes back, when you come back to the tab and every 10 minutes, and the players import refuses to read a file with old code.
+
 ### 1.52.0
 
 - **Chess in-game bar** (Ruan's design; Graphics control → Tournament → **Chess bar (in game)**): black on the left, white on the right, both clocks in the middle, the round and match number above (GRAND FINAL BEST OF 11 · MATCH 5), and in a longer match a box per point needed, filled from the middle as each player scores (a draw fills half a box). Clocks read 05:00.
