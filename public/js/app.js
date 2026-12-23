@@ -81,11 +81,28 @@ const App = {
     const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + ((document.cookie.match(/(?:^|;\s*)rfp_ws=([^;]+)/) || [])[1] || location.host) + '/ws');   // rfp_ws: behind Vercel the live connection goes straight to the server
     this.ws = ws;
     ws.onopen = () => ws.send(JSON.stringify({ type: 'hello', team: this.team }));
+    this.watchVersion();
     ws.onmessage = (ev) => this.onMessage(JSON.parse(ev.data));
     ws.onclose = () => { if (this.ws !== ws) return; this.wsReady = false; this.paintSync(); setTimeout(() => { if (this.ws === ws) this.reconnect(); }, 2000); };
   },
+  // a page left open across an update still runs the old code (1.53.0: a coach's players import read only the old
+  // columns): after a reconnect, on coming back to the tab and every 10 minutes, ask the server which version it runs
+  async checkVersion() {
+    try {
+      const c = await api('GET', '/api/config');
+      if (!c || !c.version || !this.cfg || c.version === this.cfg.version) return false;
+      if (!document.getElementById('rfp-newver')) document.body.append(h('div', { id: 'rfp-newver', class: 'newver', role: 'status' },
+        h('span', {}, `RFP Manager ${c.version} is ready. Reload the page to use it (save what you are changing first).`), h('button', { class: 'primary sm', onclick: () => location.reload() }, 'Reload')));
+      return true;
+    } catch (e) { return false; }
+  },
+  watchVersion() {
+    if (this._verWatch) return;
+    this._verWatch = setInterval(() => this.checkVersion(), 10 * 60 * 1000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') this.checkVersion(); });
+  },
   async reconnect() {
-    try { await this.loadDocs(); this.connect(); this.refresh(); } catch (e) { if (e.status === 401) return location.reload(); setTimeout(() => this.reconnect(), 3000); }
+    try { await this.loadDocs(); this.connect(); this.refresh(); this.checkVersion(); } catch (e) { if (e.status === 401) return location.reload(); setTimeout(() => this.reconnect(), 3000); }
   },
   onMessage(m) {
     if (m.type === 'welcome') { this.wsReady = true; this.offset = m.now - Date.now(); this.role = m.role; if (m.gfx) this.gfx = m.gfx; if (m.sync) this.sync = m.sync; this.paintSync(); this.notify({ type: 'gfx-state' }); }

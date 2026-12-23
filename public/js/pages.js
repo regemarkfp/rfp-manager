@@ -407,6 +407,7 @@
       });
       async function readFile(f) {
         if (f.size > 2 * 1024 * 1024) { toast('That file is too big for a players list (2 MB at most)', 'error'); return; }
+        if (await App.checkVersion()) { toast('RFP Manager was updated: reload the page, then upload the file again (this page still reads the old columns)', 'error'); return; }
         const parsed = PlayerCsv.parse(await f.text());
         if (parsed.errors.length) { toast(parsed.errors[0], 'error'); return; }
         if (!parsed.rows.length) { toast('No players in that file (the example rows are skipped)', 'error'); return; }
