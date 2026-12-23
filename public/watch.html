@@ -213,7 +213,15 @@
       .lu-s { font-size: 10px; letter-spacing: .1em; } .lu-dur { min-width: 70px; padding-left: 16px; --sl: 21px; } .lu-dur b { font-size: 14px; }
     }
     html.embed main { padding: 0 !important; max-width: none !important; margin: 0 !important; } html.embed .wgrid { display: block !important; } html.embed .stage { border-radius: 0 !important; }
-  </style>
+    /* warp to live (1.54.0) */
+  .warp { position: absolute; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
+  .warp-lines { position: absolute; inset: -40%; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.0) 0deg 4deg, rgba(255,255,255,.55) 4.4deg 4.8deg, rgba(255,255,255,0) 5.2deg 11deg);
+    -webkit-mask: radial-gradient(circle, transparent 18%, #000 60%); mask: radial-gradient(circle, transparent 18%, #000 60%); animation: warpin 1.1s cubic-bezier(.2,.7,.2,1) forwards; }
+  @keyframes warpin { 0% { transform: scale(2.6) rotate(0deg); opacity: 0; } 25% { opacity: .9; } 100% { transform: scale(.6) rotate(8deg); opacity: 0; } }
+  .warp-tag { position: absolute; left: 4%; top: 7%; padding: 6px 26px 6px 16px; background: #e11; color: #fff; font: 800 clamp(16px, 3.2vw, 34px)/1 Saira, Barlow, sans-serif; letter-spacing: .1em;
+    clip-path: polygon(0 0, 100% 0, calc(100% - .7em) 100%, 0 100%); animation: warptag 1.4s cubic-bezier(.2,.9,.2,1) forwards; }
+  @keyframes warptag { 0% { transform: translateX(-140%) skewX(-20deg); } 22% { transform: translateX(0) skewX(0); } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateX(-20%); } }
+</style>
 </head>
 <body>
   <div class="bar"><a href="/"><img src="/brand/rfp-logo-sm.png" alt="RFP"><span id="site">RegemarkFP</span></a></div>
