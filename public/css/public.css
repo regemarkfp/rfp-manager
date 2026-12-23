@@ -909,3 +909,67 @@ body.landing h2.sec::before { content: ''; display: inline-block; width: 10px; h
   .pst-wrap table:not(.keep) > tbody > tr > td[data-label]::before { content: attr(data-label); color: var(--dim); font-size: 12px; text-transform: uppercase; text-align: left; }
   img, video, iframe { max-width: 100%; }
 }
+
+/* ---- the website's feel (1.54.0): stinger page changes, cards that cut to camera, a side menu that wipes in */
+.stinger { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+.stinger i { position: absolute; top: -10%; bottom: -10%; left: -60%; width: 220%; transform: skewX(-20deg) translateX(-110%); }
+.stinger .st-a { background: #232323; animation: stA .7s cubic-bezier(.65,0,.25,1) forwards; }
+.stinger .st-b { background: var(--accent, #00ff82); width: 16%; left: 42%; animation: stB .7s cubic-bezier(.65,0,.25,1) .04s forwards; }
+.stinger .st-logo { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%, -50%) scale(.6); opacity: 0; animation: stL .7s ease forwards; filter: drop-shadow(0 6px 20px rgba(0,0,0,.6)); }
+.stinger.out .st-a { animation: stAout .42s cubic-bezier(.65,0,.25,1) forwards; }
+.stinger.out .st-b { animation: stBout .38s cubic-bezier(.65,0,.25,1) forwards; }
+.stinger.out .st-logo { animation: none; opacity: 0; transition: opacity .15s; }
+@keyframes stA { to { transform: skewX(-20deg) translateX(0); } }
+@keyframes stB { 0% { transform: skewX(-20deg) translateX(-700%); } 100% { transform: skewX(-20deg) translateX(-150%); } }
+@keyframes stL { 40% { opacity: 0; } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+@keyframes stAout { from { transform: skewX(-20deg) translateX(0); } to { transform: skewX(-20deg) translateX(110%); } }
+@keyframes stBout { from { transform: skewX(-20deg) translateX(-150%); } to { transform: skewX(-20deg) translateX(900%); } }
+.cut { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); opacity: .2; }
+.cut.cut-in { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); opacity: 1; transition: clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease; }
+@media (max-width: 900px) {
+  .side { transform: none !important; clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); transition: clip-path .38s cubic-bezier(.65,0,.25,1); }
+  body.side-open .side { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+}
+@media (prefers-reduced-motion: reduce) { .stinger { display: none; } .cut { clip-path: none; opacity: 1; } }
+
+/* ---- the Trust centre (1.54.0): a master-control status board */
+.trust { max-width: 1180px; margin: 0 auto; padding: 8px 0 30px; }
+.tr-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; padding: 18px 0 22px; border-bottom: 1px solid var(--line); margin-bottom: 18px; }
+.tr-kicker { font: 700 12px/1 Barlow, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+.tr-head h1 { font-size: clamp(32px, 5vw, 54px); margin: 0 0 6px; }
+.tr-head .sub { max-width: 640px; margin: 0; }
+.tr-status { display: flex; align-items: center; gap: 12px; background: #232323; padding: 12px 34px 12px 18px; clip-path: polygon(0 0, 100% 0, calc(100% - 17px) 100%, 0 100%); }
+.tr-status i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px var(--accent); animation: trpulse 2s ease-in-out infinite; }
+.tr-status.warn i { background: #ffb020; box-shadow: 0 0 14px #ffb020; }
+.tr-status b { font: 800 16px/1 Saira, Barlow, sans-serif; letter-spacing: .08em; }
+.tr-clock { font: 600 14px/1 Barlow, sans-serif; color: var(--dim); font-variant-numeric: tabular-nums; }
+@keyframes trpulse { 50% { opacity: .55; } }
+.tr-group { margin: 0 0 22px; }
+.tr-g { display: flex; align-items: center; gap: 10px; font-size: 14px; letter-spacing: .14em; text-transform: uppercase; color: var(--dim); margin: 0 0 10px; }
+.tr-g::before { content: ''; width: 12px; height: 16px; background: var(--accent); clip-path: polygon(35% 0, 100% 0, 65% 100%, 0 100%); }
+.tr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.tr-tile { background: #1c1c1c; border-top: 3px solid var(--accent); padding: 14px 16px 16px; }
+.tr-tile.warn { border-top-color: #ffb020; } .tr-tile.off { border-top-color: #555; }
+.tr-top { display: flex; align-items: center; gap: 10px; }
+.tr-lamp { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px var(--accent); flex: none; }
+.tr-tile.warn .tr-lamp { background: #ffb020; box-shadow: 0 0 10px #ffb020; } .tr-tile.off .tr-lamp { background: #555; box-shadow: none; }
+.tr-title { font-weight: 700; flex: 1; }
+.tr-state { font: 700 11px/1 Barlow, sans-serif; letter-spacing: .14em; padding: 4px 12px 4px 8px; background: rgba(0,255,130,.12); color: var(--accent); clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.tr-tile.warn .tr-state { background: rgba(255,176,32,.14); color: #ffb020; } .tr-tile.off .tr-state { background: #2a2a2a; color: #aaa; }
+.tr-val { font: 800 24px/1.15 Saira, Barlow, sans-serif; margin: 12px 0 6px; }
+.tr-tile p { margin: 0; color: var(--dim); font-size: 14px; line-height: 1.5; }
+.tr-foot a { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) { .tr-status i { animation: none; } }
+
+/* ---- the release form on a tablet at the venue (1.54.0): no site around it, big touch targets */
+body.kiosk header, body.kiosk .side, body.kiosk .site-foot, body.kiosk #toTop { display: none !important; }
+body.kiosk .layout { grid-template-columns: minmax(0, 1fr) !important; }
+body.kiosk main { padding: 18px clamp(14px, 4vw, 40px) 40px !important; max-width: 980px; margin: 0 auto; }
+.kiosk-box { font-size: 18px; }
+.kiosk-box input, .kiosk-box select { font-size: 18px; padding: 14px 12px; }
+.kiosk-box .tick { padding: 10px 0; } .kiosk-box .tick input { width: 26px; height: 26px; }
+.kiosk-box .sign-pad { width: 100%; height: auto; min-height: 220px; }
+.kiosk-bar { display: flex; align-items: center; gap: 10px; justify-content: flex-end; color: var(--dim); font-size: 14px; margin-bottom: 10px; }
+.kiosk-bar span { margin-right: auto; }
+.kiosk-done { text-align: center; padding: 60px 0; } .kiosk-done .big { font-size: 22px; padding: 16px 46px; margin: 18px 0; }
+.kiosk-box .sign-pad { width: 100% !important; max-width: none !important; }
