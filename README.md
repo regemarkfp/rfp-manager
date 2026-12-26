@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.54.3
+
+- **Keys out of the public code.** The Android signing key, its passwords and `config.json` (machine key and output key) were in the GitHub repo for anyone to see. They are now removed from the code and from its whole history. The Android app is still signed with the same key: GitHub keeps it as a secret and the build writes it out only while it runs. A new `.gitignore` stops these files from being added again. Each machine keeps its own `config.json` as before.
+- **An old database out of the public code too.** `data/rfpmanager.db` (a production PC's accounts, sign-ins and crew from October) was in the repo; it is removed from the code and its history. Every PC and the server make their own database, so nothing changes for them.
+- Still to do by hand: change the passwords of the accounts that were in that database, revoke that machine key in the Studio, change the output key, and plan a new signing key (phones will need one reinstall).
+
 ### 1.54.1
 
 - **A smoother stinger** between website pages: one band (accent edge, dark body, accent edge) now moves as a whole on a single curve – it sweeps in until it covers the screen, the new page is put in behind it, the logo shows for a moment, and it sweeps on out the same way. Before, two parts started at different times and the way out jumped from wherever the way in had got to. Sized to the screen, so the slant covers phones too.

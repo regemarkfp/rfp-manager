@@ -1,0 +1,8 @@
+# 1.54.3: secrets never go in git. The Android signing key is a GitHub Actions secret;
+# each machine keeps its own config.json (the server uses $DATA/config.json).
+config.json
+keystore.properties
+*.keystore
+*.jks
+data/rfpmanager.db
+data/rfpmanager.db-*

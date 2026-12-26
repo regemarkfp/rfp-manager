@@ -32,6 +32,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      # 1.54.3: the signing key is a repo secret, never in git (Settings → Secrets and variables → Actions)
+      - name: Write the signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KEYSTORE_PROPERTIES: ${{ secrets.ANDROID_KEYSTORE_PROPERTIES }}
+        run: |
+          [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PROPERTIES" ] || { echo "The ANDROID_KEYSTORE_* secrets are missing"; exit 1; }
+          printf '%s' "$KEYSTORE_PROPERTIES" > android/keystore.properties
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "android/$(grep '^storeFile=' android/keystore.properties | cut -d= -f2- | tr -d '\r')"
+
       - name: Build the APK
         run: gradle -p android assembleRelease --no-daemon --stacktrace
 
