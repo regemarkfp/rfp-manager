@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.56.1
+
+- **A legend under the weather map** (Graphics control → Weather): the green dot is the venue, the red ring the danger distance and the amber ring the warning distance for lightning (with the distances you set), yellow dots are strikes to the ground, small purple dots strikes inside a cloud, and faded dots older strikes. The last line says what the colours of the chosen weather layer mean (rain, clouds, wind or temperature).
+
 ### 1.56.0
 
 - **Live graphics demo on the website** (regemarkfp.com/demo, "Graphics demo" in the menu and "Try the graphics" on the home page). Visitors pick rugby, football, netball or basketball, score with that sport's own buttons (Try +5, Goal, 3 PT …), start the clock and put graphics on air from F-key style buttons: score bug, score and last-event lower thirds, line-up, player name, referee, stats, score summary and the try / goal wipe. They play in a 16:9 preview over a pitch, using our real templates (the same files CasparCG plays), and scoring plays the wipe by itself. Everything runs in the visitor's browser with a made-up match (Lions v Eagles, Alex Demo and friends): nothing is sent to us. On a phone the preview stays at the top while you press the buttons.

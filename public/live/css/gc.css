@@ -289,3 +289,13 @@ html.gc-phone-doc .rh-btn { bottom: 104px; right: 10px; width: 40px; height: 34p
 .gc-phone .gbtn.fk { min-height: 50px; }
 /* 1.55.0: the OGraf logo next to the OGraf outputs and the renderer page link */
 .og-logo { height: 18px; width: auto; vertical-align: -3px; } .og-logo.sm { height: 13px; vertical-align: -2px; margin-right: 2px; }
+/* 1.56.1: the weather map's legend */
+.gc .wxm-key { max-width: 760px; list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font: 400 13px Barlow, sans-serif; color: #ddd; }
+.gc .wxm-key li { display: flex; align-items: center; gap: 6px; }
+.gc .wxm-key svg { flex: none; overflow: visible; }
+.gc .wxm-key-layer { flex-basis: 100%; }
+.gc .wxm-key-sw { display: inline-block; width: 46px; height: 10px; flex: none; border: 1px solid #444; }
+.gc .wxm-key-sw.precipitation { background: linear-gradient(90deg, rgba(120,140,255,.35), #4a5cff, #2a1f9e); }
+.gc .wxm-key-sw.clouds { background: linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.85)); }
+.gc .wxm-key-sw.wind { background: linear-gradient(90deg, rgba(255,255,255,.15), #c97dff, #6a1fd0); }
+.gc .wxm-key-sw.temp { background: linear-gradient(90deg, #3b5bff, #3fd0c9, #7be35a, #f5e042, #ff8a2a, #e8282a); }

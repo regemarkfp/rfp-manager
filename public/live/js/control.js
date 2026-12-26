@@ -292,6 +292,21 @@
   // temperature) from OpenWeatherMap through the website, on OpenStreetMap
   const WX_LAYERS = [['precipitation_new', 'Rain'], ['clouds_new', 'Clouds'], ['wind_new', 'Wind'], ['temp_new', 'Temperature'], ['', 'None']];
   const WX_VIEWS = [[25, 10], [50, 9], [100, 8], [200, 7]];
+  // what each colour on the map means (1.56.1)
+  const WX_LAYER_KEY = { precipitation_new: 'Rain: blue patches, the darker the heavier', clouds_new: 'Clouds: white patches, the brighter the thicker', wind_new: 'Wind: coloured patches, the stronger the colour the stronger the wind', temp_new: 'Temperature: blue is cold, through green and yellow, to red for hot' };
+  function wxLegend(cfg, layer) {
+    const dot = (cls, r) => `<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="${r}" class="${cls}"/></svg>`;
+    const ring = cls => `<svg width="22" height="16" viewBox="0 0 22 16" aria-hidden="true"><circle cx="11" cy="8" r="6.5" class="wxm-ring ${cls}" style="stroke-dasharray:4 2.5"/></svg>`;
+    return `<ul class="wxm-key" aria-label="Map legend">
+      <li>${dot('wxm-venue', 5)}The venue</li>
+      <li>${ring('danger')}Danger: lightning within ${esc(cfg.dangerKm)} km</li>
+      <li>${ring('warn')}Warning: lightning within ${esc(cfg.warnKm)} km</li>
+      <li>${dot('wxm-strike cg', 5)}Lightning strike to the ground</li>
+      <li>${dot('wxm-strike ic', 3.5)}Lightning inside a cloud</li>
+      <li>${dot('wxm-strike cg', 5).replace('class="wxm-strike cg"', 'class="wxm-strike cg" style="opacity:.35"')}Faded: an older strike (up to 30 min)</li>
+      ${WX_LAYER_KEY[layer] ? `<li class="wxm-key-layer"><span class="wxm-key-sw ${layer.replace('_new', '')}" aria-hidden="true"></span>${esc(WX_LAYER_KEY[layer])}</li>` : ''}
+    </ul>`;
+  }
   function weatherMap(w, l) {
     const lat = Number(w.lat), lon = Number(w.lon);
     if (!isFinite(lat) || !isFinite(lon) || (w.lat == null)) return h('<p class="muted">The map shows once the weather at the venue has come in.</p>');
@@ -320,7 +335,8 @@
           <circle cx="${W / 2}" cy="${H / 2}" r="${ring(cfg.warnKm).toFixed(1)}" class="wxm-ring warn"/><circle cx="${W / 2}" cy="${H / 2}" r="${ring(cfg.dangerKm).toFixed(1)}" class="wxm-ring danger"/>
           <text x="${W / 2 + 4}" y="${(H / 2 - ring(cfg.warnKm) + 12).toFixed(1)}" class="wxm-lbl">${esc(cfg.warnKm)} km</text><text x="${W / 2 + 4}" y="${(H / 2 - ring(cfg.dangerKm) + 12).toFixed(1)}" class="wxm-lbl">${esc(cfg.dangerKm)} km</text>
           ${pts}<circle cx="${W / 2}" cy="${H / 2}" r="6" class="wxm-venue"/></svg>
-        <div class="wxm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · weather © OpenWeatherMap</div></div></div>`);
+        <div class="wxm-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors · weather © OpenWeatherMap</div></div>
+      ${wxLegend(cfg, layer)}</div>`);
     $('#wxm-layer', el).onchange = e => { CG.store.set('wxLayer', e.target.value); renderCenter(); };
     $('#wxm-view', el).onchange = e => { CG.store.set('wxView', Number(e.target.value)); renderCenter(); };
     return el;
