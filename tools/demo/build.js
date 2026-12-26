@@ -66,6 +66,49 @@ const SPORTS = {
         console.log(key, gfx.map((g) => g.id).join(' '));
       } finally { lc.close(); }
     }
+    // cricket (1.60.0): a T20 innings scored ball by ball through the real cricket engine
+    {
+      const key = 'cricket';
+      for (const k of ['A', 'B']) {
+        for (let i = 1; i <= 11; i++) await put('player', `player_cr_${k}${i}`, { name: FIRST[(i - 1 + (k === 'B' ? 7 : 0)) % FIRST.length], surname: LAST[(i - 1 + (k === 'B' ? 4 : 0)) % LAST.length], dateOfBirth: '2000-01-01' });
+        await put('squad', `squad_cr_${k}`, { club: 'club_' + k, sport: 'Cricket', ageGroup: '1st', players: Array.from({ length: 11 }, (_, i) => ({ number: String(i + 1), player: `player_cr_${k}${i + 1}`, captain: i === 0, position: i === 5 ? 'Wicketkeeper' : '' })) });
+      }
+      await put('fixture', 'fixture_cr', { sport: 'Cricket', team1: 'squad_cr_A', team2: 'squad_cr_B', venue: 'venue_demo', startDate: '2026-12-31', startTime: '10:00' });
+      const lc = await liveClient(app, { cookie: c.cookie(), fixture: 'fixture_cr', role: 'control' });
+      try {
+        await lc.send('rfp', 'onAir', { fixtureId: 'fixture_cr' });
+        const A = lc.state.match.teamA.players, B = lc.state.match.teamB.players;
+        await lc.send('score', 'toss', { winner: 'A', decision: 'bat' });
+        await lc.send('score', 'startInnings', { battingTeam: 'A' });
+        await lc.send('score', 'striker', { id: A[0].id }); await lc.send('score', 'nonStriker', { id: A[1].id });
+        // eight overs: [runs, extras] per ball; W = a wicket (the next batter comes in on strike)
+        const overs = ['1 0 4 0 1 1', '0 4 1 1 6 0', '1 W 0 2 1 4', '0 1 1 0 4 1', '6 1 0 1 1 2', '0 0 4 1 W 1', '1 1 2 0 4 1', '0 6 1 1 0 1'];
+        let next = 2;
+        for (let o = 0; o < overs.length; o++) {
+          await lc.send('score', 'bowler', { id: B[10 - (o % 4)].id, force: true });
+          for (const b of overs[o].split(' ')) {
+            if (b === 'W') { await lc.send('score', 'ball', { runs: 0, wicket: { kind: 'caught', fielderId: B[3].id } }); await lc.send('score', 'striker', { id: A[next++].id }); }
+            else await lc.send('score', 'ball', { runs: Number(b), boundary: b === '4' || b === '6' });
+          }
+        }
+        await until(() => lc.state.stats.innings[0] && lc.state.stats.innings[0].overs === '8', 3000, 'eight overs');
+        const ids = [['scorebug'], ['batters_lt'], ['bowler_lt'], ['partnership_lt'], ['over_summary'], ['batting_card', { innings: 0 }], ['bowling_card', { innings: 0 }], ['match_intro'], ['squad', { team: 'A' }], ['wipe_four'], ['wipe_six'], ['wipe_wicket']];
+        const gfx = [];
+        for (const [id, p0] of ids) {
+          const g = lc.catalog.find((x) => x.id === id);
+          if (!g || g.hidden) { console.warn('no graphic', id); continue; }
+          const data = (await lc.send('gfx', 'data', { id, params: p0 || {} })).data;
+          gfx.push({ id, name: g.name.replace(/\s*\((FS|LT)\)$/, '').replace(' (large ⇄ mini)', ''), kind: g.kind, template: g.template, data });
+        }
+        const base = {};
+        for (const [k, v] of Object.entries(gfx[0].data)) if (gfx.every((g) => g.data[k] === v)) base[k] = v;
+        for (const g of gfx) g.data = Object.fromEntries(Object.entries(g.data).filter(([k, v]) => base[k] !== v));
+        // the batters still to come, for the demo's WICKET button
+        const order = A.slice(next).map((p) => { const w = String(p.name || '').trim().split(/\s+/); return { first: w[0] || '', last: w.slice(1).join(' ') || w[0] || '' }; });
+        out.sports[key] = { name: 'Cricket', base, gfx, order };
+        console.log(key, gfx.map((g) => g.id).join(' '));
+      } finally { lc.close(); }
+    }
     fs.mkdirSync(path.dirname(OUT), { recursive: true });
     fs.writeFileSync(OUT, JSON.stringify(out));
     console.log('wrote', OUT, Math.round(fs.statSync(OUT).size / 1024) + ' KB');

@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.60.0
+
+- **Cricket on the graphics demo** (regemarkfp.com/demo). A made-up T20 innings, scored ball by ball through the real cricket engine (Lions 69/2 after 8 overs), goes on as the visitor scores: **Dot, 1, 2, FOUR, SIX and WICKET**. The score bar, the current batters and the bowler follow every ball; the strike changes on odd runs and at the end of the over, a wicket brings in the next batter and puts the dismissal on the score bar's strip, and FOUR, SIX and WICKET play their wipes. The panel shows this over, both batters (on strike marked) and the bowler. Graphics: score bar, current batters, bowler, partnership, this over, batting and bowling card, match intro, squad with pictures and the three wipes.
+- **The OGraf logo on the demo page** ("Graphics built on OGraf"), as on the home page.
+- Lower thirds: the current batters and two-name lower thirds (umpires …) show their own rows again under the RFP Cricket design.
+
 ### 1.59.0
 
 - **The slanted look is now RFP Manager's own look, for every production team and every sport.** The built-in graphics that were still square are now in Ruan's slanted style: every slant at 20°, dark slabs, a white sub-bar, the accent on names, numbers and lines, team colours on slanted slabs, Barlow italic. That covers the lower thirds, the score bug for all the other sports, every full frame (cricket cards and intro, line-ups, match stats, score summary, timeline, leaders), the tables (fixtures, team fixtures, head to head, standings classic), the stat cards, the wipes, the countdown, the advert tag and the field map. With the score bar, status strip, weather, standings and squads that were already slanted, every graphic on the Shortcuts is slanted.

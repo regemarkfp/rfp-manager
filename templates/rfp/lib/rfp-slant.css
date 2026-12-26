@@ -31,6 +31,7 @@ body, body * { font-family: var(--font); }
 #lt .l1 .ln { font-weight: 700; }
 #lt .l2 { background: #fff; color: var(--ink); height: 41px; display: flex; align-items: center; margin-left: -10px; padding: 0 40px 0 79px; font-size: 27px; font-weight: 400; letter-spacing: 0; border: 0; }
 #lt .l2:empty { display: flex; }
+.layout-batters #lt .l1, .layout-batters #lt .l2, .layout-double #lt .l1, .layout-double #lt .l2 { display: none; }   /* those layouts have their own rows */
 #lt .dbl { background: var(--navy); border-top: 0; padding-left: 40px; min-height: 99px; align-items: center; border-bottom: 0; box-shadow: inset 0 -6px 0 var(--gold); }
 #lt .dbl .t { color: var(--gold); font-weight: 600; letter-spacing: .14em; }
 #lt .dbl .n { font-style: italic; font-weight: 700; }

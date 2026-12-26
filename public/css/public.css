@@ -1010,3 +1010,15 @@ body.kiosk main { padding: 18px clamp(14px, 4vw, 40px) 40px !important; max-widt
 .demo-key.on .k, .demo-key.on .t { color: #fff; }
 .demo-note { color: var(--dim); margin: 14px 0 6px; }
 @media (max-width: 900px) { .demo-grid { grid-template-columns: minmax(0, 1fr); } .demo-screen { position: sticky; top: 58px; z-index: 5; box-shadow: 0 8px 16px rgba(0,0,0,.5); } }   /* the picture stays in view while you press the buttons */
+
+/* 1.60.0: cricket on the graphics demo – the batting side and the ball buttons, this over, the batters and the bowler */
+.demo-score.cricket { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.demo-acts button.wkt { background: var(--live); color: #fff; }
+.demo-cric { display: flex; flex-direction: column; gap: 6px; }
+.demo-over { display: flex; flex-wrap: wrap; gap: 4px; min-height: 28px; }
+.demo-over span { min-width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; background: var(--panel2); font: 700 13px Saira, Barlow, sans-serif; }
+.demo-over span.b { background: var(--accent); color: #0b0b0b; } .demo-over span.w { background: var(--live); color: #fff; } .demo-over span.dim { background: transparent; }
+.demo-bat { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+.demo-bat.on { color: var(--accent); }
+.demo-bat b { font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .demo-score.cricket { grid-template-columns: minmax(0, 1fr); } }

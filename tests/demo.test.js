@@ -15,9 +15,12 @@ test('graphics demo: the page, its data and the templates it uses', async () => 
     assert.equal(page.status, 200);
     assert.match(String(page.data), /\/js\/demo\.js/);
     const d = (await c.get('/demo/data.json')).data;
-    assert.deepEqual(Object.keys(d.sports), ['rugby', 'football', 'netball', 'basketball']);
+    assert.deepEqual(Object.keys(d.sports), ['rugby', 'football', 'netball', 'basketball', 'cricket']);
     for (const [key, s] of Object.entries(d.sports)) {
-      assert.ok(s.base.teamA_name && s.base.scoreA !== undefined && s.base.match_line, key + ': a match to show');
+      if (key === 'cricket') {   // 1.60.0: a T20 innings scored by the real engine, and the batters still to come
+        const bar = Object.assign({}, s.base, s.gfx.find((g) => g.id === 'scorebug').data);
+        assert.match(bar.score, /^\d+\/\d+$/); assert.equal(bar.overs, '8'); assert.ok(bar.striker_name && bar.bowler_name && s.order.length >= 5);
+      } else assert.ok(s.base.teamA_name && s.base.scoreA !== undefined && s.base.match_line, key + ': a match to show');
       assert.ok(s.gfx.some((g) => g.kind === 'bug') && s.gfx.some((g) => g.kind === 'wipe'), key + ': a score bug and a wipe');
       for (const g of s.gfx) {
         assert.ok(fs.existsSync(path.join(__dirname, '..', 'templates', g.template + '.html')), `${key}: template ${g.template}`);
