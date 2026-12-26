@@ -1018,7 +1018,7 @@
       const keys = Object.entries(s.hotkeys || {}).sort((a, b) => String(a[1].key).localeCompare(String(b[1].key)));
       const nice = hk => { const [t, a, b, pid] = hk.split(':'); if (t === 'g') { const d = def(a); const pl = pid ? (CG.team('A').players.concat(CG.team('B').players).find(x => x.id === pid) || {}).name : ''; return `${b || (d ? d.name : a)}${pl ? ' · ' + pl : ''}`; } return { tab: 'Tab: ' + a, inv: 'Invoke ' + (Number(a) + 1), bug: a === 'to' ? 'Scorebar: animate to' : 'Scorebar: animate out', pvw: 'PREVIEW', take: 'TAKE', update: 'UPDATE', out: 'OUT', hideall: 'HIDE ALL', clearpvw: 'Clear preview', prev: 'Previous match', next: 'Next match' }[t] || hk; };
       const el0 = h(`<div class="panel" data-nofold><h4>KEYBOARD SHORTCUTS <span class="sp"></span><button class="btn sm" data-hk-go>Assign shortcuts</button>${keys.length ? '<button class="btn sm ghost" data-hk-clear>Remove all</button>' : ''}</h4>
-        <p class="small muted">Press <b>Assign shortcuts</b> (or OPEN → Keyboard shortcuts), click any button, then press its key. A graphic's key takes it to air, and off again while it is on air. Always there: Enter = TAKE, Esc = OUT, F2 = PREVIEW, F4 = UPDATE, Shift+Esc = HIDE ALL (a key you choose wins over these). Kept for the team.</p>
+        <p class="small muted">Press <b>Assign shortcuts</b> (or OPEN → Keyboard shortcuts), click any button, then press its key. A graphic's key takes it to air, and off again while it is on air. Always there: Enter = TAKE, Esc = OUT, P = PREVIEW, U = UPDATE, Shift+Esc = HIDE ALL, F1–F10 and Shift+F1–F10 = the F-key grid under every page (a key you choose wins over Enter, Esc, P and U). Kept for the team.</p>
         <table class="t">${keys.length ? keys.map(([hk, v]) => `<tr><td style="width:120px"><kbd>${esc(v.key)}</kbd></td><td>${esc(nice(hk))}</td><td class="n"><button class="btn sm ghost" data-hk-del="${esc(hk)}">Remove</button></td></tr>`).join('') : '<tr><td class="muted">No shortcuts yet.</td></tr>'}</table></div>`);
       $('[data-hk-go]', el0).onclick = () => hkStart();
       const clr = $('[data-hk-clear]', el0); if (clr) clr.onclick = () => { if (clr.dataset.sure) { st().hotkeys = {}; CG.gfx('hotkeys', { map: {} }); } else { clr.dataset.sure = '1'; clr.textContent = 'Sure? Press again'; } };
@@ -1065,9 +1065,9 @@
     const st = id => ((O.outputs || []).find(o => o.id === id) || {}).status || { state: 'waiting', message: 'Not saved yet' };
     const dot = s => s.state === 'ok' ? '<span style="color:var(--ok,#2c9)">●</span>' : s.state === 'error' ? '<span style="color:#e55">●</span>' : '<span class="muted">○</span>';
     const rendOpts = (o) => { const have = (st(o.id).renderers || (o.url === 'builtin' ? (O.renderers || []) : [])); const ids = have.map(r => r.id); if (o.renderer && !ids.includes(o.renderer)) ids.unshift(o.renderer); return ids.map(id => `<option value="${esc(id)}" ${id === o.renderer ? 'selected' : ''}>${esc(((have.find(r => r.id === id) || {}).name) || id)}</option>`).join(''); };
-    const el = h(`<div class="panel"><h4>OGraf outputs <span class="sp"></span><span class="small muted">EBU open graphics standard · ograf.ebu.io</span></h4>
+    const el = h(`<div class="panel"><h4><img class="og-logo" src="/brand/ograf/ograf-logo-mono-white.svg" alt="OGraf" width="54" height="18"> outputs <span class="sp"></span><span class="small muted">EBU open graphics standard · ograf.ebu.io</span></h4>
       <p class="small muted">Graphics also play as <b>OGraf</b> graphics, next to CasparCG: on RFP Manager's own renderer page (a browser input in vMix, OBS or CasparCG) or on any OGraf server on the network. Every template works – CasparCG templates through RFP Manager's adapter, CG Motion's OGraf exports as they are.</p>
-      <div class="small" style="margin:6px 0 10px;line-height:1.7">Renderer page: <code class="mono">${esc(O.rendererUrl)}?r=pgm</code> <button class="btn sm ghost" data-og-copy="${esc(O.rendererUrl)}?r=pgm">Copy</button>
+      <div class="small" style="margin:6px 0 10px;line-height:1.7"><img class="og-logo sm" src="/brand/ograf/ograf-logo-mono-white.svg" alt="OGraf" width="39" height="13"> Renderer page: <code class="mono">${esc(O.rendererUrl)}?r=pgm</code> <button class="btn sm ghost" data-og-copy="${esc(O.rendererUrl)}?r=pgm">Copy</button>
         <span class="muted">(1920×1080, transparent · add &amp;hud=1 to see what is loaded · ${(O.renderers || []).map(r => `${esc(r.id)}: ${r.pages} page${r.pages === 1 ? '' : 's'} open`).join(' · ') || 'no page open'})</span><br>
         Server API for other OGraf controllers: <code class="mono">${esc(O.apiUrl)}</code> <button class="btn sm ghost" data-og-copy="${esc(O.apiUrl)}">Copy</button>
         · <a href="${esc(O.packageUrl)}" download>Download all graphics as an OGraf package (.zip)</a></div>
@@ -2014,6 +2014,91 @@
 
   document.addEventListener('click', e => { $$('details.pill-menu[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('a')) d.removeAttribute('open'); }); });
 
+  // ================================================================ F-key grid (1.55.0)
+  // A strip under every page: F1–F10 and Shift+F1–F10, one graphic each. The key takes it to air, and off again when it
+  // is on air. Each sport has its own layout, filled with defaults; right-click a key (or CHANGE KEYS) to choose another
+  // graphic. Kept for the team, like the shortcuts.
+  const FK_KEYS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'F' + n).concat([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => 'Shift+F' + n));
+  const A = { team: 'A' }, B = { team: 'B' };
+  const FK_DEFAULTS = {   // [graphic, params] in key order: the F row, then the Shift row
+    cricket: ['scorebug', 'batters_lt', 'partnership_lt', 'over_summary', 'status_lt', 'comparison_lt', 'batting_card', 'bowling_card', 'field_map', 'worm',
+      'match_intro', 'venue_lt', 'toss', ['squad', A], ['squad', B], 'umpires_lt', 'commentators_lt', 'innings_break', 'result_lt', 'weather_lt'],
+    sport: ['sport_bug', 'sport_clock', 'sport_score_lt', 'sport_last_lt', 'sport_sub_lt', 'sport_status_lt', 'sport_keystats_lt', 'sport_poss_lt', 'sport_summary_fs', 'sport_stats_fs',
+      ['sport_lineup_fs', A], ['sport_lineup_fs', B], ['sport_coach_lt', A], ['sport_coach_lt', B], 'sport_referee_lt', 'sport_officials_fs', 'sport_commentators_lt', 'sport_timeline_fs', 'standings_fs', 'sport_wipe'],
+    athletics: ['ath_clock', 'ath_event_lt', 'ath_strip', 'ath_up_lt', 'ath_winner_lt', 'ath_startlist_fs', 'ath_results_fs', 'ath_field_fs', 'ath_medals_fs', 'countdown',
+      'sport_commentators_lt', 'weather_lt', 'status_strip', 'custom_lt', 'custom_fs', 'fixtures_fs', 'standings_fs', 'advert', null, null],
+    event: ['event_lt', 'event_strip', 'event_fs', 'custom_lt', 'custom_fs', 'countdown', 'weather_lt', 'advert', null, null,
+      null, null, null, null, null, null, null, null, null, null],
+  };
+  const fkLayout = () => { const m = mode(); if (m !== 'sport') return m; const v = CG.sportView(), su = st().sport && st().sport.setup; return 'sport:' + (v && v.kind === 'athletics' ? 'athletics' : String((su && su.sport) || 'other').toLowerCase().replace(/[^\w-]/g, '')); };
+  const fkLayoutName = lk => lk === 'cricket' ? 'Cricket' : lk === 'event' ? 'Event' : (lk.split(':')[1] || '').replace(/^\w/, c => c.toUpperCase());
+  const fkSide = side => { const t = mode() === 'cricket' && CG.team ? CG.team(side) : null; return (t && (t.shortName || t.name)) || (side === 'A' ? 'Home' : 'Away'); };
+  const fkUsable = id => { const d = def(id); return !!d && !d.hidden; };
+  function fkSlots(lk) {   // { key: { g, p } or null }
+    const base = FK_DEFAULTS[lk.startsWith('sport:') ? (lk === 'sport:athletics' ? 'athletics' : 'sport') : lk] || [];
+    const saved = ((st() && st().fkeys) || {})[lk] || {};
+    const out = {};
+    FK_KEYS.forEach((k, i) => {
+      let v = k in saved ? saved[k] : base[i] ? (Array.isArray(base[i]) ? { g: base[i][0], p: base[i][1] } : { g: base[i], p: {} }) : null;
+      out[k] = v && fkUsable(v.g) ? { g: v.g, p: v.p || {} } : null;
+    });
+    return out;
+  }
+  const fkLabel = v => { const d = def(v.g); return (d ? d.name : v.g).replace(/\s*\((FS|LT)\)$/, '') + (v.p && v.p.team ? ' · ' + fkSide(v.p.team) : ''); };
+  let fkEdit = false;
+  function renderFk() {
+    const box = $('#fk'); if (!box || !st() || !CG.catalog.length) return;
+    const lk = fkLayout(), slots = fkSlots(lk);
+    const sig = JSON.stringify([lk, slots, fkEdit, fkSide('A'), fkSide('B')]);
+    if (box.dataset.sig !== sig) {
+      box.dataset.sig = sig;
+      const key = k => { const v = slots[k], d = v && def(v.g), kind = d ? ({ bug: 'BUG', lt: 'LT', fs: 'FS', wipe: 'WIPE' }[d.kind] || '') : '';
+        return v ? `<button class="gbtn fk" data-fk="${k}" data-g="${esc(v.g)}" data-name="${esc(fkLabel(v))}" data-params='${esc(JSON.stringify(v.p))}' title="${esc(k + ': ' + fkLabel(v) + ' – press to take it to air, again to take it off. Right-click to change.')}"><span class="fk-k">${k.replace('Shift+', '⇧')}</span><span class="nm">${esc(fkLabel(v))}</span><span class="fk-t">${kind}</span></button>`
+          : `<button class="gbtn fk empty" data-fk="${k}" title="${esc(k + ': no graphic. Click to choose one.')}"><span class="fk-k">${k.replace('Shift+', '⇧')}</span><span class="nm">${fkEdit ? 'Choose…' : '—'}</span></button>`; };
+      box.innerHTML = `<div class="fk-head"><b>F-KEYS</b><span>${esc(fkLayoutName(lk))}</span><span class="sp"></span>${fkEdit ? '<span class="fk-hint">Click a key to choose its graphic</span>' : ''}<button class="btn sm${fkEdit ? ' primary' : ' ghost'}" data-fk-edit>${fkEdit ? 'Done' : 'Change keys'}</button></div>
+        <div class="fk-row">${FK_KEYS.slice(0, 10).map(key).join('')}</div><div class="fk-row">${FK_KEYS.slice(10).map(key).join('')}</div>`;
+      $('[data-fk-edit]', box).onclick = () => { fkEdit = !fkEdit; renderFk(); };
+      $$('[data-fk]', box).forEach(b => {
+        b.onclick = () => { if (fkEdit || !b.dataset.g) return fkPick(b.dataset.fk); select(b.dataset.g, JSON.parse(b.dataset.params || '{}')); };
+        b.ondblclick = () => { if (!fkEdit && b.dataset.g) fkToggle(b.dataset.fk); };
+        b.oncontextmenu = e => { e.preventDefault(); fkPick(b.dataset.fk); };
+      });
+    }
+    markButtons();
+  }
+  function fkToggle(k) {
+    const v = fkSlots(fkLayout())[k];
+    if (!v) return CG.toast(`${k} has no graphic yet. Right-click it to choose one.`, 'err');
+    const on = st().gfx.onAir.some(x => x.graphicId === v.g && !x.preview && sameFor(x, v.p));
+    if (on) CG.gfx('hide', { id: v.g }); else { select(v.g, v.p); take(); }
+  }
+  async function fkPick(k) {
+    const lk = fkLayout(), cur = fkSlots(lk)[k], m = mode() === 'cricket' ? 'cricket' : 'sport';
+    const list = CG.catalog.filter(g => !g.hidden && (g.mode === 'any' || g.mode === m) && !['player', 'batter', 'bowler', 'stat'].includes(g.param));
+    const groups = [...new Set(list.map(g => g.group))];
+    const val = v => v ? v.g + (v.p && v.p.team ? '|' + v.p.team : '') : '';
+    const opt = (value, label) => `<option value="${esc(value)}"${value === val(cur) ? ' selected' : ''}>${esc(label)}</option>`;
+    const opts = groups.map(gr => `<optgroup label="${esc(gr)}">${list.filter(g => g.group === gr).map(g => g.param === 'team' ? opt(g.id + '|A', g.name + ' · ' + fkSide('A')) + opt(g.id + '|B', g.name + ' · ' + fkSide('B')) : opt(g.id, g.name)).join('')}</optgroup>`).join('');
+    const r = await CG.modal(`Graphic on ${k}`, `<label>Graphic<select name="g" aria-label="Graphic on ${esc(k)}">${opt('', 'No graphic')}${opts}</select></label>
+      <p class="muted small">For ${esc(fkLayoutName(lk))}. Saved for your team on every PC.</p>`, { ok: 'Save', extraButtons: '<button type="button" class="btn ghost" data-value="default">Back to default</button>' });
+    if (!r) return;
+    const saved = Object.assign({}, ((st().fkeys || {})[lk]) || {});
+    if (r.__button === 'default') delete saved[k];
+    else { const [g, team] = String(r.g || '').split('|'); saved[k] = g ? { g, p: team ? { team } : {} } : null; }
+    st().fkeys = Object.assign({}, st().fkeys, { [lk]: saved });
+    renderFk();
+    CG.gfx('fkeys', { layout: lk, map: saved });
+  }
+  // F-keys are read before your own shortcuts; true when the key was one of the grid's
+  function fkKey(e) {
+    if (e.ctrlKey || e.altKey || e.metaKey || !/^F([1-9]|10)$/.test(e.key)) return false;
+    e.preventDefault(); e.stopImmediatePropagation();
+    fkToggle((e.shiftKey ? 'Shift+' : '') + e.key);
+    return true;
+  }
+  CG.on('state', () => renderFk());
+  CG.on('catalog', () => renderFk());
+
   // ---------------------------------------------------------------- keyboard
   // ---------------------------------------------------------------- keyboard shortcuts you choose (1.21.12)
   // SHORTCUTS: press it, click any button (graphic, STATS / LT, tab, TAKE / OUT, invoke, ANIMATE TO …), then press a key.
@@ -2073,12 +2158,15 @@
       const key = (e.key === 'Backspace' || e.key === 'Delete') && !e.ctrlKey && !e.altKey ? '' : comboOf(e);
       if (key === null || (key === '' && e.key !== 'Backspace' && e.key !== 'Delete')) return;
       if (RESERVED.includes(key)) return CG.toast('Shift+Esc is HIDE ALL', 'err');
+      if (/^(Shift\+)?F([1-9]|10)$/.test(key)) return CG.toast('F1–F10 and Shift+F1–F10 belong to the F-key grid', 'err');   // 1.55.0
       saveKey(hkWait.hk, key, hkWait.page);
       hkWait = null; $$('.hk-wait').forEach(x => x.classList.remove('hk-wait'));
       return paintKeys();
     }
     if (hkMode && e.key === 'Escape') { hkMode = false; return paintKeys(); }
-    if (document.querySelector('.modal') || e.target.matches('input,textarea,select')) return;
+    if (document.querySelector('.modal')) return;
+    if (fkKey(e)) return;   // 1.55.0: F-keys type nothing, so they work in a field too
+    if (e.target.matches('input,textarea,select')) return;
     const combo = comboOf(e);
     const hit = combo && Object.entries(hkMap()).find(([, v]) => v.key === combo);
     if (hit) { e.preventDefault(); e.stopImmediatePropagation(); runKey(hit[0], hit[1]); }
@@ -2093,8 +2181,9 @@
     if (typing) return;
     if (e.key === 'Enter') { e.preventDefault(); take(); }
     else if (e.key === 'Escape') { e.preventDefault(); $('#btn-out').click(); }
-    else if (e.key === 'F2') { e.preventDefault(); $('#btn-pvw').click(); }
-    else if (e.key === 'F4') { e.preventDefault(); $('#btn-update').click(); }
+    else if (e.ctrlKey || e.altKey || e.metaKey) return;
+    else if (e.key === 'p' || e.key === 'P') { e.preventDefault(); $('#btn-pvw').click(); }      // 1.55.0: was F2 (the F-keys are the grid's now)
+    else if (e.key === 'u' || e.key === 'U') { e.preventDefault(); $('#btn-update').click(); }   // 1.55.0: was F4
   });
 
   // one 16:9 screen (1.21.10): the 1920 × 1080 page is scaled to fit the window, black bars where the window is another shape
@@ -2109,6 +2198,6 @@
     if (was !== small && st()) renderMatchNav();
   };
   addEventListener('resize', fitScreen); fitScreen();
-  renderCenter();
+  renderCenter(); renderFk();
   CG.connect('control');
 })();

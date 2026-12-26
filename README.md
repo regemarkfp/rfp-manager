@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.55.0
+
+- **F-keys in Graphics control.** A strip under every page holds 20 graphics: F1–F10 on top, Shift+F1–F10 below. Press a key to take its graphic to air, press it again to take it off. Keys light red while on air and green in preview, and they work even while you are typing in a field.
+- **Ready for each sport.** Cricket, each team sport (rugby, football …), athletics and events get their own layout, already filled in: score bug on F1, the line-ups and coaches for both teams on the Shift row, and so on. Right-click a key (or press **Change keys**) to put another graphic on it, or **Back to default**. Saved for your team on every PC.
+- **PREVIEW is now P and UPDATE is now U** (they were F2 and F4, which belong to the grid now). Enter = TAKE, Esc = OUT and Shift+Esc = HIDE ALL stay the same. A shortcut you made yourself on an F-key gives way to the grid.
+- **The OGraf logo.** The home page now says "Graphics built on OGraf" with the EBU's logo, linking to ograf.ebu.io, and the logo sits next to the OGraf outputs and the renderer page link in Graphics control → Settings. The logo files come from the EBU's OGraf project (MIT licence) and live in `public/brand/ograf/`.
+
 ### 1.54.3
 
 - **Keys out of the public code.** The Android signing key, its passwords and `config.json` (machine key and output key) were in the GitHub repo for anyone to see. They are now removed from the code and from its whole history. The Android app is still signed with the same key: GitHub keeps it as a secret and the build writes it out only while it runs. A new `.gitignore` stops these files from being added again. Each machine keeps its own `config.json` as before.

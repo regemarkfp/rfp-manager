@@ -966,3 +966,9 @@ body.kiosk main { padding: 18px clamp(14px, 4vw, 40px) 40px !important; max-widt
 .kiosk-bar span { margin-right: auto; }
 .kiosk-done { text-align: center; padding: 60px 0; } .kiosk-done .big { font-size: 22px; padding: 16px 46px; margin: 18px 0; }
 .kiosk-box .sign-pad { width: 100% !important; max-width: none !important; }
+
+/* 1.55.0: "Graphics built on OGraf" on the home page */
+.land-ograf { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 22px 0 8px; color: var(--dim); text-decoration: none; font-size: 14px; }
+.land-ograf img { height: 31px; width: auto; display: block; }
+.land-ograf .sub { color: var(--dim); }
+.land-ograf:hover .sub, .land-ograf:focus-visible .sub { color: var(--text); text-decoration: underline; }

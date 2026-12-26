@@ -1890,7 +1890,9 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         l.reviews.list.length ? el('div', { class: 'reviews' }, l.reviews.list.map((r) => el('div', { class: 'review' }, el('div', { class: 'stars' }, '★'.repeat(r.stars) + '☆'.repeat(5 - r.stars)), el('p', {}, '“' + r.comment + '”'),
           el('div', { class: 'sub' }, [r.by, r.organisation, r.service].filter(Boolean).join(' · '))))) : null,
         l.reviews.google ? el('p', {}, el('a', { class: 'btn-big', href: l.reviews.google, target: '_blank', rel: 'noopener' }, 'Review us on Google ↗')) : null] : null,
-      l.email || l.phone ? el('p', { class: 'land-contact' }, 'Contact us: ', l.email ? el('a', { href: 'mailto:' + l.email }, l.email) : null, l.email && l.phone ? ' · ' : '', l.phone ? el('a', { href: 'tel:' + l.phone.replace(/\s+/g, '') }, l.phone) : null) : null];
+      l.email || l.phone ? el('p', { class: 'land-contact' }, 'Contact us: ', l.email ? el('a', { href: 'mailto:' + l.email }, l.email) : null, l.email && l.phone ? ' · ' : '', l.phone ? el('a', { href: 'tel:' + l.phone.replace(/\s+/g, '') }, l.phone) : null) : null,
+      // 1.55.0: our graphics follow OGraf, the EBU's open standard
+      el('a', { class: 'land-ograf', href: 'https://ograf.ebu.io/', target: '_blank', rel: 'noopener' }, el('span', {}, 'Graphics built on'), el('img', { src: '/brand/ograf/ograf-logo-mono-white.svg', alt: 'OGraf', width: 92, height: 31 }), el('span', { class: 'sub' }, "the EBU's open standard for broadcast graphics ↗"))];
   }
   // ---- the booking form (/book), as the site admin set it up (Settings → Website → Booking form; shared/bookingform.js):
   // the standard fields, "What kind of event?", and sections of questions that show for certain services or kinds
