@@ -55,7 +55,7 @@
     const send = (L) => { try { L.frame.contentWindow.update(JSON.stringify(merged(L.g))); } catch (e) { /* not loaded yet: sent on load */ } };
     function layer(g) {
       if (layers[g.id]) return layers[g.id];
-      const frame = el('iframe', { src: '/live/templates/' + g.template + '.html', title: g.name, tabindex: '-1', loading: 'eager', style: { zIndex: String(LAYER[g.kind] || 2) } });
+      const frame = el('iframe', { src: '/demo/gfx/' + g.template + '.html', title: g.name, tabindex: '-1', loading: 'eager', style: { zIndex: String(LAYER[g.kind] || 2) } });
       const L = layers[g.id] = { g, frame, ready: false, on: false };
       frame.addEventListener('load', () => { L.ready = true; send(L); if (L.on) L.frame.contentWindow.play(); });
       stage.append(frame);

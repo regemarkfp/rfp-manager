@@ -33,6 +33,11 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.61.1
+
+- **The graphics demo works when you are signed in.** Its preview asked your production PC for the graphics (and showed "The production PC is offline" when the PC was off); it now always takes them from the website.
+- CG Motion has its own icon in the website menu.
+
 ### 1.61.0
 
 - **CG Motion has its own page on the website: regemarkfp.com/cg-motion** ("CG Motion" in the menu; the CG Motion card under Software opens it too). In the front page's look – a full-width hero with the app's icon, name and tagline – with two buttons:

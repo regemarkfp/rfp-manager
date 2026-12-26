@@ -2101,7 +2101,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   }
   function side() {
     const p = location.pathname;
-    const I = { '⌂': 'home', '▦': 'apps', '✉': 'mail', '◎': 'trophy', '⚑': 'shield', '⬇': 'download', '♥': 'heart', '▶': 'library', '★': 'subs', '◉': 'tv', '⚙': 'login' };
+    const I = { '⌂': 'home', '▦': 'apps', '✉': 'mail', '◎': 'trophy', '⚑': 'shield', '⬇': 'download', '♥': 'heart', '▶': 'library', '★': 'subs', '◉': 'tv', '⚙': 'login', '✦': 'movie' };
     const ico = (g) => el('span', { class: 'nav-ico' }, window.RFPIcons ? window.RFPIcons.svg(I[g] || 'chevron', 22) : g);
     const link = (href, label, icon) => el('a', { href, 'data-nav': '', class: p === href ? 'on' : '' }, ico(icon), label);
     const subs = D && D.me ? D.channels.filter((c) => (D.me.subscriptions || []).includes(c.id)) : [];
