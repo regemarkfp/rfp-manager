@@ -208,12 +208,12 @@ function applyTheme() {
 function navFor() {
   const c = App.cfg || {};
   if (App.role === 'Coach') return [['', [['#/', 'My teams'], ['#/fixtures', 'Fixtures & Results'], ['#/list/club', 'My clubs'], ['#/list/squad', 'Teams'], ['#/list/player', 'Players'], ['#/settings', 'Settings']]]];
-  if (App.role === 'Crew' && !c.bridge) return [['', [['#/', 'My gigs'], ['#/calendar', 'Calendar'], ['#/list/expense', 'My expenses'], ['#/settings', 'Settings']]]];
+  if (App.role === 'Crew' && !c.bridge) return [['', [['#/', 'My gigs'], ['#/chat', 'Chat' + (App.chat && App.chat.unread ? ` (${App.chat.unread})` : '')], ['#/calendar', 'Calendar'], ['#/list/expense', 'My expenses'], ['#/settings', 'Settings']]]];
   if (App.role === 'Guest') return [['', [['#/', 'My productions']]]];
   if (App.role === 'Official') return [['', [['#/', 'My matches'], ['#/fixtures', 'Fixtures & Results'], ['#/settings', 'Settings']]]];
   if (c.bridge) {
     return [
-      ['', [['#/', 'Bridge']]],
+      ['', [['#/', 'Bridge'], ['#/chat', 'Chat' + (App.chat && App.chat.unread ? ` (${App.chat.unread})` : '')]]],
       ['Live', [['#/monitors', 'Monitors'], ['#/templates', 'Templates'], ['#/list/theme', 'Themes'], ['#/adverts', 'Advert playout'], ['#/music', 'Music playout'], ['#/list/dashboard', 'Dashboards'], ['#/list/timeline', 'Timelines'], ['#/automation', 'Variables & triggers'], ['#/variables', 'Variables by sport'], ['/rl/control', 'Rocket League'], ['/ocr', 'Score reader'], ['#/playlog', 'Play log']]],
       ['Worship', [['#/list/service', 'Services'], ['#/list/song', 'Songs'], ['#/bibles', 'Bibles'], ['#/ccli', 'CCLI report']]],
       ['From the website', [['#/fixtures', 'Fixtures & Results'], ['#/list/competition', 'Competitions'], ['#/list/production', 'Productions'], ['#/calendar', 'Calendar'], ['#/list/club', 'Clubs'], ['#/list/squad', 'Teams'], ['#/list/player', 'Players'], ['#/list/venue', 'Venues'], ['#/list/crewMember', 'Crew'], ['#/list/advert', 'Adverts'], ['#/list/playlist', 'Ad playlists'], ['#/images', 'Images']]],
@@ -226,7 +226,7 @@ function navFor() {
   const ifs = (...links) => links.filter(Boolean);
   // grouped by what you are doing: selling, running a production, the sport, the live show, the stream, sponsors, media
   return [
-    ['', ifs(['#/', 'Dashboard'], web && ['#/notifications', 'Notifications' + n(App.unread)])],
+    ['', ifs(['#/', 'Dashboard'], web && ['#/notifications', 'Notifications' + n(App.unread)], ['#/chat', 'Chat' + n(App.chat && App.chat.unread)])],   // chat: 1.57.0
     money ? ['Clients & sales', [['#/list/booking', 'Booking requests' + n(App.waitingBookings && App.waitingBookings().length)], ['#/list/client', 'Clients'], ['#/money', 'Quotes & invoices'], ['#/list/service', 'Products & services'], ['#/ratings', 'Ratings']]] : null,
     ['Productions', ifs(['#/list/production', 'Productions'], ['#/calendar', 'Calendar'], web && [(c.sharingUrl || '/sharing') + '/', 'Shared folders'], ['#/list/crewMember', 'Crew'], ['#/list/crewRole', 'Crew roles'], ['#/list/equipment', 'Equipment'], ['#/list/riderTemplate', 'Tech riders'], ['#/list/venue', 'Venues'], money && ['#/list/releaseForm', 'Release forms'], ['#/list/expense', ed ? 'Expenses' : 'My expenses'], web && ['#/availability', 'My availability'])],
     ['Sport', [['#/fixtures', 'Fixtures & Results'], ['#/list/competition', 'Competitions'], ['#/list/club', 'Clubs'], ['#/list/squad', 'Teams'], ['#/list/player', 'Players'], ['#/list/venue', 'Venues'], ['#/rlstats', 'Rocket League stats']]],
@@ -349,6 +349,7 @@ function androidShell(content) {
       h('a', { href: '#/', class: 'appbar-logo', 'aria-label': 'Home' }, h('img', { src: '/brand/rfp-logo-sm.png', alt: 'RFP' })),
       h('div', { class: 'grow' }, teamPick),
       h('button', { class: 'appbar-icon', 'aria-label': 'Search everything', onclick: () => App.searchWindow && App.searchWindow() }, icon('search')),
+      App.role === 'Guest' ? null : h('a', { href: '#/chat', class: 'appbar-icon' + (navOn('#/chat') ? ' on' : ''), 'aria-label': 'Chat' }, icon('chat'), App.chat && App.chat.unread ? h('span', { class: 'badge' }, App.chat.unread > 99 ? '99+' : String(App.chat.unread)) : null),   // 1.57.0
       local ? null : h('a', { href: '#/notifications', class: 'appbar-icon' + (navOn('#/notifications') ? ' on' : ''), 'aria-label': 'Notifications' }, icon('bell'), App.unread ? h('span', { class: 'badge' }, App.unread > 99 ? '99+' : String(App.unread)) : null),
       h('a', { href: '#/settings', class: 'appbar-icon', 'aria-label': 'Settings and account' }, App.avatar(App.me.image, App.me.name || App.me.email, 30))),
     h('main', { class: 'main' }, content),

@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.57.0
+
+- **Production chat.** A chat for the whole production team, and one for each production: its crew on the call sheet (matched by email) plus the team's Admins and Producers. A match that is not in a production gets its own chat for Admins, Producers and Scorers.
+  - **In the Studio**: Chat in the menu (and a chat icon in the Android app) with the number of unread messages. New messages and read receipts show at once, and phones get a notification (Settings → Notifications → "New messages in your production chats"; at most one every 20 seconds per chat, and only if you have not read it yet).
+  - **In Graphics control and the scorers**: a CHAT button in the header with the unread count opens the chat on the side, already on the chat of the production on air. Enter sends, Shift+Enter starts a new line.
+  - **Read receipts** on your own messages: ✓ sent, grey ✓✓ when it is on everyone's screen, green ✓✓ when everyone has read it. Tap a message (hover the ticks on the live screens) to see who read it and when, and who has not yet.
+  - The messages are kept on the website only (never copied to production PCs). A production PC passes its screens' messages on with its website link, as the person signed in on the PC, so the PC must be linked to the website.
+
 ### 1.56.1
 
 - **A legend under the weather map** (Graphics control → Weather): the green dot is the venue, the red ring the danger distance and the amber ring the warning distance for lightning (with the distances you set), yellow dots are strikes to the ground, small purple dots strikes inside a cloud, and faded dots older strikes. The last line says what the colours of the chosen weather layer mean (rain, clouds, wind or temperature).
