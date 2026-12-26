@@ -1882,7 +1882,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         scatter('hero'),
         el('img', { class: 'land-logo', src: '/brand/rfp-logo.png', alt: l.site || '' }),
         el('h1', {}, l.title), el('p', { class: 'land-about' }, l.about),
-        el('div', { class: 'land-buttons' }, el('a', { class: 'btn-big primary', href: '/browse', 'data-nav': '' }, 'Browse content'), el('a', { class: 'btn-big', href: '/book', 'data-nav': '' }, 'Book services')),
+        el('div', { class: 'land-buttons' }, el('a', { class: 'btn-big primary', href: '/browse', 'data-nav': '' }, 'Browse content'), el('a', { class: 'btn-big', href: '/demo', 'data-nav': '' }, 'Try the graphics'), el('a', { class: 'btn-big', href: '/book', 'data-nav': '' }, 'Book services')),
         el('a', { class: 'land-team', href: '#', onclick: (e) => { e.preventDefault(); team(); } }, D.me && D.me.teams ? 'Open your Studio (production team) ›' : 'Sign in as production team'))),
       live ? el('a', { class: 'land-live', href: '/watch/' + live.slug }, el('span', { class: 'badge live', style: { position: 'static' } }, '● LIVE'), el('b', {}, live.title), el('span', { class: 'sub' }, live.channel.name + ' · watch now ›')) : null,
       (l.services || []).length ? el('div', { class: 'land-block' }, scatter('services'), el('h2', { class: 'sec' }, 'What we do'), el('div', { class: 'land-services' + (l.services.some((x) => x.image || x.image2) ? ' with-pics' : '') }, l.services.map((x) => el('a', { class: 'svc' + (x.image || x.image2 ? ' has-pic' : ''), href: '/book?service=' + encodeURIComponent(x.title), 'data-nav': '' }, svcPics(x), el('div', { class: 'svc-body' }, el('b', {}, x.title), el('p', {}, x.text || ''), el('span', { class: 'more' }, 'Book ›')))))) : null,
@@ -2065,7 +2065,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const link = (href, label, icon) => el('a', { href, 'data-nav': '', class: p === href ? 'on' : '' }, ico(icon), label);
     const subs = D && D.me ? D.channels.filter((c) => (D.me.subscriptions || []).includes(c.id)) : [];
     $('side').replaceChildren(// a short menu (1.17.0): videos are under Browse, Software and Subscriptions in the footer and the account menu
-      link('/', 'Home', '⌂'), link('/browse', 'Browse', '▦'), link('/matches', 'Matches', '◎'), link('/teams', 'Teams', '⚑'), link('/channels', 'Channels', '◉'), D && D.me ? link('/following', 'Following', '♥') : null, link('/book', 'Book services', '✉'),
+      link('/', 'Home', '⌂'), link('/browse', 'Browse', '▦'), link('/matches', 'Matches', '◎'), link('/teams', 'Teams', '⚑'), link('/channels', 'Channels', '◉'), link('/demo', 'Graphics demo', '▶'), D && D.me ? link('/following', 'Following', '♥') : null, link('/book', 'Book services', '✉'),
       subs.length ? [el('hr'), el('h4', {}, 'Subscriptions'), subs.map((c) => el('a', { href: '/c/' + c.slug, 'data-nav': '', class: p === '/c/' + c.slug ? 'on' : '' }, c.logo ? el('img', { class: 'chip-logo', src: img(c.logo), alt: '' }) : el('span', { class: 'chip-logo' }), c.name))] : null,
       D && D.me && D.me.teams ? [el('hr'), el('a', { href: '/app', class: 'studio-link' }, ico('⚙'), 'Studio (your production team)')] : null,
       D && !D.me ? [el('hr'), el('a', { href: '#', class: 'studio-link', onclick: (e) => { e.preventDefault(); signIn('Production team members: sign in to open your Studio.', { studio: true }); } }, ico('⚙'), 'Production teams: sign in')] : null);
@@ -2141,6 +2141,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     else if (p.startsWith('/track/')) view = trackPage(decodeURIComponent(p.slice(7).replace(/\/$/, '')));
     else if (p.startsWith('/player/')) view = playerPage(decodeURIComponent(p.slice(8).replace(/\/$/, '')));
     else if (p === '/software') view = softwarePage();
+    else if (p === '/demo' && window.RFPDemo) { document.title = 'Live graphics demo'; view = window.RFPDemo.page(el); }   // 1.56.0
     else if (p.startsWith('/software/')) view = appPage(decodeURIComponent(p.slice(10).replace(/\/$/, '')));
     else if (p === '/teams') view = teamsPage();
     else if (p.startsWith('/team/')) view = teamPage(decodeURIComponent(p.slice(6).replace(/\/$/, '')));
@@ -2271,5 +2272,5 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     document.body.append(wrap);
   }
   load();
-  setInterval(async () => { try { D = await get('/api/public/home'); if (!/^\/(c|match|team|software|client|player|track|v|s|p|portal|release)\//.test(location.pathname) && !['/', '/book', '/teams', '/following', '/notifications', '/software'].includes(location.pathname) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.pfilter'))) render(); } catch (e) { /* next time */ } }, 30000);   // live now / viewers
+  setInterval(async () => { try { D = await get('/api/public/home'); if (!/^\/(c|match|team|software|client|player|track|v|s|p|portal|release)\//.test(location.pathname) && !['/', '/book', '/teams', '/following', '/notifications', '/software', '/demo'].includes(location.pathname) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.pfilter'))) render(); } catch (e) { /* next time */ } }, 30000);   // live now / viewers
 })();
