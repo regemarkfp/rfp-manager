@@ -2174,15 +2174,33 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   //   cut-ins      cards and section titles "cut to camera" (a slanted wipe) the first time they come into view
   const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let stingBusy = false;
+  // 1.54.1: one band (accent edge, dark body, accent edge) that moves as a whole on a single curve – in until it covers
+  // the screen, the page changes behind it, then on out the same way. Web Animations, transform only (no jumps)
   async function stinger(fn) {
-    if (calm() || stingBusy || document.body.classList.contains('kiosk')) return fn();
+    if (calm() || stingBusy || document.body.classList.contains('kiosk') || !document.body.animate) return fn();
     stingBusy = true;
-    const s = el('div', { class: 'stinger', 'aria-hidden': 'true' }, el('i', { class: 'st-a' }), el('i', { class: 'st-b' }), el('img', { class: 'st-logo', src: '/brand/rfp-logo.png', alt: '', onerror: (e) => e.target.remove() }));
+    const band = el('div', { class: 'st-band' }, el('i', { class: 'st-edge' }), el('i', { class: 'st-body' }), el('i', { class: 'st-edge thin' }));
+    const logo = el('img', { class: 'st-logo', src: '/brand/rfp-logo.png', alt: '', onerror: (e) => e.target.remove() });
+    const s = el('div', { class: 'stinger', 'aria-hidden': 'true' }, band, logo);
     document.body.append(s);
-    try { await new Promise((r) => setTimeout(r, 330)); await fn(); } finally {
-      s.classList.add('out');
-      setTimeout(() => { s.remove(); stingBusy = false; }, 420);
-    }
+    const ease = 'cubic-bezier(.76,0,.24,1)';
+    // sizes from the screen: the 20° slant moves the band's top and bottom sideways by 0.364 × half its height
+    const W = innerWidth, H = innerHeight * 1.4, sl = Math.ceil(0.364 * H / 2), edge = Math.round(Math.max(28, W * 0.07));
+    const bw = W + 2 * sl + edge * 2 + 40;
+    band.style.width = bw + 'px'; band.style.setProperty('--edge', edge + 'px');
+    const tx = (x) => `translate3d(${Math.round(x)}px,0,0) skewX(-20deg)`;
+    const from = -bw - sl, cover = -sl - edge - 20, to = W + sl + 10;
+    try {
+      await band.animate([{ transform: tx(from) }, { transform: tx(cover) }], { duration: 420, easing: ease, fill: 'forwards' }).finished;
+      const lg = logo.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: 180, easing: 'ease-out', fill: 'forwards' });
+      const started = performance.now();
+      await fn();
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));   // the new page painted behind the band
+      const held = performance.now() - started;
+      if (held < 200) await new Promise((r) => setTimeout(r, 200 - held));              // the logo is seen, never a flash
+      lg.cancel(); logo.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' });
+      await band.animate([{ transform: tx(cover) }, { transform: tx(to) }], { duration: 460, easing: ease, fill: 'forwards' }).finished;
+    } catch (e) { /* the page change still happened */ } finally { s.remove(); stingBusy = false; }
   }
   const CUT = '.fxc, .tmc, .tcard, .scard, .vcard, .plc, .land-block > *, main h2, .tr-tile, .ep';
   const cutObs = 'IntersectionObserver' in window ? new IntersectionObserver((list) => {

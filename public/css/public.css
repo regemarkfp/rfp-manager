@@ -912,18 +912,11 @@ body.landing h2.sec::before { content: ''; display: inline-block; width: 10px; h
 
 /* ---- the website's feel (1.54.0): stinger page changes, cards that cut to camera, a side menu that wipes in */
 .stinger { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
-.stinger i { position: absolute; top: -10%; bottom: -10%; left: -60%; width: 220%; transform: skewX(-20deg) translateX(-110%); }
-.stinger .st-a { background: #232323; animation: stA .7s cubic-bezier(.65,0,.25,1) forwards; }
-.stinger .st-b { background: var(--accent, #00ff82); width: 16%; left: 42%; animation: stB .7s cubic-bezier(.65,0,.25,1) .04s forwards; }
-.stinger .st-logo { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%, -50%) scale(.6); opacity: 0; animation: stL .7s ease forwards; filter: drop-shadow(0 6px 20px rgba(0,0,0,.6)); }
-.stinger.out .st-a { animation: stAout .42s cubic-bezier(.65,0,.25,1) forwards; }
-.stinger.out .st-b { animation: stBout .38s cubic-bezier(.65,0,.25,1) forwards; }
-.stinger.out .st-logo { animation: none; opacity: 0; transition: opacity .15s; }
-@keyframes stA { to { transform: skewX(-20deg) translateX(0); } }
-@keyframes stB { 0% { transform: skewX(-20deg) translateX(-700%); } 100% { transform: skewX(-20deg) translateX(-150%); } }
-@keyframes stL { 40% { opacity: 0; } 70% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
-@keyframes stAout { from { transform: skewX(-20deg) translateX(0); } to { transform: skewX(-20deg) translateX(110%); } }
-@keyframes stBout { from { transform: skewX(-20deg) translateX(-150%); } to { transform: skewX(-20deg) translateX(900%); } }
+.st-band { position: absolute; top: -20vh; bottom: -20vh; left: 0; width: 300vw; display: flex; transform: translate3d(-400vw,0,0) skewX(-20deg); will-change: transform; }
+.st-band i { display: block; height: 100%; }
+.st-edge { flex: 0 0 var(--edge, 7vw); background: var(--accent, #00ff82); } .st-edge.thin { flex-basis: calc(var(--edge, 7vw) * .3); }
+.st-body { flex: 1; background: #232323; box-shadow: inset 0 0 0 1px rgba(255,255,255,.03); }
+.stinger .st-logo { position: absolute; left: 50%; top: 50%; width: 120px; transform: translate(-50%,-50%); opacity: 0; filter: drop-shadow(0 6px 20px rgba(0,0,0,.6)); }
 .cut { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); opacity: .2; }
 .cut.cut-in { clip-path: polygon(0 0, 130% 0, 100% 100%, -30% 100%); opacity: 1; transition: clip-path .65s cubic-bezier(.65,0,.25,1), opacity .3s ease; }
 @media (max-width: 900px) {

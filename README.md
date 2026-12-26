@@ -33,6 +33,10 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.54.1
+
+- **A smoother stinger** between website pages: one band (accent edge, dark body, accent edge) now moves as a whole on a single curve – it sweeps in until it covers the screen, the new page is put in behind it, the logo shows for a moment, and it sweeps on out the same way. Before, two parts started at different times and the way out jumped from wherever the way in had got to. Sized to the screen, so the slant covers phones too.
+
 ### 1.54.0
 
 - **Trust centre** (regemarkfp.com/trust, linked at the bottom of every page): a master-control status board – a lamp per check for encryption, passwords, sign-in protection (with how many attempts were stopped this week), the weekly security check, card payments, privacy (POPIA), children, filming releases, emails, the registered company, the weekly legal & accessibility check and copyright. Most lamps light up by themselves; the dates of the weekly checks are set in Settings → Website → Trust centre (older than 14 days shows CHECK).
