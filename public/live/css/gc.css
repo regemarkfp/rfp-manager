@@ -299,3 +299,5 @@ html.gc-phone-doc .rh-btn { bottom: 104px; right: 10px; width: 40px; height: 34p
 .gc .wxm-key-sw.clouds { background: linear-gradient(90deg, rgba(255,255,255,.15), rgba(255,255,255,.85)); }
 .gc .wxm-key-sw.wind { background: linear-gradient(90deg, rgba(255,255,255,.15), #c97dff, #6a1fd0); }
 .gc .wxm-key-sw.temp { background: linear-gradient(90deg, #3b5bff, #3fd0c9, #7be35a, #f5e042, #ff8a2a, #e8282a); }
+.gc .gbtn.fk.off { background: #2a2a2a; color: #6f6f6f; cursor: not-allowed; }   /* 1.58.0: this key's graphic is not for what is on air now */
+.gc .gbtn.fk.off .fk-k { color: #5a5a5a; } .gc .gbtn.fk.off:hover { background: #2a2a2a; }

@@ -48,10 +48,10 @@ test('comparison at this stage + stream title for Graphics control', async () =>
       await until(() => sc.state.hotkeys && sc.state.hotkeys.take, 3000, 'hotkeys');
       assert.deepEqual(sc.state.hotkeys, { 'g:worm:Worm fullscreen': { key: 'F5', page: 'main' }, take: { key: 'Shift+T', page: '' } });
       // the F-key grid (1.55.0): one layout per sport, only F1–F10 / Shift+F1–F10, an emptied key stays empty, junk is dropped
-      await sc.send('gfx', 'fkeys', { layout: 'cricket', map: { F9: { g: 'weather_fs', p: { team: 'X', extra: 1 } }, 'Shift+F4': { g: 'squad', p: { team: 'B' } }, F3: null, F11: { g: 'worm' }, 'Ctrl+F1': { g: 'worm' } } });
-      await sc.send('gfx', 'fkeys', { layout: 'sport:rugby', map: { F1: { g: 'sport_clock' } } });
+      await sc.send('gfx', 'fkeys', { layout: 'cricket', map: { F9: { g: 'weather_fs', p: { team: 'X', extra: 1 } }, 'Shift+F4': { g: 'squad', p: { team: 'B' } }, F3: null, F11: { g: 'worm' }, 'Alt+F1': { g: 'worm' } } });
+      await sc.send('gfx', 'fkeys', { layout: 'sport:rugby', map: { F1: { g: 'sport_clock' }, 'Ctrl+F10': { g: 'countdown' }, 'Ctrl+Shift+F1': { g: 'worm' } } });
       await until(() => sc.state.fkeys && sc.state.fkeys['sport:rugby'], 3000, 'F-keys');
-      assert.deepEqual(sc.state.fkeys, { cricket: { F9: { g: 'weather_fs', p: {} }, 'Shift+F4': { g: 'squad', p: { team: 'B' } }, F3: null }, 'sport:rugby': { F1: { g: 'sport_clock', p: {} } } });
+      assert.deepEqual(sc.state.fkeys, { cricket: { F9: { g: 'weather_fs', p: {} }, 'Shift+F4': { g: 'squad', p: { team: 'B' } }, F3: null }, 'sport:rugby': { F1: { g: 'sport_clock', p: {} }, 'Ctrl+F10': { g: 'countdown', p: {} } } });
       await sc.send('gfx', 'fkeys', { layout: 'sport:rugby', map: {} });   // all back to the defaults
       await until(() => !sc.state.fkeys['sport:rugby'], 3000, 'F-key layout reset');
       await assert.rejects(sc.send('gfx', 'fkeys', { layout: 'bad layout!', map: {} }), /Unknown F-key layout/);

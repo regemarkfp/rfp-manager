@@ -33,6 +33,19 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.58.0
+
+- **Shortcuts: one layout for every sport, a row per layer.** The strip under Graphics control is now called **Shortcuts** and has three rows: **F1–F10 = lower thirds**, **Shift+F1–F10 = full screens**, **Ctrl+F1–F10 = the scorebar and its bar** (a new lower third replaces the last, the same for full screens, as on CasparCG's layers). Home is on the left and Away on the right of each row, and every sport uses the same keys:
+  - F: Home player · Home player stats · Home substitution · Home coach · Away player · Away player stats · Away substitution · Away coach · Match officials · Weather.
+  - Shift+F: Home team sheet · Home fixtures & results · Away team sheet · Away fixtures & results · Match ident · Standings · Head to head · Match statistics · and two for the sport (cricket: batting and bowling card; other sports: score summary and timeline; athletics: field standings).
+  - Ctrl+F: Scorebar · Scorebar mini · Score confirmation · Match status · Last event · Clock only (cricket: this over) · Your own strip text · the wipes (TRY, GOAL; cricket FOUR, SIX, WICKET).
+  - A key whose graphic the sport does not have stays in its place, greyed out.
+- **Player keys** (Home / Away player, and their stats): the key shows the team's last scorer (cricket: the batter on strike for the batting side, the bowler for the fielding side), greyed while there is none. Pressing it opens the team list on that player: arrow keys to choose another, **Enter takes it to air**. Cricket player stats are batting stats for the batting side and bowling stats for the fielding side.
+- **Changing a key** (right-click, or Change keys) asks whether the change is for **every sport** or only the sport on air.
+- **Esc now takes every graphic off air** (it was OUT for the chosen graphic). OUT is now **O**; Enter = TAKE, P = PREVIEW, U = UPDATE as before.
+- New graphics for the layout: **Team fixtures & results** (one team's last five and next five matches), **Head to head** (earlier meetings of today's two clubs with the wins and draws) and a **Match intro** for every sport (the cricket intro's full frame).
+- Ctrl+F4 closes the tab in Chrome and Edge, so that one key only works in the RFP Manager app.
+
 ### 1.57.0
 
 - **Production chat.** A chat for the whole production team, and one for each production: its crew on the call sheet (matched by email) plus the team's Admins and Producers. A match that is not in a production gets its own chat for Admins, Producers and Scorers.

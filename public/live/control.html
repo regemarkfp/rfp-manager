@@ -47,11 +47,11 @@
         <button class="gc-b pvw" id="btn-pvw" data-hk="pvw" title="Send to CasparCG preview channel (P)">PREVIEW</button>
         <button class="gc-b take" id="btn-take" data-hk="take" title="Take to air (Enter)">TAKE</button>
         <button class="gc-b upd" id="btn-update" data-hk="update" title="Update on air (U)">UPDATE</button>
-        <button class="gc-b out" id="btn-out" data-hk="out" title="Take off air (Esc)">OUT</button>
+        <button class="gc-b out" id="btn-out" data-hk="out" title="Take off air (O)">OUT</button>
       </div>
       <div class="gc-take inv" id="invokes"></div>
       <div class="gc-onair">
-        <div class="gc-lbl">ON AIR <span class="sp"></span><button class="btn sm ghost" id="btn-clear-pvw" data-hk="clearpvw">Clear PVW</button><button class="btn sm danger" id="btn-hideall" data-hk="hideall" title="Take every graphic off program (Shift+Esc)">HIDE ALL</button></div>
+        <div class="gc-lbl">ON AIR <span class="sp"></span><button class="btn sm ghost" id="btn-clear-pvw" data-hk="clearpvw">Clear PVW</button><button class="btn sm danger" id="btn-hideall" data-hk="hideall" title="Take every graphic off program (Esc)">HIDE ALL</button></div>
         <div class="onair-list" id="onair"></div>
       </div>
       <div class="gc-data">
@@ -60,7 +60,7 @@
         <div class="fields" id="fields"><span class="muted small">—</span></div>
       </div>
     </aside>
-    <section class="gc-fk" id="fk" aria-label="F-key grid"></section>
+    <section class="gc-fk" id="fk" aria-label="Shortcuts"></section>
   </div>
 </div>
 <script src="js/common.js"></script>
@@ -70,7 +70,7 @@
 <script src="/shared/tidy.js"></script>
 <script src="/shared/colorpicker.js"></script>
   <script src="/js/pickers.js"></script>
-<script src="/js/help.js" data-help="{&quot;topic&quot;: {&quot;t&quot;: &quot;Graphics control&quot;, &quot;d&quot;: &quot;Put graphics on air for the match: pick a graphic, check it in preview, then Take it to air.&quot;, &quot;s&quot;: [&quot;Click a graphic on the left to choose it.&quot;, &quot;Preview shows it on the preview output only; Take puts it on air.&quot;, &quot;Update changes a graphic that is already on air; Out takes it off.&quot;]}, &quot;keys&quot;: [[&quot;Enter&quot;, &quot;Take the chosen graphic to air&quot;], [&quot;Esc&quot;, &quot;Take the graphic off air&quot;], [&quot;Shift + Esc&quot;, &quot;Take every graphic off air&quot;], [&quot;P&quot;, &quot;Preview&quot;], [&quot;U&quot;, &quot;Update the graphic on air&quot;], [&quot;F1 – F10, Shift + F1 – F10&quot;, &quot;The graphic on that key: on air, and off again&quot;]]}"></script>
+<script src="/js/help.js" data-help="{&quot;topic&quot;: {&quot;t&quot;: &quot;Graphics control&quot;, &quot;d&quot;: &quot;Put graphics on air for the match: pick a graphic, check it in preview, then Take it to air.&quot;, &quot;s&quot;: [&quot;Click a graphic on the left to choose it.&quot;, &quot;Preview shows it on the preview output only; Take puts it on air.&quot;, &quot;Update changes a graphic that is already on air; Out takes it off.&quot;]}, &quot;keys&quot;: [[&quot;Enter&quot;, &quot;Take the chosen graphic to air&quot;], [&quot;Esc&quot;, &quot;Take every graphic off air&quot;], [&quot;O&quot;, &quot;Take the chosen graphic off air&quot;], [&quot;P&quot;, &quot;Preview&quot;], [&quot;U&quot;, &quot;Update the graphic on air&quot;], [&quot;F1 – F10, Shift + F1 – F10, Ctrl + F1 – F10&quot;, &quot;Shortcuts: the graphic on that key goes on air, and off again&quot;]]}"></script>
 <script src="/shared/a11y.js"></script>
 </body>
 </html>
