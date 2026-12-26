@@ -37,6 +37,7 @@
   .layout-batters .batters { display: block; }
   .layout-batters .l1, .layout-batters .l2 { display: none; }
 </style>
+<link rel="stylesheet" href="lib/rfp-slant.css">   <!-- 1.59.0: the RFP slanted look -->
 </head>
 <body>
 <div id="lt">
@@ -75,9 +76,14 @@
       document.getElementById('b' + n + 'b').textContent = d[p + 'name'] ? '(' + d[p + 'balls'] + ')' : '';
       document.getElementById('b' + n + 'x').textContent = d[p + 'name'] ? '4s ' + (d[p + 'fours'] || 0) + '  6s ' + (d[p + 'sixes'] || 0) : '';
     });
+    // 1.59.0: first name light italic, SURNAME bold (line1_fl = "FIRST|SURNAME"), as in the RFP Cricket package
+    var l1 = document.querySelector('.l1'), fl = String(d.line1_fl || '');
+    if (fl.indexOf('|') >= 0) { var parts = fl.split('|'), esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+      l1.innerHTML = (parts[0] ? '<span class="fn">' + esc(parts[0]) + '</span>' : '') + '<span class="ln">' + esc(parts.slice(1).join(' ')) + '</span>'; }
     CGX.fit(document.querySelector('.l1'), 30);
     CGX.fit(document.querySelector('.l2'), 20);
   });
 </script>
+<script src="lib/rfp-slant.js"></script>
 </body>
 </html>

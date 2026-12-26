@@ -20,6 +20,7 @@
   @keyframes txt { 0% { transform: translateX(2200px); } 25%, 72% { transform: translateX(0); } 100% { transform: translateX(-2400px); } }
   @keyframes sub { 0% { opacity: 0; } 20%, 65% { opacity: 1; } 80%, 100% { opacity: 0; } }
 </style>
+<link rel="stylesheet" href="lib/rfp-slant.css">   <!-- 1.59.0: the RFP slanted look -->
 </head>
 <body>
 <div id="w" style="--c1:#1d7be0;--c2:#0b1a33">
@@ -42,5 +43,6 @@
     document.getElementById('sub').textContent = sub;
   });
 </script>
+<script src="lib/rfp-slant.js"></script>
 </body>
 </html>

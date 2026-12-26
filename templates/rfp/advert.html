@@ -22,7 +22,8 @@
   body[data-trans="left"] .anim:not(.tag) { transform: translateX(-120px); } body[data-trans="right"] .anim:not(.tag) { transform: translateX(120px); }
   body.cg-in[data-trans="left"] .anim, body.cg-in[data-trans="right"] .anim { transform: none; }
   .anim { transition-duration: var(--t, .4s) !important; }
-</style></head>
+</style><link rel="stylesheet" href="lib/rfp-slant.css">   <!-- 1.59.0: the RFP slanted look -->
+</head>
 <body>
   <div class="ad anim fade"><img data-src="image" alt=""></div>
   <div class="tag anim" data-show="text" data-f="text"></div>
@@ -46,4 +47,5 @@
     };
   })();
   </script>
+<script src="lib/rfp-slant.js"></script>
 </body></html>

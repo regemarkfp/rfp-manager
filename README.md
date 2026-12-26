@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.59.0
+
+- **The slanted look is now RFP Manager's own look, for every production team and every sport.** The built-in graphics that were still square are now in Ruan's slanted style: every slant at 20°, dark slabs, a white sub-bar, the accent on names, numbers and lines, team colours on slanted slabs, Barlow italic. That covers the lower thirds, the score bug for all the other sports, every full frame (cricket cards and intro, line-ups, match stats, score summary, timeline, leaders), the tables (fixtures, team fixtures, head to head, standings classic), the stat cards, the wipes, the countdown, the advert tag and the field map. With the score bar, status strip, weather, standings and squads that were already slanted, every graphic on the Shortcuts is slanted.
+- **Lower thirds in the RFP Cricket package's design, for every sport:** bottom centre, a slanted block in the team's colour, the dark band with the name (first name light italic, SURNAME bold, in the accent) and the white bar under it.
+- **The score bug sits bottom centre for every sport except football** (football keeps the top-left corner, cricket's score bar was already at the bottom). It comes up from below and sits just under the lower thirds.
+- **In the competition's colours:** the slabs take the competition's first colour and the accent its second (Settings of the competition), like the status strip and the standings already did; RFP's own dark and green when a competition has none.
+- Nothing to load: it is built in, on the website and on every production PC. A theme a team loads (RFP Cricket, RFP Athletics, SA20 …) still replaces the graphics it has. The classic score bug stays as it was, as the classic choice.
+- How it works: `templates/rfp/lib/rfp-slant.css` (the slanted styles, from the Basic theme of 10 Dec in RFP and competition colours) and `lib/rfp-slant.js` (passes the competition's colours on), loaded after each template's own styles. Every graphic still clears completely on OUT.
+
 ### 1.58.0
 
 - **Shortcuts: one layout for every sport, a row per layer.** The strip under Graphics control is now called **Shortcuts** and has three rows: **F1–F10 = lower thirds**, **Shift+F1–F10 = full screens**, **Ctrl+F1–F10 = the scorebar and its bar** (a new lower third replaces the last, the same for full screens, as on CasparCG's layers). Home is on the left and Away on the right of each row, and every sport uses the same keys:

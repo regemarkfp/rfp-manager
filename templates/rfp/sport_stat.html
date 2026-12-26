@@ -37,7 +37,8 @@
   .pl .box + .box { border-left: 1px solid rgba(255,255,255,.12); }
   .pl .box b { display: block; font-size: 46px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
   .pl .box span { display: block; font-size: 16px; letter-spacing: .1em; text-transform: uppercase; opacity: .75; margin-top: 6px; white-space: nowrap; }
-</style></head>
+</style><link rel="stylesheet" href="lib/rfp-slant.css">   <!-- 1.59.0: the RFP slanted look -->
+</head>
 <body>
 <div class="card" id="card"></div>
 <script>
@@ -87,4 +88,5 @@
   else if (/[?&]demo/.test(location.search)) { window.update(window.CG_DEMO); window.play(); }
 })();
 </script>
+<script src="lib/rfp-slant.js"></script>
 </body></html>

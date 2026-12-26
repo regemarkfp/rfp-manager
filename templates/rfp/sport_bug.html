@@ -9,6 +9,11 @@
   #bug { position: absolute; left: 80px; top: 56px; transform: translateY(-40px); opacity: 0; transition: transform .5s cubic-bezier(.2,.9,.2,1), opacity .35s; }
   .cg-in #bug { transform: none; opacity: 1; }
   .cg-out #bug { transform: translateY(-40px); opacity: 0; transition-duration: .3s; }
+  /* 1.59.0 (Ruan): bottom centre for every sport but football (football keeps the top-left corner); it comes up from below */
+  body[data-at="bottom"] #bug { left: 50%; top: auto; bottom: 54px; transform: translate(-50%, 40px); display: flex; flex-direction: column-reverse; align-items: center; }
+  body[data-at="bottom"].cg-in #bug { transform: translate(-50%, 0); }
+  body[data-at="bottom"].cg-out #bug { transform: translate(-50%, 40px); }
+  body[data-at="bottom"] #bug .under { margin: 0 0 6px; }
   .box { background: var(--navy); color: #fff; box-shadow: 0 8px 26px rgba(0,0,0,.45); border-radius: 4px; overflow: hidden; }
   .v { display: none; } .show { display: block; }
 
@@ -67,6 +72,7 @@
   .ck .lbl:empty { display: none; }
   .ck .c { font-size: 40px; font-weight: 800; min-width: 150px; padding: 0 18px; display: flex; align-items: center; justify-content: center; }
 </style>
+<link rel="stylesheet" href="lib/rfp-slant.css">   <!-- 1.59.0: the RFP slanted look -->
 </head>
 <body>
 <div id="bug">
@@ -123,6 +129,7 @@
   window.CGX_DEMO = { sport: 'rugby', layout: 'bug', teamA_short: 'BUL', teamB_short: 'STO', teamA_color1: '#1f6feb', teamB_color1: '#e3262d', scoreA: '17', scoreB: '10',
     period: 'SECOND HALF', clock_ms: '2890000', clock_running: '1', clock_dir: '1', sinbin_count: '1', sinbin1_team: 'B', sinbin1_name: 'SMITH', sinbin1_number: '7', sinbin1_card: 'yellow', sinbin1_ms: '412000' };
   CGX.on('update', d => {
+    if (d.sport) document.body.dataset.at = d.sport === 'football' ? 'top' : 'bottom';
     const kind = d.layout === 'clock' || d.sport === 'athletics' ? 'clock' : TIMED.includes(d.sport) ? 'timed' : SETS.includes(d.sport) ? 'sets' : d.sport === 'baseball' ? 'baseball' : 'timed';
     ['timed', 'sets', 'baseball', 'clock'].forEach(k => document.getElementById('v-' + k).classList.toggle('show', k === kind));
     if (kind === 'timed') {
@@ -171,5 +178,6 @@
     if (kind === 'clock') document.getElementById('cklbl').textContent = d.clock_label || d.ath_event || d.period || '';
   });
 </script>
+<script src="lib/rfp-slant.js"></script>
 </body>
 </html>

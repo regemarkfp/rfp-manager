@@ -1,0 +1,113 @@
+/* RFP slanted look (1.59.0): the built-in graphics in Ruan's slanted style – every slant at 20° (dx = 0.364 × height),
+   dark slabs, a white sub-bar, the accent on numbers and lines, team colours on slanted slabs. From the Basic theme
+   (Ruan, 10 Dec 2026), in the competition's colours: comp_color1 = the slabs, comp_color2 = the accent (lib/rfp-slant.js
+   puts them in --n / --hi); RFP's own #232323 and #00ff82 when the competition has none. Loaded after each template's
+   own styles, like a theme, so a theme that replaces a graphic still wins. */
+@font-face { font-family: 'RFP Barlow'; src: url(fonts/barlow-light.woff) format('woff'); font-weight: 300; }
+@font-face { font-family: 'RFP Barlow'; src: url(fonts/barlow-italic.woff) format('woff'); font-weight: 300 400; font-style: italic; }
+@font-face { font-family: 'RFP Barlow'; src: url(fonts/barlow-semibold.woff) format('woff'); font-weight: 500 600; }
+@font-face { font-family: 'RFP Barlow'; src: url(fonts/barlow-bold.woff) format('woff'); font-weight: 700 900; }
+:root {
+  --navy: var(--n, #232323); --navy2: color-mix(in srgb, var(--navy) 82%, #fff); --ink: #111111; --gold: var(--hi, #00ff82); --white: #ffffff; --grey: #c8c8c8;
+  --font: 'RFP Barlow', 'Barlow', 'Segoe UI', Arial, sans-serif;
+  --accent: var(--gold); --on-accent: #111111; --panel: var(--navy); --dim: #c8c8c8;
+}
+html, body { font-family: var(--font) !important; }
+body, body * { font-family: var(--font); }
+
+/* ===== lower thirds (lowerthird.html): the RFP Cricket package's lower third (Ruan), bottom centre =====
+   A slanted block in the team's colour (140 × 100, its right edge at 20°), the dark band with the name (first name light
+   italic, SURNAME bold, in the accent), and the white bar under it. Centred, 107 px off the bottom. */
+#lt { left: 50% !important; bottom: 107px !important; transform: translateX(-50%); filter: none; padding-left: 100px; min-height: 100px; }
+#lt::before { content: ''; position: absolute; left: 0; top: 0; width: 140px; height: 100px; z-index: 2; background: var(--team, var(--gold));
+              clip-path: polygon(0 0, 140px 0, 103.6px 100px, 0 100px); transform: translateX(-24px); opacity: 0; transition: transform .45s cubic-bezier(.65,0,.25,1), opacity .3s; }
+.cg-in #lt::before { transform: none; opacity: 1; }
+.cg-out #lt::before { transform: translateX(-24px); opacity: 0; transition-delay: .2s; }
+#lt .logo-box { position: absolute; left: 0; top: 0; width: 104px; height: 100px; z-index: 3; background: transparent !important; margin: 0; display: flex; align-items: center; justify-content: center; }
+#lt .logo-box img { width: 72px; height: 72px; object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0,0,0,.35)); }
+#lt .body { min-width: 628px; max-width: 1400px; }
+#lt .l1 { background: var(--navy); border-top: 0; height: 58px; display: flex; align-items: center; padding: 0 40px 0 70px; font-size: 52px; line-height: 1; font-weight: 700; font-style: normal; letter-spacing: 0; color: var(--gold); }
+#lt .l1 .fn { font-weight: 300; font-style: italic; margin-right: .22em; }
+#lt .l1 .ln { font-weight: 700; }
+#lt .l2 { background: #fff; color: var(--ink); height: 41px; display: flex; align-items: center; margin-left: -10px; padding: 0 40px 0 79px; font-size: 27px; font-weight: 400; letter-spacing: 0; border: 0; }
+#lt .l2:empty { display: flex; }
+#lt .dbl { background: var(--navy); border-top: 0; padding-left: 40px; min-height: 99px; align-items: center; border-bottom: 0; box-shadow: inset 0 -6px 0 var(--gold); }
+#lt .dbl .t { color: var(--gold); font-weight: 600; letter-spacing: .14em; }
+#lt .dbl .n { font-style: italic; font-weight: 700; }
+#lt .dbl .col + .col { border-left: 0; position: relative; }
+#lt .dbl .col + .col::before { content: ''; position: absolute; left: -6px; top: 14px; bottom: 14px; width: 3px; background: rgba(255,255,255,.25); transform: skewX(-20deg); }
+#lt .batters { background: var(--navy); border-top: 0; padding: 8px 40px 8px 30px; box-shadow: inset 0 -6px 0 var(--gold); }
+#lt .batters .row .n { font-style: italic; font-weight: 300; }
+#lt .batters .row .r { color: var(--gold); }
+#lt .batters .foot { color: var(--gold); font-weight: 600; letter-spacing: .1em; }
+
+/* ===== full frames (fullframe.html, sport_full.html) ===== */
+#ff { background: var(--navy); border-radius: 0; box-shadow: 0 30px 80px rgba(0,0,0,.45);
+      clip-path: polygon(0 0, calc(100% - 46px) 0, 100% 128px, 100% 100%, 46px 100%, 0 calc(100% - 128px)); }
+#ff header { background: var(--team, var(--navy2)); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+#ff header::after { height: 8px; background: var(--gold); }
+#ff header .t1 { font-style: italic; font-weight: 800; letter-spacing: .01em; }
+#ff header .t2 { font-weight: 600; letter-spacing: .12em; }
+#ff header img { filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+#ff footer { background: #fff; color: var(--ink); border-top: 0; font-weight: 700; letter-spacing: .08em; }
+#ff th { color: var(--gold); font-weight: 600; letter-spacing: .14em; }
+#ff td { border-bottom: 1px solid rgba(255,255,255,.1); }
+#ff td.nm { font-style: italic; font-weight: 800; }
+#ff td.big { color: #fff; font-weight: 800; }
+#ff tr.live td { background: color-mix(in srgb, var(--gold) 14%, transparent); }
+#ff tr.live td.nm { color: var(--gold); }
+#ff td.tot { background: color-mix(in srgb, var(--gold) 16%, transparent); color: var(--gold); }
+#ff .intro .vs, #ff .score .big span { color: var(--gold); font-style: italic; }
+#ff .intro .tm div { font-style: italic; }
+#ff .sum .inn { background: rgba(255,255,255,.05); border-left: 0; position: relative; padding-left: 34px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); }
+#ff .sum .inn::before { content: ''; position: absolute; left: 6px; top: 0; bottom: 0; width: 12px; background: var(--c, var(--gold)); transform: skewX(-20deg); }
+#ff .squad div { font-style: italic; }
+#ff .squad .tag { color: var(--gold); }
+#ff .fld .big div { border-left: 0; background: rgba(255,255,255,.06); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); box-shadow: inset 6px 0 0 var(--c, var(--gold)); }
+#ff .fld .mile { color: var(--gold); font-style: italic; }
+
+/* ===== tables / match ident / summary (table.html) ===== */
+.ff { background: var(--navy) !important; border-top: 0 !important; clip-path: polygon(0 0, calc(100% - 46px) 0, 100% 128px, 100% 100%, 46px 100%, 0 calc(100% - 128px)); }
+.ff .head { border-bottom: 8px solid var(--gold); }
+.ff .head .t { font-style: italic; font-weight: 800; }
+.ff th { color: var(--gold); font-weight: 600; letter-spacing: .12em; }
+.ff td { border-top: 1px solid rgba(255,255,255,.1); }
+.ff td.wide { font-style: italic; font-weight: 700; }
+.ff tr.hl td { background: color-mix(in srgb, var(--gold) 14%, transparent); } .ff tr.hl td:first-child { box-shadow: inset 6px 0 0 var(--gold); }
+.ff .centre .vs, .ff table.center td:nth-child(2) { color: var(--gold); font-style: italic; }
+.ff .side .n { font-style: italic; }
+
+/* ===== wipes (wipe.html): the band slants at 20° ===== */
+#w .band { top: 400px; height: 280px; transform: skewX(-20deg) translateX(-2600px); background: linear-gradient(90deg, var(--c1), var(--navy)); }
+#w .band2 { top: 380px; height: 14px; background: var(--gold); opacity: 1; }
+#w .txt { top: 395px; font-size: 230px; font-weight: 800; font-style: italic; letter-spacing: .02em; }
+#w .sub { top: 700px; font-weight: 600; letter-spacing: .16em; }
+.cg-in #w .band { animation: bsweep 2.8s cubic-bezier(.65,0,.25,1) forwards; }
+.cg-in #w .band2 { animation: bsweep 2.8s cubic-bezier(.65,0,.25,1) .08s forwards; }
+@keyframes bsweep { 0% { transform: skewX(-20deg) translateX(-2600px); } 25%, 72% { transform: skewX(-20deg) translateX(0); } 100% { transform: skewX(-20deg) translateX(2600px); } }
+
+/* ===== bug for other sports (sport_bug.html) ===== */
+#bug .box { background: var(--navy); border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 23px) 100%, 0 100%); padding-right: 23px; }
+#bug .tm .nm { font-style: italic; }
+#bug .sc { color: var(--ink); }
+#bug .per { background: var(--navy2); }
+#bug .per .p { color: var(--gold); }
+#bug .tag { background: var(--navy); border-radius: 0; clip-path: polygon(7px 0, 100% 0, calc(100% - 7px) 100%, 0 100%); padding: 3px 14px; }
+#bug .tag .t { color: var(--gold); }
+
+/* ===== match statistics (sport_stat.html) ===== */
+body { --accent: var(--gold); }
+.card { background: var(--navy) !important; border-radius: 0 !important; clip-path: polygon(0 0, calc(100% - 34px) 0, 100% 94px, 100% 100%, 34px 100%, 0 calc(100% - 94px)); }
+.card .head .tm { font-style: italic; }
+.card .head .ttl { color: var(--gold); opacity: 1; font-weight: 600; }
+.card .row .lbl { font-weight: 600; letter-spacing: .14em; }
+.card .bars { border-radius: 0; }
+
+/* ===== countdown, advert tag, field map ===== */
+.count { filter: drop-shadow(0 6px 16px rgba(0,0,0,.35)); }
+.count .label { background: var(--navy); border-left: 0; clip-path: polygon(23px 0, 100% 0, 100% 100%, 0 100%); padding-left: 34px; font-weight: 600; letter-spacing: .12em; }
+.count .time { background: var(--gold); color: var(--ink); clip-path: polygon(0 0, 100% 0, calc(100% - 23px) 100%, 0 100%); padding-right: 36px; }
+.tag:not(.pp) { background: var(--navy); border-left: 0; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); padding-left: 20px; padding-right: 20px; }
+#fm .tag { background: var(--navy); border-left: 0; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); padding: 0 22px; }
+#fm .tag .o { color: var(--gold); }
+#fm .last, #fm .key { background: color-mix(in srgb, var(--navy) 92%, transparent); }

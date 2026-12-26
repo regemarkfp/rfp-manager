@@ -29,7 +29,8 @@
   /* which parts show for which layout */
   body:not([data-layout="table"]) .only-table, body:not([data-layout="ident"]) .only-ident, body:not([data-layout="summary"]) .only-summary, body:not([data-layout="title"]) .only-title,
   body:not([data-layout="ident"]):not([data-layout="summary"]) .match { display: none !important; }
-</style></head>
+</style><link rel="stylesheet" href="lib/rfp-slant.css">   <!-- 1.59.0: the RFP slanted look -->
+</head>
 <body>
   <div class="ff anim">
     <div class="head" data-bg="color1" data-contrast><img class="logo" data-src="logo" alt=""><img class="logo match" data-src="competition_logo" alt=""><div><div class="t" data-f="title"></div><div class="s" data-show="subtitle" data-f="subtitle"></div></div></div>
@@ -67,4 +68,5 @@
     };
   </script>
   <script src="lib/rfx.js"></script>
+<script src="lib/rfp-slant.js"></script>
 </body></html>
