@@ -73,5 +73,5 @@ test('SEO: titles, previews, structured data, robots.txt, sitemap.xml', async (t
   const r = await fetch(app.url + '/sitemap.xml');
   assert.match(r.headers.get('content-type'), /xml/);
   txt = await r.text();
-  for (const u of ['https://site.example/', 'https://site.example/match/fixture_1', 'https://site.example/team/competition_c', 'https://site.example/team/squad_a', 'https://site.example/software/cg-motion']) assert.ok(txt.includes(`<loc>${u}</loc>`), u);
+  for (const u of ['https://site.example/', 'https://site.example/match/fixture_1', 'https://site.example/team/competition_c', 'https://site.example/team/squad_a', 'https://site.example/cg-motion']) assert.ok(txt.includes(`<loc>${u}</loc>`), u);
 });

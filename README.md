@@ -33,6 +33,14 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.61.0
+
+- **CG Motion has its own page on the website: regemarkfp.com/cg-motion** ("CG Motion" in the menu; the CG Motion card under Software opens it too). In the front page's look – a full-width hero with the app's icon, name and tagline – with two buttons:
+  - **Download** – the newest release, for the visitor's computer first (Windows, macOS, Linux). It comes from the CG-Motion repository on GitHub, copied to the website every 6 hours as before; all the files and earlier versions are further down.
+  - **Open the online app** – CG Motion's web version (cg-motion.vercel.app), shown inside the website at /cg-motion/app, with a link to open it in its own window.
+- Under it: the app's video, what it does, screenshots, what's new in the newest version, and **the plans and prices – shown only once the plans are switched on** (Studio → Server → Licences, "Plans switched on"). Until then the page shows no prices.
+- The website allows cg-motion.vercel.app to be shown inside its pages (Content-Security-Policy frame-src). /cg-motion is in the sitemap, with its own title and description for search engines.
+
 ### 1.60.0
 
 - **Cricket on the graphics demo** (regemarkfp.com/demo). A made-up T20 innings, scored ball by ball through the real cricket engine (Lions 69/2 after 8 overs), goes on as the visitor scores: **Dot, 1, 2, FOUR, SIX and WICKET**. The score bar, the current batters and the bowler follow every ball; the strike changes on odd runs and at the end of the over, a wicket brings in the next batter and puts the dismissal on the score bar's strip, and FOUR, SIX and WICKET play their wipes. The panel shows this over, both batters (on strike marked) and the bowler. Graphics: score bar, current batters, bowler, partnership, this over, batting and bowling card, match intro, squad with pictures and the three wipes.

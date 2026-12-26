@@ -1022,3 +1022,17 @@ body.kiosk main { padding: 18px clamp(14px, 4vw, 40px) 40px !important; max-widt
 .demo-bat.on { color: var(--accent); }
 .demo-bat b { font-variant-numeric: tabular-nums; }
 @media (max-width: 600px) { .demo-score.cricket { grid-template-columns: minmax(0, 1fr); } }
+
+/* 1.61.0: the CG Motion page – the front page's hero with the app's icon, the download and the online app – and the app itself */
+.cgm-hero .cgm-icon { width: 108px; height: 108px; object-fit: contain; display: block; margin-bottom: 14px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45)); position: relative; }
+.cgm-hero h1, .cgm-hero .land-about, .cgm-hero .land-buttons, .cgm-hero .cgm-ver { position: relative; }
+.cgm-hero .btn-big .cgm-sub { font-weight: 400; opacity: .8; }
+.cgm-hero .btn-big.off { opacity: .6; cursor: default; }
+.cgm-ver { color: var(--dim); font-size: 13px; margin: 12px 0 0; }
+.cgm .land-bg img { width: 100%; height: 100%; object-fit: cover; }
+.cgm-app { display: flex; flex-direction: column; gap: 8px; }
+.cgm-app-bar { display: flex; align-items: center; gap: 14px; font-size: 14px; } .cgm-app-bar .grow { flex: 1; }
+.cgm-app-bar a { color: var(--text); }
+.cgm-frame { width: 100%; height: calc(100vh - 150px); min-height: 520px; border: 1px solid var(--line); background: #000; }
+body.cgm-wide main { max-width: none; }
+body.cgm-wide .site-foot { display: none; }

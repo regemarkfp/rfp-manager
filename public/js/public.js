@@ -436,7 +436,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
   const appIcon = (p, big) => (p.icon ? el('img', { class: 'tlogo' + (big ? ' big' : ''), src: p.icon, alt: '', loading: 'lazy' }) : el('span', { class: 'tlogo ph' + (big ? ' big' : ''), style: { background: 'var(--accent)', color: '#111' } }, p.name.slice(0, 1)));
   function appCard(p) {
     const r = p.releases[0], shot = (p.media || []).find((m) => m.kind === 'image');
-    return el('a', { class: 'tcard app has-shot', href: '/software/' + p.slug, 'data-nav': '' },
+    return el('a', { class: 'tcard app has-shot', href: p.slug === 'cg-motion' ? '/cg-motion' : '/software/' + p.slug, 'data-nav': '' },   // 1.61.0: CG Motion has its own page
       el('div', { class: 'app-shot' + (shot ? '' : ' blank') }, shot ? el('img', { src: shot.url, alt: '', loading: 'lazy' }) : appIcon(p, true)),
       el('div', { class: 'app-row' }, appIcon(p),
         el('div', { class: 'grow' }, el('b', {}, p.name), el('div', { class: 'sub' }, p.tagline || p.ghDescription || ''), el('div', { class: 'sub' }, [r ? 'Version ' + r.version : 'Coming soon', r ? [...new Set(r.assets.map((a) => OS[a.platform]))].join(' · ') : '', p.price ? 'R ' + p.price : 'Free'].filter(Boolean).join(' · ')))));
@@ -506,6 +506,47 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     return [el('div', { class: 'match-head' }, el('a', { href: '/software', 'data-nav': '' }, '‹ Software')), box];
   }
 
+  // ---- CG Motion (1.61.0): its own page in the look of the front page – the newest release from GitHub to download, the
+  // online app (on Vercel, shown inside this website at /cg-motion/app), what it does, and the prices once plans are on
+  const CGM_APP = 'https://cg-motion.vercel.app/app/';
+  function cgMotionPage() {
+    const box = el('div', { class: 'cgm' }, el('div', { class: 'empty' }, 'Loading…'));
+    get('/api/public/software/cg-motion').then((p) => {
+      document.title = `${p.name} – ${D.site || 'RegemarkFP'}`;
+      const r = p.releases[0], os = myOs(), mine = r ? r.assets.filter((a) => a.platform === os) : [], best = mine[0] || (r && r.assets[0]);
+      const shot = (p.media || []).find((m) => m.kind === 'image');
+      const download = !r ? el('span', { class: 'btn-big off' }, 'Download coming soon')
+        : p.canDownload ? el('a', { class: 'btn-big primary', href: best.url }, `⬇ Download for ${OS[best.platform]}`, el('span', { class: 'cgm-sub' }, ` · ${r.version}`))
+          : el('a', { class: 'btn-big primary', href: '#plans' }, `Buy ${p.name}`);
+      const dl = (a) => p.canDownload ? el('a', { class: 'dl', href: a.url }, `⬇ ${OS[a.platform]}${a.arch ? ' (' + a.arch + ')' : ''} · .${a.kind}`, el('span', { class: 'sub' }, ' ' + mb(a.size))) : el('span', { class: 'dl off' }, `${OS[a.platform]} · .${a.kind}`);
+      box.replaceChildren(
+        parallax(el('section', { class: 'land-hero cgm-hero' + (shot ? ' has-img' : '') },
+          shot ? el('div', { class: 'land-bg' }, el('img', { src: shot.url, alt: '' })) : null, shot ? el('div', { class: 'land-shade', 'aria-hidden': 'true' }) : null,
+          scatter('hero'),
+          p.icon ? el('img', { class: 'cgm-icon', src: p.icon, alt: '' }) : null,
+          el('h1', {}, p.name), el('p', { class: 'land-about' }, p.tagline || p.ghDescription || ''),
+          el('div', { class: 'land-buttons' }, download, el('a', { class: 'btn-big', href: '/cg-motion/app', 'data-nav': '' }, '▶ Open the online app')),
+          r ? el('p', { class: 'cgm-ver' }, `Version ${r.version} · ${new Date(r.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`, mine.length || !os ? '' : ` · no ${OS[os]} version yet`) : null)),
+        paidNotice(() => render()) || null,
+        heroVideo(p.media || []),
+        p.description ? [el('h2', { class: 'sec' }, `What ${p.name} does`), el('div', { class: 'desc-box' }, p.description)] : null,
+        gallery(p.media || []),
+        plansBox(p, 'cg-motion', { onlyWhenOn: true }),
+        r && r.notes ? [el('h2', { class: 'sec' }, `What's new in ${r.version}`), el('div', { class: 'desc-box' }, r.notes)] : null,
+        r ? [el('h2', { class: 'sec', id: 'downloads' }, 'All downloads'), el('div', { class: 'dls' }, r.assets.map(dl)),
+          p.releases.length > 1 ? el('details', { class: 'rel' }, el('summary', {}, 'Earlier versions'), p.releases.slice(1).map((x) => el('div', {}, el('b', {}, x.version), el('div', { class: 'dls' }, x.assets.map(dl))))) : null] : null,
+        p.repo ? el('p', { class: 'sub' }, 'Releases on GitHub: ', el('a', { href: `https://github.com/${p.repo}/releases`, target: '_blank', rel: 'noopener' }, p.repo)) : null);
+    }).catch((e) => box.replaceChildren(el('div', { class: 'empty' }, e.status === 404 ? 'CG Motion is not on this website yet.' : e.message)));
+    return box;
+  }
+  function cgMotionApp() {
+    document.title = 'CG Motion online – ' + (D.site || 'RegemarkFP');
+    return el('div', { class: 'cgm-app' },
+      el('div', { class: 'cgm-app-bar' }, el('a', { href: '/cg-motion', 'data-nav': '' }, '‹ CG Motion'), el('b', {}, 'CG Motion online'), el('span', { class: 'grow' }),
+        el('a', { href: CGM_APP, target: '_blank', rel: 'noopener' }, 'Open in its own window ↗')),
+      el('iframe', { class: 'cgm-frame', src: CGM_APP, title: 'CG Motion online app', allow: 'clipboard-read; clipboard-write; fullscreen', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin' }));
+  }
+
   // ---- licences (CG Motion and other apps with plans): the plans on the app's page, and My licences
   const zarR = (n) => 'R' + Number(n || 0).toLocaleString('en-ZA', { maximumFractionDigits: 0 }).replace(/\u00a0|,/g, ' ');
   const PER = { month: ' / month', year: ' / year', once: ' once-off', updates: ' / year' };
@@ -525,11 +566,11 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const v = zar * fx.rates[c];
     try { return '≈ ' + new Intl.NumberFormat(undefined, { style: 'currency', currency: c, maximumFractionDigits: v < 20 ? 2 : 0, minimumFractionDigits: v < 20 ? 2 : 0 }).format(v); } catch { return `≈ ${c} ${v.toFixed(2)}`; }
   };
-  function plansBox(p, slug) {
-    const box = el('div');
+  function plansBox(p, slug, { onlyWhenOn } = {}) {
+    const box = el('div', { id: 'plans' });
     get('/api/licenses/status/' + encodeURIComponent(slug)).then((st) => {
       const plans = (st.plans || []).filter((x) => !x.forOnce);
-      if (!plans.length) return;
+      if (!plans.length || (onlyWhenOn && !st.enforce)) return;   // 1.61.0: the CG Motion page shows prices once the plans are switched on
       const buy = async (plan, btn) => {
         if (!D.me) return signIn(`Sign in to buy ${p.name} ${plan.name}: the licence is kept on your account.`);
         // 1.45.0: a subscription says how it renews and how to stop it before PayFast is opened
@@ -2065,7 +2106,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     const link = (href, label, icon) => el('a', { href, 'data-nav': '', class: p === href ? 'on' : '' }, ico(icon), label);
     const subs = D && D.me ? D.channels.filter((c) => (D.me.subscriptions || []).includes(c.id)) : [];
     $('side').replaceChildren(// a short menu (1.17.0): videos are under Browse, Software and Subscriptions in the footer and the account menu
-      link('/', 'Home', '⌂'), link('/browse', 'Browse', '▦'), link('/matches', 'Matches', '◎'), link('/teams', 'Teams', '⚑'), link('/channels', 'Channels', '◉'), link('/demo', 'Graphics demo', '▶'), D && D.me ? link('/following', 'Following', '♥') : null, link('/book', 'Book services', '✉'),
+      link('/', 'Home', '⌂'), link('/browse', 'Browse', '▦'), link('/matches', 'Matches', '◎'), link('/teams', 'Teams', '⚑'), link('/channels', 'Channels', '◉'), link('/demo', 'Graphics demo', '▶'), link('/cg-motion', 'CG Motion', '✦'),   // 1.61.0 D && D.me ? link('/following', 'Following', '♥') : null, link('/book', 'Book services', '✉'),
       subs.length ? [el('hr'), el('h4', {}, 'Subscriptions'), subs.map((c) => el('a', { href: '/c/' + c.slug, 'data-nav': '', class: p === '/c/' + c.slug ? 'on' : '' }, c.logo ? el('img', { class: 'chip-logo', src: img(c.logo), alt: '' }) : el('span', { class: 'chip-logo' }), c.name))] : null,
       D && D.me && D.me.teams ? [el('hr'), el('a', { href: '/app', class: 'studio-link' }, ico('⚙'), 'Studio (your production team)')] : null,
       D && !D.me ? [el('hr'), el('a', { href: '#', class: 'studio-link', onclick: (e) => { e.preventDefault(); signIn('Production team members: sign in to open your Studio.', { studio: true }); } }, ico('⚙'), 'Production teams: sign in')] : null);
@@ -2127,7 +2168,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     stopMedia();
     side(); meBox();
     const p = location.pathname, params = new URLSearchParams(location.search);
-    document.body.classList.toggle('landing', p === '/' || p === '');
+    document.body.classList.toggle('landing', p === '/' || p === '' || p === '/cg-motion' || p === '/cg-motion/app');   // CG Motion: the front page's look (1.61.0)
+    document.body.classList.toggle('cgm-wide', p === '/cg-motion/app');
     document.title = firstTitle && p === firstPath ? firstTitle : D.site || 'RegemarkFP';
     if (p !== firstPath) firstTitle = '';
     let view;
@@ -2141,6 +2183,8 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     else if (p.startsWith('/track/')) view = trackPage(decodeURIComponent(p.slice(7).replace(/\/$/, '')));
     else if (p.startsWith('/player/')) view = playerPage(decodeURIComponent(p.slice(8).replace(/\/$/, '')));
     else if (p === '/software') view = softwarePage();
+    else if (p === '/cg-motion') view = cgMotionPage();          // 1.61.0
+    else if (p === '/cg-motion/app') view = cgMotionApp();
     else if (p === '/demo' && window.RFPDemo) { document.title = 'Live graphics demo'; view = window.RFPDemo.page(el); }   // 1.56.0
     else if (p.startsWith('/software/')) view = appPage(decodeURIComponent(p.slice(10).replace(/\/$/, '')));
     else if (p === '/teams') view = teamsPage();
@@ -2272,5 +2316,5 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
     document.body.append(wrap);
   }
   load();
-  setInterval(async () => { try { D = await get('/api/public/home'); if (!/^\/(c|match|team|software|client|player|track|v|s|p|portal|release)\//.test(location.pathname) && !['/', '/book', '/teams', '/following', '/notifications', '/software', '/demo'].includes(location.pathname) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.pfilter'))) render(); } catch (e) { /* next time */ } }, 30000);   // live now / viewers
+  setInterval(async () => { try { D = await get('/api/public/home'); if (!/^\/(c|match|team|software|client|player|track|v|s|p|portal|release)\//.test(location.pathname) && !['/', '/book', '/teams', '/following', '/notifications', '/software', '/demo', '/cg-motion', '/cg-motion/app'].includes(location.pathname) && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('.pfilter'))) render(); } catch (e) { /* next time */ } }, 30000);   // live now / viewers
 })();
