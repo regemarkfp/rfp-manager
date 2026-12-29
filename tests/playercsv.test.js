@@ -68,5 +68,49 @@ test('player CSV: nationality, height, weight, graphic names, cricket styles (1.
     ['South Africa', '182', '80', 'DEMO', 'BATTER', 'Left hand bat', 'Right arm medium fast']);
   const plan = P.plan(r.rows, { thisTeam: 'squad_a', players: [], teams: [] });
   assert.equal(plan[0].action, 'new'); assert.equal(plan[1].action, 'skip'); assert.equal(plan[1].problems.length, 2);
-  assert.equal(P.parse(P.template('X')).header.length, 14);
+  assert.equal(P.parse(P.template('X')).header.length, 15, '1.62.0: + Player ID');
+});
+
+// 1.62.0: a cricket squad no longer overwrites a rugby player with the same name; Excel in and out
+test('player import: same-name players are only taken when sure, else asked (1.62.0)', () => {
+  const players = [
+    { id: 'player_rugby', name: 'Tom', surname: 'Demo', sports: ['Rugby'], dob: '1990-01-01', teams: ['squad_rugby'] },
+    { id: 'player_cr', name: 'Sam', surname: 'Demo', sports: ['Cricket'], dob: '', teams: [] },
+    { id: 'player_in', name: 'Alex', surname: 'Demo', sports: ['Rugby'], dob: '', teams: ['squad_cr'] },
+    { id: 'player_id', name: 'Jo', surname: 'Demo', sports: ['Cricket'], dob: '', teams: [] },
+  ];
+  const r = P.parse('sep=,\nName,Surname,Age/date of birth,Player ID\nTom,Demo,,\nSam,Demo,,\nAlex,Demo,,\nTom,Demo,1990-01-01,\nJo,Renamed,,player_id\n').rows;
+  assert.equal(r.length, 5, 'Excel\'s "sep=," line is skipped');
+  const plan = P.plan(r, { thisTeam: 'squad_cr', sport: 'Cricket', players, teams: [] });
+  assert.deepEqual(plan.map((x) => [x.action, x.player, x.ask]), [
+    ['new', '', true],                      // a rugby player with that name: new, but you may choose them
+    ['update', 'player_cr', true],          // a cricketer with that name: probably them – asked
+    ['update', 'player_in', false],         // already in this team: sure
+    ['update', 'player_rugby', false],      // the same birthday: sure
+    ['update', 'player_id', false]]);       // the Player ID wins over the name
+  assert.deepEqual(plan[0].choices, ['player_rugby']);
+  assert.match(plan[0].why, /another sport/);
+  // the sheet with a team's players carries their IDs and reads back the same
+  const sheet = P.sheet('Demo XI', [{ id: 'player_cr', name: 'Sam', surname: 'Demo', number: '7', dob: '2001-02-03' }]);
+  const back = P.grid(sheet).rows[0];
+  assert.deepEqual([back.name, back.number, back.dob, back.team, back.id], ['Sam', '7', '2001-02-03', 'Demo XI', 'player_cr']);
+});
+
+test('player import: the Excel template and reading an Excel file (1.62.0)', async (t) => {
+  const X = require('../lib/xlsx');
+  const app = await boot({});
+  t.after(() => app.stop());
+  const c = client(app.url);
+  await c.post('/api/auth/signup', { name: 'Alex Demo', email: 'demo@example.com', password: 'correct horse' });
+  const res = await c.get('/api/players/template.xlsx?name=' + encodeURIComponent('Demo XI · Cricket'));
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /spreadsheetml/);
+  assert.match(res.headers.get('content-disposition'), /Demo XI Cricket players template\.xlsx/);
+  const rows = X.read(res.data);
+  assert.deepEqual(rows[0], P.COLUMNS, 'every column in its own cell');
+  assert.equal(rows[1][5], 'Demo XI · Cricket');
+  // an Excel file uploaded → its rows; a file that is not Excel → a plain message
+  const up = await c.post('/api/players/read', X.write([['Name', 'Surname'], ['Alex', 'Démo']]));
+  assert.deepEqual(up.data.rows, [['Name', 'Surname'], ['Alex', 'Démo']]);
+  assert.equal((await c.post('/api/players/read', Buffer.from('Name,Surname\n'))).status, 400);
 });

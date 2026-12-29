@@ -1,9 +1,14 @@
 /* Players from a spreadsheet (1.47.0): the team page's "Import players (CSV)". The template's columns:
  *   Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL
  * parse(text)          → { header, rows: [{ line, name, surname, position, number, dob, age, team, headshot }], errors }
- * plan(rows, ctx)      → what happens per row: a new player or an update of one with the same name, which team,
- *                        and problems (no name, a date or age that can't be read, a team not found, a bad picture link).
- *   ctx = { players: [{ id, name, surname }], teams: [{ id, names: [lower-case names it goes by], sport }], thisTeam, sport }
+ * plan(rows, ctx)      → what happens per row: a new player or an update of one, which team, and problems (no name, a
+ *                        date or age that can't be read, a team not found, a bad picture link).
+ *   ctx = { players: [{ id, name, surname, sports, dob, teams }], teams: [{ id, names: [lower-case names it goes by], sport }], thisTeam, sport }
+ *   1.62.0: a player with the same name is only taken as the same person when it is sure (the Player ID column, already
+ *   in this team, or the same date of birth). Otherwise the row asks (ask: true, choices: the players with that name):
+ *   the same sport → "update" picked, another sport or another birthday → "new" picked (a cricket squad no longer
+ *   overwrites a rugby player who has the same name).
+ * grid(rows)           → the same as parse(), for rows already split into cells (an Excel file, read by the server).
  * Commas, semicolons or tabs between columns (Excel in South Africa saves either); quotes as Excel writes them.
  * Rows whose name starts with "Example" are the template's examples and are skipped. UMD: browser and Node. */
 (function (root, factory) {
@@ -12,16 +17,16 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   // 1.49.0: + Nationality, Height, Weight, Graphic name / surname, Batting / Bowling style (cricket)
-  const COLUMNS = ['Name', 'Surname', 'Position', 'Number', 'Age/date of birth', 'Team', 'Headshot URL', 'Nationality', 'Height (cm)', 'Weight (kg)', 'Name on graphics', 'Surname on graphics', 'Batting style', 'Bowling style'];
+  const COLUMNS = ['Name', 'Surname', 'Position', 'Number', 'Age/date of birth', 'Team', 'Headshot URL', 'Nationality', 'Height (cm)', 'Weight (kg)', 'Name on graphics', 'Surname on graphics', 'Batting style', 'Bowling style', 'Player ID'];   // 1.62.0: + Player ID (filled in when you download a team)
   const KEYS = { name: /^(first ?name|name|first)$/, surname: /^(surname|last ?name|family ?name|last)$/, position: /^(position|pos)$/,
     number: /^(number|no\.?|#|shirt( number)?|jersey( number)?)$/, dob: /^(age ?\/ ?date of birth|age|date of birth|dob|birthday|born|age or date of birth)$/,
     team: /^(team|squad|side)$/, headshot: /^(headshot( url)?|photo( url)?|picture( url)?|image( url)?|headshot link)$/,
     nationality: /^(nationality|country)$/, height: /^height( ?\(cm\))?$/, weight: /^weight( ?\(kg\))?$/, gfirst: /^(graphic (first )?name|tv name|graphic first|(first )?name on graphics)$/, glast: /^(graphic (sur|last ?)name|tv surname|(sur|last ?)name on graphics)$/,
-    bat: /^(batting( style)?|bats)$/, bowl: /^(bowling( style)?|bowls)$/ };
+    bat: /^(batting( style)?|bats)$/, bowl: /^(bowling( style)?|bowls)$/, id: /^(player ?id|id)$/ };
 
   // one CSV text → rows of cells (RFC 4180 quotes; the separator is guessed from the first line)
   function cells(text) {
-    text = String(text || '').replace(/^\uFEFF/, '');
+    text = String(text || '').replace(/^\uFEFF/, '').replace(/^sep=.?\r?\n/i, '');   // Excel's "sep=," line
     const first = text.split(/\r?\n/)[0] || '';
     const count = (c) => first.split(c).length - 1;
     const sep = [',', ';', '\t'].sort((a, b) => count(b) - count(a))[0];
@@ -56,8 +61,9 @@
     return null;
   }
 
-  function parse(text) {
-    const grid = cells(text);
+  function parse(text) { return fromGrid(cells(text)); }
+  function fromGrid(grid) {
+    grid = (grid || []).map((r) => (r || []).map((c) => (c == null ? '' : String(c)))).filter((r) => r.some((c) => c.trim() !== ''));
     if (!grid.length) return { header: [], rows: [], errors: ['The file is empty'] };
     const head = grid[0].map((c) => String(c).trim().toLowerCase().replace(/\s+/g, ' '));
     const at = {};
@@ -71,7 +77,7 @@
       return { line: i + 2, name, surname, position: get(r, 'position'), number: get(r, 'number').replace(/^#/, ''), ageText: get(r, 'dob'),
         dob: ad && ad.dob ? ad.dob : '', age: ad && ad.age ? ad.age : '', badAge: ad === null, team: get(r, 'team'), headshot: get(r, 'headshot'),
         nationality: get(r, 'nationality'), height: get(r, 'height').replace(/\s*cm$/i, ''), weight: get(r, 'weight').replace(/\s*kg$/i, ''), graphicFirstName: get(r, 'gfirst'), graphicLastName: get(r, 'glast'),
-        battingStyle: get(r, 'bat'), bowlingStyle: get(r, 'bowl') };
+        battingStyle: get(r, 'bat'), bowlingStyle: get(r, 'bowl'), id: get(r, 'id') };
     }).filter((r) => !/^example\b/i.test(r.name));
     return { header: grid[0], rows, errors: [] };
   }
@@ -94,18 +100,32 @@
         if (pick) team = pick.id; else { teamFound = false; problems.push(`No team called "${r.team}"`); }
       }
       if (!team) problems.push('Save the team first, or name a team');
-      const p = (ctx.players || []).find((x) => low(x.name) === low(r.name) && low(x.surname) === low(r.surname));
-      const key = low(r.name) + '|' + low(r.surname) + '|' + team;
+      // 1.62.0: who this row is – sure (Player ID, already in the team, same birthday), likely (same sport) or ask
+      const all = ctx.players || [];
+      const byId = r.id ? all.find((x) => x.id === r.id) : null;
+      const same = all.filter((x) => low(x.name) === low(r.name) && low(x.surname) === low(r.surname));
+      const sports = (x) => (x.sports || []).map(low);
+      const sure = byId || same.find((x) => team && (x.teams || []).includes(team)) || (r.dob ? same.find((x) => x.dob && x.dob === r.dob) : null);
+      const likely = same.filter((x) => !(r.dob && x.dob && x.dob !== r.dob) && (!ctx.sport || !sports(x).length || sports(x).includes(low(ctx.sport))));
+      const p = sure || likely[0] || null;
+      const ask = !sure && same.length > 0;
+      const why = sure ? '' : !same.length ? '' : likely.length ? 'A player with this name is already in the list: the same person?' : 'A player with this name plays another sport or has another birthday: a new player unless you choose them';
+      const key = (p ? p.id : low(r.name) + '|' + low(r.surname)) + '|' + team;
       if (!problems.length && seen.has(key)) problems.push('In the file twice');
       seen.add(key);
-      return { ...r, teamText: r.team, teamFound, team, player: p ? p.id : '', action: problems.length ? 'skip' : p ? 'update' : 'new', problems };
+      return { ...r, teamText: r.team, teamFound, team, player: p ? p.id : '', action: problems.length ? 'skip' : p ? 'update' : 'new', problems, ask: ask && !problems.length, why, choices: (byId ? [byId] : same).map((x) => x.id) };
     });
   }
-  // the template: the columns and two example rows (skipped when the file comes back)
+  // the template: the columns and two example rows (skipped when the file comes back); with a team's players
+  // (1.62.0, the Excel download) their rows instead, Player ID filled in so they update the same people
+  function sheet(teamName, players) {
+    if (players && players.length) return [COLUMNS, ...players.map((p) => COLUMNS.map((c, i) => String([p.name, p.surname, p.position, p.number, p.dob || p.age, teamName, '', p.nationality, p.height, p.weight, p.graphicFirstName, p.graphicLastName, p.battingStyle, p.bowlingStyle, p.id][i] ?? '')))];
+    return [COLUMNS, ['Example', 'Player', 'Flyhalf', '10', '2008-03-14', teamName || '', 'https://example.com/headshot.jpg', 'South Africa', '178', '84', 'EXAMPLE', 'PLAYER', 'Right hand bat', 'Right arm medium', ''],
+      ['Example', 'Second', 'Scrumhalf', '9', '17', teamName || '', '', '', '', '', '', '', '', '', '']];
+  }
   function template(teamName) {
     const q = (v) => (/[",;\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v);
-    return [COLUMNS, ['Example', 'Player', 'Flyhalf', '10', '2008-03-14', teamName || '', 'https://example.com/headshot.jpg', 'South Africa', '178', '84', 'EXAMPLE', 'PLAYER', 'Right hand bat', 'Right arm medium'],
-      ['Example', 'Second', 'Scrumhalf', '9', '17', teamName || '', '', '', '', '', '', '', '', '']].map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
+    return sheet(teamName).map((r) => r.map(q).join(',')).join('\r\n') + '\r\n';
   }
-  return { COLUMNS, cells, ageOrDob, parse, plan, template };
+  return { COLUMNS, cells, ageOrDob, parse, grid: fromGrid, plan, sheet, template };
 });

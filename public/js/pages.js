@@ -397,7 +397,7 @@
     squad(doc, form) {
       const thisId = doc && doc.id && !/\/new$/.test(location.hash) ? doc.id : '';
       const thisName = thisId ? App.title('squad', thisId) : '';
-      const file = h('input', { type: 'file', accept: '.csv,text/csv', hidden: true, 'aria-label': 'Players file (CSV)', onchange: () => { const f = file.files[0]; file.value = ''; if (f) readFile(f); } });
+      const file = h('input', { type: 'file', accept: '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', hidden: true, 'aria-label': 'Players file (Excel or CSV)', onchange: () => { const f = file.files[0]; file.value = ''; if (f) readFile(f); } });
       const low = (x) => String(x || '').trim().toLowerCase().replace(/\s+/g, ' ');
       const teamsCtx = () => App.list('squad').filter((q) => !q.data.archived || q.id === thisId).map((q) => {
         const club = App.get(q.data.club), r = Schema.resolveSquad(q.data, club) || {};
@@ -408,20 +408,38 @@
       async function readFile(f) {
         if (f.size > 2 * 1024 * 1024) { toast('That file is too big for a players list (2 MB at most)', 'error'); return; }
         if (await App.checkVersion()) { toast('RFP Manager was updated: reload the page, then upload the file again (this page still reads the old columns)', 'error'); return; }
-        const parsed = PlayerCsv.parse(await f.text());
+        let parsed;
+        if (/\.xlsx$/i.test(f.name) || /spreadsheetml/.test(f.type)) {   // 1.62.0: an Excel file, read by the server
+          try { parsed = PlayerCsv.grid((await api('POST', '/api/players/read', f)).rows); } catch (e) { oops(e); return; }
+        } else parsed = PlayerCsv.parse(await f.text());
         if (parsed.errors.length) { toast(parsed.errors[0], 'error'); return; }
         if (!parsed.rows.length) { toast('No players in that file (the example rows are skipped)', 'error'); return; }
-        const rows = PlayerCsv.plan(parsed.rows, { players: App.list('player').map((x) => ({ id: x.id, name: x.data.name, surname: x.data.surname })), teams: teamsCtx(), thisTeam: thisId, sport: form.data.sport || '' });
-        const ok = rows.filter((r) => r.action !== 'skip'), nNew = ok.filter((r) => r.action === 'new').length;
+        // 1.62.0: the sports, birthday and teams of every player, so a same-name player in another sport is not taken
+        const inTeams = {};
+        for (const q of App.list('squad')) for (const x of q.data.players || []) if (x.player) (inTeams[x.player] = inTeams[x.player] || []).push(q.id);
+        const rows = PlayerCsv.plan(parsed.rows, { players: App.list('player').map((x) => ({ id: x.id, name: x.data.name, surname: x.data.surname, sports: x.data.sports || [], dob: x.data.dateOfBirth || '', teams: inTeams[x.id] || [] })), teams: teamsCtx(), thisTeam: thisId, sport: form.data.sport || '' });
+        const ok = rows.filter((r) => r.action !== 'skip');
         const LABEL = { new: 'New player', update: 'Update', skip: 'Skipped' };
+        // who a same-name player is: their sports, birthday and teams
+        const who = (id) => { const x = App.get(id) || {}; return [[x.name, x.surname].filter(Boolean).join(' '), (x.sports || []).join(', ') || 'no sport', x.dateOfBirth ? 'born ' + x.dateOfBirth : x.age ? x.age + ' years' : '', (inTeams[id] || []).map((q) => App.title('squad', q)).join(', ')].filter(Boolean).join(' · '); };
+        const summary = h('p', { style: { marginTop: 0 } });
+        const sum = () => { const nNew = ok.filter((r) => r.action === 'new').length, nAsk = ok.filter((r) => r.ask).length;
+          summary.textContent = `${ok.length} of ${rows.length} row${rows.length === 1 ? '' : 's'} ready: ${nNew} new player${nNew === 1 ? '' : 's'}, ${ok.length - nNew} already in the players list (their details are updated).` + (nAsk ? ` ${nAsk} ha${nAsk === 1 ? 's' : 've'} the same name as a player already in the list: check who they are below.` : ''); };
+        sum();
+        const choose = (r) => {
+          if (!r.ask) return h('span', { class: 'pill' + (r.action === 'skip' ? ' bad' : r.action === 'new' ? ' ok' : '') }, LABEL[r.action]);
+          return h('select', { 'aria-label': 'Who is ' + [r.name, r.surname].join(' '), style: { maxWidth: '320px' }, onchange: (e) => { const v = e.target.value; r.player = v === 'new' ? '' : v; r.action = v === 'new' ? 'new' : 'update'; sum(); } },
+            h('option', { value: 'new', selected: r.action === 'new' }, 'A new player'),
+            r.choices.map((id) => h('option', { value: id, selected: r.player === id }, 'The same person: ' + who(id))));
+        };
         const body = h('div', {},
-          h('p', { style: { marginTop: 0 } }, `${ok.length} of ${rows.length} row${rows.length === 1 ? '' : 's'} ready: ${nNew} new player${nNew === 1 ? '' : 's'}, ${ok.length - nNew} already in the players list (their details are updated).`),
+          summary,
           h('div', { class: 'tablewrap', style: { maxHeight: '50vh', overflow: 'auto' } }, h('table', { class: 't' },
             h('thead', {}, h('tr', {}, ['Row', 'Name', 'No.', 'Position', 'Age / born', 'Team', 'Headshot', ''].map((x) => h('th', {}, x)))),
             h('tbody', {}, rows.map((r) => h('tr', { style: r.action === 'skip' ? { opacity: '.75' } : null },
               h('td', { class: 'dim' }, r.line), h('td', {}, h('b', {}, [r.name, r.surname].filter(Boolean).join(' ') || '—')), h('td', {}, r.number), h('td', {}, r.position),
               h('td', { class: 'nowrap' }, r.dob || (r.age ? r.age + ' years' : r.ageText)), h('td', { class: 'small' }, !r.teamFound ? r.teamText : r.team ? App.title('squad', r.team) : '—'), h('td', {}, r.headshot ? '✓' : ''),
-              h('td', {}, h('span', { class: 'pill' + (r.action === 'skip' ? ' bad' : r.action === 'new' ? ' ok' : '') }, LABEL[r.action]), r.problems.length ? h('div', { class: 'small', style: { color: 'var(--danger)' } }, r.problems.join('; ')) : null)))))));
+              h('td', {}, choose(r), r.problems.length ? h('div', { class: 'small', style: { color: 'var(--danger)' } }, r.problems.join('; ')) : r.why ? h('div', { class: 'small dim' }, r.why) : null)))))));
         UI.modal({ title: 'Import players', wide: true, body, actions: [{ label: 'Cancel' }, ok.length ? { label: `Import ${ok.length} player${ok.length === 1 ? '' : 's'}`, primary: true, onClick: () => { run(ok); } } : null].filter(Boolean) });
       }
       async function run(rows) {
@@ -460,10 +478,12 @@
         } catch (e) { oops(e); }
       }
       return h('div', { class: 'card' }, h('h2', {}, 'Import players'),
-        h('p', { class: 'dim small', style: { marginTop: 0 } }, 'Download the template, fill it in (Excel or Google Sheets, saved as CSV) and upload it. Columns: Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL, Nationality, Height, Weight, Name and Surname on graphics (only what the TV graphics show, e.g. SIYA – not a second player), Batting and Bowling style (cricket). Only Name is needed; empty cells are left as they are. Leave Team empty for this team. Players already in the list (same name and surname) are updated, not doubled. The example rows are skipped.'),
+        h('p', { class: 'dim small', style: { marginTop: 0 } }, 'Download the template, fill it in (Excel or Google Sheets) and upload it as it is. Columns: Name, Surname, Position, Number, Age/date of birth, Team, Headshot URL, Nationality, Height, Weight, Name and Surname on graphics (only what the TV graphics show, e.g. SIYA – not a second player), Batting and Bowling style (cricket), Player ID (filled in by "This team in Excel"). Only Name is needed; empty cells are left as they are. Leave Team empty for this team. The example rows are skipped.'),
         h('div', { class: 'row' },
-          h('a', { class: 'btn', href: '/api/players/template.csv?team=' + encodeURIComponent(thisName), download: '' }, '⬇ Download the template'),
-          h('button', { class: 'primary', onclick: () => file.click() }, '⬆ Upload players (CSV)'), file));
+          h('a', { class: 'btn', href: '/api/players/template.xlsx?name=' + encodeURIComponent(thisName), download: '' }, '⬇ Download the template (Excel)'),
+          thisId && (form.data.players || []).length ? h('a', { class: 'btn', href: `/api/players/template.xlsx?name=${encodeURIComponent(thisName)}&squad=${encodeURIComponent(thisId)}&team=${encodeURIComponent(App.team)}`, download: '', title: 'This team\'s players in a spreadsheet, to change and upload again' }, '⬇ This team in Excel') : null,
+          h('button', { class: 'primary', onclick: () => file.click() }, '⬆ Upload players (Excel or CSV)'), file),
+        h('p', { class: 'dim small', style: { marginBottom: 0 } }, 'Prefer CSV? ', h('a', { href: '/api/players/template.csv?team=' + encodeURIComponent(thisName), download: '' }, 'The template as CSV'), '. A player with the same name as one already in the list is only updated when it is surely them (the Player ID column, already in this team, or the same date of birth); otherwise you choose.'));
     },
     fixture(doc) {
       const f = doc.data, r = res(f), sp = Scoring.sportFor(f.sport);

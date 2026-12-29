@@ -33,6 +33,13 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.62.0
+
+For Tiaan's cricket teams:
+- **A cricket player no longer overwrites a rugby player with the same name.** Importing players now only updates an existing player when it is surely them: the Player ID column, already in this team, or the same date of birth. Otherwise the import asks per row – "A new player" or "The same person: Tom Demo · Rugby · born … · Demo Rugby XV" – and a player of another sport is new unless you choose them.
+- **The template is an Excel file** (Download the template (Excel)), so every column has its own cell in any Excel (a CSV opened in one column when Windows uses ";"). Uploads may be Excel (.xlsx) or CSV; dates typed in Excel are read too.
+- **This team in Excel:** download a team's players with everything filled in (and their Player ID), change what you need, and upload it again: the same players are updated.
+
 ### 1.61.1
 
 - **The graphics demo works when you are signed in.** Its preview asked your production PC for the graphics (and showed "The production PC is offline" when the PC was off); it now always takes them from the website.
