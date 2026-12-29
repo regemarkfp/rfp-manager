@@ -33,6 +33,15 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.63.0
+
+From a booking request to an approved video, in the Studio and on the client's page (after an agency workflow Ruan sent):
+- **Needs you** at the top of the Dashboard: new booking requests, requests waiting for you to accept, quotes not signed after 3 days, late invoices (each with **Send reminder**), changes a client asked for, and deliverables due in the next 2 days or late.
+- **Requests board** (Clients & sales): the booking requests as cards in columns – New, With a producer, Accepted, Quote sent, Booked – with the client's steps on each card (form, quote, deposit). Admins drag a card to move it (on a phone: the list on the card).
+- **Deliverables** on a production (Post-production → Deliverables): one row per video with its step (Script, Film, Edit, Review, Approved), due date, who and the link to watch it, and how many **rounds of changes** are included (2 when empty). The **Deliverables** board (Productions) shows every production's deliverables in those columns.
+- **The client reviews on their client page.** When a deliverable moves to Review the client gets an email ("Your video is ready to review"). On their page they see every video's step, watch it, and press **Approve** or **Ask for changes** (with what to change). A change request sends it back to Edit and uses a round; after the included rounds it is marked as an **extra round, to charge**. The team gets an email either way. The client portal shows "2 to review" next to the production.
+- **Reminders:** "Send reminder" on a quote (not signed yet) and an invoice (still owed). In Billing details you can switch on **automatic reminders**: invoices 1, 7 and 14 days after the due date, quotes 3 and 7 days after they were sent. Off until you switch them on.
+
 ### 1.62.0
 
 For Tiaan's cricket teams:

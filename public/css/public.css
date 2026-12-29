@@ -1036,3 +1036,23 @@ body.kiosk main { padding: 18px clamp(14px, 4vw, 40px) 40px !important; max-widt
 .cgm-frame { width: 100%; height: calc(100vh - 150px); min-height: 520px; border: 1px solid var(--line); background: #000; }
 body.cgm-wide main { max-width: none; }
 body.cgm-wide .site-foot { display: none; }
+
+/* 1.63.0: the client's deliverables – each video's step, and approve / ask for changes */
+.dv-list { display: flex; flex-direction: column; gap: 10px; }
+.dv-row { background: var(--panel); padding: 12px 14px; border-left: 4px solid var(--line); }
+.dv-row.ready { border-left-color: var(--accent); }
+.dv-top { display: flex; align-items: center; gap: 12px; }
+.dv-top .what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dv-n { flex: none; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; background: var(--panel2); font: 700 14px Saira, Barlow, sans-serif; clip-path: polygon(20% 0, 100% 0, 80% 100%, 0 100%); }
+.dv-steps { display: flex; gap: 3px; margin: 10px 0 2px; }
+.dv-steps span { flex: 1; min-width: 0; text-align: center; padding: 4px 2px; font: 600 11px Saira, Barlow, sans-serif; text-transform: uppercase; letter-spacing: .03em; background: var(--panel2); color: var(--dim); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dv-steps span.done { background: rgba(0, 255, 130, .18); color: var(--text); }
+.dv-steps span.on { background: var(--accent); color: #0b0b0b; }
+.dv-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.dv-form { margin-top: 8px; display: flex; flex-direction: column; gap: 8px; }
+.dv-form[hidden] { display: none; }
+.dv-form textarea, .dv-form input { width: 100%; box-sizing: border-box; }
+.dv-warn { margin: 0; padding: 8px 10px; background: rgba(255, 170, 0, .14); border-left: 3px solid #ffaa00; font-size: 14px; }
+.dv-hist { margin-top: 8px; font-size: 13px; color: var(--dim); display: flex; flex-direction: column; gap: 2px; }
+.dv-badge { flex: none; background: var(--accent); color: #0b0b0b; font: 700 12px Saira, Barlow, sans-serif; padding: 3px 10px; margin-right: 8px; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+@media (max-width: 600px) { .dv-steps span { font-size: 9px; letter-spacing: 0; } }

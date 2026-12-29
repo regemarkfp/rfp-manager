@@ -50,6 +50,9 @@
       sec('Booking fee (first line of every new quote and invoice)'),
       h('label', { class: 'row', style: { gap: '8px' } }, h('input', { type: 'checkbox', checked: f.bookingFeeOn !== false, onchange: (e) => { f.bookingFeeOn = e.target.checked; } }), 'Add the booking fee'),
       n('bookingFee', 'Amount (R)'), t('bookingFeeLabel', 'Item', 'Booking fee'), t('bookingFeeText', 'Description: what it is for', '', true, 2),
+      sec('Reminders (1.63.0)'),
+      h('label', { class: 'row wide', style: { gap: '8px' } }, h('input', { type: 'checkbox', checked: f.remindInvoices === true, onchange: (e) => { f.remindInvoices = e.target.checked; } }), 'Remind clients of unpaid invoices by email: 1, 7 and 14 days after the due date'),
+      h('label', { class: 'row wide', style: { gap: '8px' } }, h('input', { type: 'checkbox', checked: f.remindQuotes === true, onchange: (e) => { f.remindQuotes = e.target.checked; } }), 'Remind clients of quotes they have not signed: 3 and 7 days after they were sent'),
       sec('Numbers'), t('quotePrefix', 'Quote prefix', 'RFPQ'), t('invoicePrefix', 'Invoice prefix', 'RFPINV'), n('digits', 'Digits', 'RFPINV0557 has 4.'),
       n('nextQuote', 'Next quote number', `Next: ${b.nextQuoteNumber}`), n('nextInvoice', 'Next invoice number', `Next: ${b.nextInvoiceNumber}`),
       sec('On the document'), t('bank', 'Banking details', 'Bank Name: …\nBranch Code: …\nAccount Name: …\nAccount Number: …', true, 5), t('tagline', 'Tagline', 'Capturing life in motion'),
@@ -294,6 +297,9 @@
               h('p', { class: 'help wide' }, quote ? 'They get the PDF and a link to their client portal, where they sign the quote. The production is confirmed when they sign.' : 'They get the PDF and a link to their portal to pay (PayFast, when it is set up).')),
             actions: [{ label: 'Cancel' }, { label: 'Send', primary: true, onClick: async () => { const r = await api('POST', `/api/invoices/${enc(id)}/send?${T()}`, m); toast('Sent to ' + r.to + (r.cc && r.cc.length ? ` and ${r.cc.length} CC` : '')); load(); } }] });
           } }, x.status === 'Draft' ? 'Email' : 'Email again') : null,
+          // 1.63.0: a reminder (an unsigned quote, or an invoice with something owed), with how many went before
+          App.cfg.mail && (quote ? ['Sent', 'Expired'].includes(x.state) && !x.signature : x.status !== 'Draft' && x.state !== 'Paid' && x.state !== 'Cancelled' && totals(x).balance > 0) ? h('button', { title: (x.reminders || []).length ? `${x.reminders.length} reminder${x.reminders.length === 1 ? '' : 's'} sent, the last on ${new Date(x.reminders[x.reminders.length - 1].at).toLocaleDateString('en-ZA')}` : 'No reminders sent yet',
+            onclick: async () => { if (!(await confirmBox(quote ? 'Email the client a reminder to sign this quote?' : 'Email the client a reminder about this invoice?', 'Send reminder'))) return; try { const r = await api('POST', `/api/invoices/${enc(id)}/remind?${T()}`); toast('Reminder sent to ' + r.to); load(); } catch (e) { oops(e); } } }, 'Send reminder' + ((x.reminders || []).length ? ` (${x.reminders.length})` : '')) : null,
           quote && !x.convertedTo ? h('button', { onclick: async () => { try { if (dirty) await save(); const r = await api('POST', `/api/invoices/${enc(id)}/convert?${T()}`); toast(`Invoice ${r.doc.number} made`); go(r.doc.id); } catch (e) { oops(e); } } }, 'Convert to invoice') : null,
           x.convertedTo ? h('a', { class: 'btn', href: '#/doc/' + x.convertedTo }, 'Its invoice ›') : null, x.quote ? h('a', { class: 'btn', href: '#/doc/' + x.quote }, '‹ The quote') : null,
           h('button', { class: 'ghost', onclick: async () => { try { const r = await api('POST', `/api/invoices/${enc(id)}/duplicate?${T()}`, {}); toast(`${r.doc.number} made`); go(r.doc.id); } catch (e) { oops(e); } } }, 'Copy'),
