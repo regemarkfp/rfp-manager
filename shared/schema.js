@@ -20,6 +20,10 @@
   const BOOKING_STAGES = ['Received', 'Being reviewed', 'Quote sent', 'Confirmed', 'Crew booked', 'Event day', 'Completed', 'Declined', 'Cancelled'];   // what the client sees (lib/bookings.js)
   // 1.63.0: the videos (and other pieces) a production delivers move along these steps; the client reviews them
   const DELIVERABLE_STAGES = ['Script', 'Film', 'Edit', 'Review', 'Approved'];
+  // 1.64.0: live broadcasts – what the client approves before the day, and the board's columns (lib/broadcasts.js)
+  const SIGNOFF_STAGES = ['Preparing', 'Review', 'Approved'];
+  const SIGNOFF_ITEMS = ['Graphics look', 'Rundown / running order', 'Sponsor adverts', 'Stream title & picture', 'Tech rider', 'Camera plan', 'Commentators', 'Music', 'Other'];
+  const BROADCAST_STAGES = ['Planning', 'Crew & kit', 'Tech check', 'On air', 'Delivered'];
   const EXPENSE_STATUS = ['Submitted', 'Approved', 'Rejected', 'Paid back'];
   const PRODUCTION_TYPES = ['Sport', 'Corporate', 'Religion', 'Concert', 'Conference', 'Wedding', 'Awards', 'E-Sports', 'Other'];
   // productions with their own event graphics (1.40.0): every type but a match (Sport, E-Sports) or a church service (Religion)
@@ -150,7 +154,7 @@
 
     squad: { label: 'Team', plural: 'Teams', group: 'Assets',
       title: (d, get) => { const c = d.club && get ? get(d.club) : null; return [d.name || (c && c.name), d.ageGroup].filter(Boolean).join(' ') + (d.sport ? ' · ' + d.sport : ''); },
-      cols: ['club', 'sport', 'ageGroup', 'name'], fields: [
+      cols: ['image', 'club', 'sport', 'ageGroup', 'name'], fields: [   // 1.64.0: the logo first (the team's, else its club's)
       { k: 'club', l: 'Club', t: 'ref', ref: 'club', req: true }, { k: 'sport', l: 'Sport', t: 'combo', opts: 'sports', req: true }, { k: 'ageGroup', l: 'Age group / side', t: 'combo', opts: AGE_GROUPS, ph: '1st XV, U19A …' },
       { k: 'gender', l: 'Gender', t: 'select', opts: ['', ...GENDERS] }, { k: 'division', l: 'Division', t: 'combo', opts: DIVISIONS },
       { k: 'name', l: 'Team name', t: 'text', inherit: 'name' }, { k: 'graphicName', l: 'Name on graphics', t: 'text', inherit: 'graphicName', help: 'Only for the TV graphics (score bug, lower thirds). Empty = the club\'s name on graphics.' },
@@ -183,7 +187,7 @@
       ...MATCH_SETTINGS('Match settings (empty = from the competition)').map((f) => Object.assign({}, f, { def: undefined, opts: f.t === 'select' ? ['', ...f.opts] : f.opts, t: f.t === 'bool' ? 'select' : f.t }, f.t === 'bool' ? { opts: ['', 'Yes', 'No'] } : {})),
       RUNDOWN] },
 
-    production: { label: 'Production', plural: 'Productions', group: 'Productions', phases: { 'Pre-production': ['Details', 'Crew & kit', 'Tech rider', 'Music', 'Live stream'], 'Production': ['On the day', 'Graphics', 'Sermon (church services)'], 'Post-production': ['Deliverables', 'Report'] }, title: (d) => (d.number ? d.number + ' · ' : '') + (d.name || ''), cols: ['number', 'date', 'name', 'type', 'status', 'venue', 'client'], fields: [
+    production: { label: 'Production', plural: 'Productions', group: 'Productions', phases: { 'Pre-production': ['Details', 'Crew & kit', 'Tech rider', 'Client sign-off', 'Music', 'Live stream'], 'Production': ['On the day', 'Graphics', 'Sermon (church services)'], 'Post-production': ['Deliverables', 'Report'] }, title: (d) => (d.number ? d.number + ' · ' : '') + (d.name || ''), cols: ['number', 'date', 'name', 'type', 'status', 'venue', 'client'], fields: [
       { k: 'number', group: 'Details', l: 'Production no.', t: 'text', readonly: true, ph: 'Given when saved', w: 130, help: 'Given by the website in order (P + year + number) and never reused, so every production can be told apart and found again.' },
       { k: 'name', group: 'Details', l: 'Name', t: 'text', req: true }, { k: 'type', group: 'Details', l: 'Type', t: 'combo', opts: PRODUCTION_TYPES, def: 'Sport' },
       { k: 'status', group: 'Details', l: 'Status', t: 'select', opts: PRODUCTION_STATUS, def: 'Planned', help: 'Complete a production with the "Complete production" button: it asks for the report (ratings and issues).' },
@@ -211,7 +215,11 @@
       { k: 'deliverables', l: 'Deliverables', t: 'list', group: 'Deliverables', help: 'One row per video (or photo set, highlights package …). Move it to Review when it is ready: the client gets an email and approves it or asks for changes on their client page. Put the link they watch it on (Sharing, YouTube unlisted, Vimeo, Frame.io …).', fields: [
         { k: 'title', l: 'What', t: 'text', ph: 'Highlights video 1', w: 220 }, { k: 'stage', l: 'Step', t: 'select', opts: DELIVERABLE_STAGES, def: 'Script', w: 120 }, { k: 'due', l: 'Due', t: 'date', w: 140 },
         { k: 'who', l: 'Who', t: 'member', roles: ['Producer', 'Admin', 'Crew'], w: 170 }, { k: 'link', l: 'Link to watch', t: 'text', ph: 'https://…', w: 200 }, { k: 'notes', l: 'Notes', t: 'text', w: 180 }] },
-      { k: 'revisionRounds', l: 'Rounds of changes included', t: 'number', group: 'Deliverables', ph: '2', help: 'How many times the client may ask for changes on each deliverable (as in the contract). After that a request is marked as an extra round, to charge.' },
+      { k: 'revisionRounds', l: 'Rounds of changes included', t: 'number', group: 'Deliverables', ph: '2', help: 'How many times the client may ask for changes on each deliverable and each sign-off (as in the contract). After that a request is marked as an extra round, to charge.' },
+      // 1.64.0: what the client approves before the broadcast (lib/deliverables.js: the same review as the deliverables)
+      { k: 'signoffs', l: 'Client sign-off before the broadcast', t: 'list', group: 'Client sign-off', help: 'What the client must approve before the day: the graphics look, the running order, sponsor adverts, the stream title and picture … Move one to Review when it is ready: the client gets an email and approves it or asks for changes on their client page. Link: a preview, the PDF or a Sharing folder.', fields: [
+        { k: 'title', l: 'What', t: 'combo', opts: SIGNOFF_ITEMS, w: 220 }, { k: 'stage', l: 'Step', t: 'select', opts: SIGNOFF_STAGES, def: 'Preparing', w: 130 }, { k: 'due', l: 'Needed by', t: 'date', w: 140 },
+        { k: 'who', l: 'Who', t: 'member', roles: ['Producer', 'Admin', 'Crew'], w: 170 }, { k: 'link', l: 'Link to look at', t: 'text', ph: 'https://…', w: 200 }, { k: 'notes', l: 'Notes', t: 'text', w: 180 }] },
       { k: 'riderTemplate', l: 'Start from', t: 'text', hidden: true },
       { k: 'riderSetup', l: 'What we bring', t: 'textarea', group: 'Tech rider', ph: 'Multi-camera outside broadcast: cameras on the field, vision mixer and graphics in the gallery …', help: 'Our setup in a few lines. The crew and equipment above are added to the rider by themselves.' },
       { k: 'riderDeliverables', l: 'What we deliver', t: 'list', group: 'Tech rider', fields: [{ k: 'item', l: 'Deliverable', t: 'combo', opts: ['Programme feed', 'Live stream', 'Recording', 'Highlights', 'ISO recordings', 'Screens in the room', 'Lyrics & lower thirds', 'Photos'] }, { k: 'detail', l: 'Detail', t: 'text', ph: '1080p50, to the broadcaster' }] },
@@ -618,6 +626,6 @@
     const b = v(comp); if (b !== null) return b;
     return !!(org && org.publicMatches);
   }
-  return { onWebsite, eventGfx, ENTITIES: E, ATHLETICS_AREAS, ATHLETICS_AREA_KINDS, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, DELIVERABLE_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
+  return { onWebsite, eventGfx, ENTITIES: E, ATHLETICS_AREAS, ATHLETICS_AREA_KINDS, REPORT_ASPECTS, ISSUE_SEVERITY, PRODUCTION_STATUS, MUSIC_USAGE, MUSIC_SOURCES, MUSIC_MEDIA, GENDERS, AGE_GROUPS, DIVISIONS, POSITION_TYPES, matchSettings, LINE_COLORS, ROLES, STATUSES, PRODUCTION_TYPES, SOURCES, EQUIP_CATS, SYSTEM_TYPES, ALL_TYPES, PC_EDIT, ROLE_SEES, EXPENSE_CATS, EXPENSE_STATUS, BOOKING_STATUS, BOOKING_STAGES, DELIVERABLE_STAGES, SIGNOFF_STAGES, SIGNOFF_ITEMS, BROADCAST_STAGES, officiates, sees, resolveSquad, snapshotTeam, fieldsFor, age,
     parseDuration, fmtDuration, rundownTimes, costing, CAN };
 });

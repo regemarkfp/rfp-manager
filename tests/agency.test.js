@@ -95,3 +95,67 @@ test('deliverables, the client review, reminders and Needs you (1.63.0)', async 
   // only Producers and Admins see it
   assert.equal((await anon.get('/api/needs' + q)).status, 401);
 });
+
+test('live broadcasts: sign-offs before air, the Broadcast board, the recording, Needs you (1.64.0)', async (t) => {
+  const app = await boot({ mode: 'cloud', allowSignup: true, publicUrl: 'https://site.example', verse: false, mail: { provider: 'test', from: 'RFP <rfp@example.com>' },
+    mongo: { uri: 'mongodb://fake-' + Math.random(), db: 'rfp' } }, { mongoDriver: fakeMongo });
+  t.after(() => app.stop());
+  const admin = client(app.url), anon = client(app.url);
+  await admin.post('/api/auth/signup', { name: 'Alex Demo', email: 'admin@example.com', password: 'correct horse' });
+  const team = (await admin.post('/api/orgs', { name: 'Demo Productions' })).data.id;
+  const q = `?team=${team}`;
+  const put = async (type, id, data) => { const x = await admin.put(`/api/docs/${type}/${id}${q}`, { data }); assert.equal(x.status, 200, type + ' ' + JSON.stringify(x.data)); return x.data.doc; };
+  const day = (n) => new Date(Date.now() + n * 86400e3).toISOString().slice(0, 10);
+  const board = async () => Object.fromEntries((await admin.get('/api/broadcasts' + q)).data.list.map((b) => [b.id, b]));
+
+  await put('crewMember', 'crewMember_a', { name: 'Crew', surname: 'One', email: 'crew@example.com' });
+  await put('equipment', 'equipment_cam', { name: 'Camera kit' });
+  let p = await put('production', 'production_live', { name: 'Demo Final', date: day(2), clientEmail: 'client@example.com',
+    signoffs: [{ title: 'Graphics look', stage: 'Preparing' }, { title: 'Sponsor adverts' }], deliverables: [{ title: 'Full recording', stage: 'Script' }] });
+  assert.deepEqual(p.data.signoffs.map((r) => r.stage), ['Preparing', 'Preparing']);
+  const [s1, s2] = p.data.signoffs;
+  // Planning: not confirmed; everything missing shows
+  let b = (await board()).production_live;
+  assert.equal(b.stage, 'Planning');
+  assert.deepEqual(b.checks.filter((c) => !c.ok).map((c) => c.key), ['client', 'crew', 'kit', 'callsheet', 'signoff']);
+  // Needs you: in 2 days with things missing
+  let needs = (await admin.get('/api/needs' + q)).data.items;
+  assert.ok(needs.some((x) => x.kind === 'live' && /Demo Final in 2 days/.test(x.title) && /Sign-off waiting: Graphics look, Sponsor adverts/.test(x.sub)));
+  // confirmed → Crew & kit; crew confirmed and kit → Tech check
+  p = await put('production', 'production_live', { ...p.data, status: 'Confirmed' });
+  assert.equal((await board()).production_live.stage, 'Crew & kit');
+  p = await put('production', 'production_live', { ...p.data, crew: [{ crewMember: 'crewMember_a', confirmed: true }], equipment: [{ item: 'equipment_cam', quantity: 1 }] });
+  assert.equal((await board()).production_live.stage, 'Tech check');
+
+  // sign-off to Review: the client is asked before the broadcast, and approves on their page
+  p = await put('production', 'production_live', { ...p.data, signoffs: p.data.signoffs.map((r) => ({ ...r, stage: 'Review', link: 'https://example.com/look' })) });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(app.mail.outbox.some((m) => m.to.includes('client@example.com') && /Please approve before the broadcast: Graphics look, Sponsor adverts/.test(m.subject)));
+  const key = (await app.store.get('production_live')).data.clientKey;
+  const view = (await anon.get('/api/client/' + key)).data;
+  assert.deepEqual([view.signoffs.total, view.signoffs.steps, view.signoffs.list[0].link], [2, ['Preparing', 'Review', 'Approved'], 'https://example.com/look']);
+  assert.equal((await anon.post(`/api/client/${key}/review/${s1.id}`, { action: 'approve', name: 'Sam Client' })).status, 200);
+  assert.equal((await anon.post(`/api/client/${key}/review/${s2.id}`, { action: 'changes', note: 'Swap the bank logo', name: 'Sam Client' })).status, 200);
+  const cur = (await app.store.get('production_live')).data;
+  assert.deepEqual(cur.signoffs.map((r) => r.stage), ['Approved', 'Preparing'], 'changes send a sign-off back to Preparing');
+  needs = (await admin.get('/api/needs' + q)).data.items;
+  assert.ok(needs.some((x) => x.kind === 'changes' && /Sponsor adverts/.test(x.title)));
+
+  // its day → On air; completed with a stream → Delivered, and the "Full recording" gets the watch page
+  await app.save(team, 'production', 'production_live', { ...cur, date: day(0), streamSlug: 'demo-final' }, '');
+  assert.equal((await board()).production_live.stage, 'On air');
+  const now = (await app.store.get('production_live')).data;
+  await put('production', 'production_live', { ...now, status: 'Completed' });
+  await new Promise((r) => setTimeout(r, 300));
+  const done = (await app.store.get('production_live')).data;
+  assert.deepEqual([done.deliverables[0].link, done.deliverables[0].stage], ['https://site.example/watch/demo-final', 'Edit']);
+  b = (await board()).production_live;
+  assert.deepEqual([b.stage, b.delivered], ['Delivered', { approved: 0, total: 1 }]);
+  // a stream that reached the website counts as tested
+  await put('production', 'production_2', { name: 'Demo Stream', date: day(1), status: 'Confirmed' });
+  await app.save(team, 'production', 'production_2', { ...(await app.store.get('production_2')).data, streamChannel: 'channel_x', streamSlug: 'demo-stream' }, '');
+  assert.equal((await board()).production_2.checks.find((c) => c.key === 'stream').ok, false);
+  app.emit('stream', 'demo-stream', { live: true }, false);
+  await new Promise((r) => setTimeout(r, 100));
+  assert.equal((await board()).production_2.checks.find((c) => c.key === 'stream').ok, true);
+});

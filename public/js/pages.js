@@ -121,7 +121,12 @@
   // ---- generic list ---------------------------------------------------------------------------
   function cell(type, f, v, data) {
     if (v === undefined || v === null || v === '') {
-      if (type === 'squad' && f.inherit) { const c = App.get(data.club); return c && c[f.inherit] ? h('span', { class: 'dim' }, c[f.inherit]) : ''; }
+      if (type === 'squad' && f.inherit) {
+        const c = App.get(data.club);
+        if (!c || !c[f.inherit]) return '';
+        if (f.t === 'image') return App.img(c[f.inherit]) ? h('img', { class: 'thumb', src: App.img(c[f.inherit]), alt: '', loading: 'lazy' }) : '';   // 1.64.0: the club's logo
+        return h('span', { class: 'dim' }, c[f.inherit]);
+      }
       return '';
     }
     switch (f.t) {

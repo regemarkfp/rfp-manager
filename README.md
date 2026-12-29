@@ -33,6 +33,16 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.64.0
+
+The same workflow for live broadcasts:
+- **Broadcast board** (Productions): every production as a card in Planning → Crew & kit → Tech check → On air → Delivered. It moves by itself: Planning until the client confirms (or signs the quote), Crew & kit until the crew is confirmed and the kit list is in, Tech check until the day, On air on its day(s), Delivered once completed. Each card lists what is still missing: crew not confirmed, no kit, tech rider not answered by the venue, call sheet not sent, **stream not tested** (it counts as tested once a signal reaches the website), client sign-offs waiting.
+- **Client sign-off before the broadcast** (Pre-production → Client sign-off): the graphics look, the running order, sponsor adverts, the stream title and picture … Move one to Review and the client gets an email ("Please approve before the broadcast"); on their client page, under **Before the broadcast: your approval**, they open it and approve or ask for changes – with the same rounds of changes as the videos. A change request sends it back to Preparing.
+- **After the broadcast:** the deliverables (Full recording, Highlights, Social clips …) as in 1.63.0. When a production with a live stream is completed, a "Full recording" without a link gets its watch page by itself.
+- **Client approvals** on the production: whether it is ready for the day, the sign-offs before and the deliverables after, with the client's answers. **Add the usual** fills either list with the common rows (then Save).
+- **Needs you** lists broadcasts in the next 3 days with something missing ("Demo Final in 2 days: 3 things missing …"), and changes a client asked on a sign-off.
+- **Teams list:** the team's logo in the first column (the club's when the team has none) – for Tiaan.
+
 ### 1.63.0
 
 From a booking request to an approved video, in the Studio and on the client's page (after an agency workflow Ruan sent):

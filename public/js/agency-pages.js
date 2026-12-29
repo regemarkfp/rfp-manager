@@ -5,6 +5,8 @@
  *     client's steps on each card (the form, the quote, the deposit)
  *   · #/deliverables – every production's deliverables as a board: Script → Film → Edit → Review → Approved
  *   · on a production: its deliverables with the client's answers and the rounds of changes used
+ *   · 1.64.0, live broadcasts: #/broadcasts – Planning → Crew & kit → Tech check → On air → Delivered with what is
+ *     missing; the client's sign-offs before air next to the deliverables after it ("Client approvals")
  * Cards move by dragging (computer) or with the step list on the card (phone, keyboard). */
 'use strict';
 (() => {
@@ -88,23 +90,59 @@
     return { el: h('div', {}, pageHead('Deliverables'), body), onMessage: (m) => { if (m.type === 'doc' && m.doc.type === 'production') paint(); } };
   };
 
-  // ---- on a production: its deliverables, the client's answers and the rounds
+  // ---- on a production (1.64.0: "Client approvals"): ready for the day (the broadcast checks), what the client signs
+  // off before air and the deliverables after it, with their answers and rounds; "Add the usual" fills a list in the form
+  const USUAL = {
+    signoffs: ['Graphics look', 'Rundown / running order', 'Sponsor adverts', 'Stream title & picture'].map((title) => ({ title, stage: 'Preparing' })),
+    deliverables: [{ title: 'Full recording', stage: 'Edit' }, { title: 'Highlights', stage: 'Edit' }, { title: 'Social clips', stage: 'Script' }],
+  };
   const prev = App.panels.production;
   App.panels.production = (doc, form) => {
     const inner = prev(doc, form);
     const p = App.docs.get(doc.id);
-    if (!p || !(p.data.deliverables || []).length || !App.can('edit')) return inner;
-    const d = p.data, rounds = d.revisionRounds === '' || d.revisionRounds == null ? 2 : Number(d.revisionRounds) || 0, list = d.deliverables;
-    const approved = list.filter((r) => r.stage === 'Approved').length, waiting = list.filter((r) => r.stage === 'Review').length;
-    const card = h('div', { class: 'card' }, h('div', { class: 'spread' }, h('h2', {}, 'Deliverables'), h('a', { class: 'btn sm', href: '#/deliverables' }, 'Board')),
-      h('p', { class: 'dim small', style: { marginTop: 0 } }, `${approved} of ${list.length} approved · ${waiting} with the client · ${rounds} round${rounds === 1 ? '' : 's'} of changes included each. Change them on the Deliverables tab.`),
-      h('div', { class: 'dv-mini' }, list.map((r, i) => { const rv = (d.reviews || {})[r.id] || {}, last = (rv.history || []).slice(-1)[0];
-        return h('div', { class: 'dv-mini-row' }, h('b', {}, r.title || `Deliverable ${i + 1}`), h('span', { class: 'pill' + (r.stage === 'Approved' ? ' ok' : r.stage === 'Review' ? ' warn' : '') }, r.stage),
-          h('span', { class: 'small' + ((rv.used || 0) > rounds ? ' bad-text' : ' dim') }, `Rounds ${rv.used || 0} of ${rounds}${(rv.used || 0) > rounds ? ' – extra, to charge' : ''}`),
-          last ? h('div', { class: 'small dim', style: { flexBasis: '100%' } }, `${new Date(last.at).toLocaleDateString('en-ZA')} · ${last.name || 'Client'} ${last.action === 'approve' ? 'approved it' : 'asked for changes'}${last.note ? ': "' + last.note + '"' : ''}`) : null); })));
+    if (!p || !App.can('edit') || App.cfg.bridge) return inner;
+    const d = p.data, rounds = d.revisionRounds === '' || d.revisionRounds == null ? 2 : Number(d.revisionRounds) || 0;
+    const ready = h('div', {});
+    if (App.cfg.mode === 'cloud') api('GET', '/api/broadcasts?' + T()).then((r) => { const b = r.list.find((x) => x.id === doc.id); if (!b) return;
+      ready.replaceChildren(h('div', { class: 'row', style: { gap: '6px', margin: '0 0 10px' } }, h('span', { class: 'pill' + (b.ready ? ' ok' : '') }, b.stage), b.checks.map((c) => h('span', { class: 'kb-tick' + (c.ok ? ' ok' : ' bad'), title: c.need || '' }, (c.ok ? '✓ ' : '✕ ') + (c.ok ? c.label : c.need))))); }).catch(() => {});
+    const block = (k, title, tab) => {
+      const list = d[k] || [];
+      if (!list.length) return h('div', { class: 'dv-block' }, h('h3', {}, title), h('div', { class: 'row' }, h('span', { class: 'dim small' }, 'None yet.'),
+        form && form.widgets && form.widgets[k] ? h('button', { class: 'sm', onclick: () => { const rows = [...(form.data[k] || []), ...USUAL[k].map((x) => ({ ...x }))]; form.data[k] = rows; form.widgets[k].setRows(rows); toast(`Added on the ${tab} tab: press Save to keep them`); } }, 'Add the usual: ' + USUAL[k].map((x) => x.title.split(' /')[0]).join(', ')) : null));
+      const approved = list.filter((r) => r.stage === 'Approved').length, waiting = list.filter((r) => r.stage === 'Review').length;
+      return h('div', { class: 'dv-block' }, h('h3', {}, `${title} · ${approved} of ${list.length} approved${waiting ? ' · ' + waiting + ' with the client' : ''}`),
+        h('div', { class: 'dv-mini' }, list.map((r, i) => { const rv = (d.reviews || {})[r.id] || {}, last = (rv.history || []).slice(-1)[0];
+          return h('div', { class: 'dv-mini-row' }, h('b', {}, r.title || `Item ${i + 1}`), h('span', { class: 'pill' + (r.stage === 'Approved' ? ' ok' : r.stage === 'Review' ? ' warn' : '') }, r.stage),
+            r.due && r.stage !== 'Approved' ? h('span', { class: 'small dim' }, (k === 'signoffs' ? 'Needed by ' : 'Due ') + r.due) : null,
+            h('span', { class: 'small' + ((rv.used || 0) > rounds ? ' bad-text' : ' dim') }, `Rounds ${rv.used || 0} of ${rounds}${(rv.used || 0) > rounds ? ' – extra, to charge' : ''}`),
+            last ? h('div', { class: 'small dim', style: { flexBasis: '100%' } }, `${new Date(last.at).toLocaleDateString('en-ZA')} · ${last.name || 'Client'} ${last.action === 'approve' ? 'approved it' : 'asked for changes'}${last.note ? ': "' + last.note + '"' : ''}`) : null); })));
+    };
+    const card = h('div', { class: 'card' }, h('div', { class: 'spread' }, h('h2', {}, 'Client approvals'), h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#/broadcasts' }, 'Broadcast board'), h('a', { class: 'btn sm', href: '#/deliverables' }, 'Deliverables'))),
+      ready,
+      h('p', { class: 'dim small', style: { marginTop: 0 } }, `Move an item to Review and the client gets an email to approve it on their client page. ${rounds} round${rounds === 1 ? '' : 's'} of changes included each.`),
+      block('signoffs', 'Before the broadcast (client sign-off)', 'Client sign-off'), block('deliverables', 'After the broadcast (deliverables)', 'Deliverables'));
     const box = h('div', {}, card, inner);
     box.repaint = () => { if (inner && inner.repaint) inner.repaint(); };
     return box;
+  };
+
+  // ---- the Broadcast board (1.64.0): every live production in the column its state puts it in, with what is missing
+  App.pages.broadcasts = () => {
+    const body = h('div', {}, h('div', { class: 'card dim' }, 'Loading…'));
+    const load = async () => {
+      let r; try { r = await api('GET', '/api/broadcasts?' + T()); } catch (e) { body.replaceChildren(h('div', { class: 'card empty' }, e.message)); return; }
+      const fmt = (b) => (b.date ? new Date(b.date + 'T12:00:00').toLocaleDateString('en-ZA', { weekday: 'short', day: 'numeric', month: 'short' }) : 'No date');
+      body.replaceChildren(h('p', { class: 'dim small' }, 'Each production moves by itself: Planning until the client confirms (or signs the quote), Crew & kit until crew is confirmed and the kit list is in, then Tech check until the day, On air on its day(s), Delivered once completed. Each card shows what is still missing.'),
+        board({ columns: r.stages.map((s) => ({ key: s, label: s })), cards: r.list.map((b) => ({ key: b.id, b })), canMove: false, colOf: (x) => x.b.stage,
+          card: (x) => { const b = x.b, miss = b.checks.filter((c) => !c.ok);
+            return h('a', { href: '#/edit/production/' + b.id, class: 'kb-link' }, h('b', {}, b.name), h('div', { class: 'small dim' }, [fmt(b), b.number, b.stream ? 'Live stream' : ''].filter(Boolean).join(' · ')),
+              b.stage === 'Delivered' ? (b.delivered ? h('div', { class: 'kb-ticks' }, h('span', { class: 'kb-tick' + (b.delivered.approved === b.delivered.total ? ' ok' : '') }, `Deliverables ${b.delivered.approved} of ${b.delivered.total} approved`)) : null)
+                : miss.length ? h('div', { class: 'kb-miss' }, miss.map((c) => h('div', {}, '✕ ' + c.need))) : h('div', { class: 'kb-ticks' }, h('span', { class: 'kb-tick ok' }, '✓ Ready for the day')),
+              h('div', { class: 'kb-ticks' }, b.checks.filter((c) => c.ok).map((c) => h('span', { class: 'kb-tick ok' }, '✓ ' + c.label)))); } }));
+    };
+    load();
+    return { el: h('div', {}, pageHead('Broadcast board', h('a', { class: 'btn', href: '#/list/production' }, 'As a list')), body),
+      onMessage: (m) => { if (m.type === 'doc' && m.doc.type === 'production') { clearTimeout(body.t); body.t = setTimeout(load, 800); } } };
   };
 
   // ---- "Needs you" on the Dashboard
@@ -113,12 +151,12 @@
     const page = home0();
     if (!App.can('edit') || App.cfg.bridge || !App.team) return page;
     const card = h('div', { class: 'card needs', hidden: true });
-    const ICON = { booking: '✉', quote: '✍', invoice: 'R', changes: '↺', due: '⏱' };
+    const ICON = { booking: '✉', quote: '✍', invoice: 'R', changes: '↺', due: '⏱', live: '●' };
     const load = async () => {
       let r; try { r = await api('GET', '/api/needs?' + T()); } catch { return; }
       card.hidden = !r.items.length;
       card.replaceChildren(h('div', { class: 'spread' }, h('h2', {}, 'Needs you', h('span', { class: 'kb-n', style: { marginLeft: '8px' } }, String(r.total))),
-        h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#/requests' }, 'Requests board'), h('a', { class: 'btn sm', href: '#/deliverables' }, 'Deliverables'))),
+        h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#/requests' }, 'Requests board'), h('a', { class: 'btn sm', href: '#/broadcasts' }, 'Broadcast board'), h('a', { class: 'btn sm', href: '#/deliverables' }, 'Deliverables'))),
         h('div', { class: 'needs-list' }, r.items.map((x) => h('div', { class: 'needs-row ' + x.kind }, h('span', { class: 'needs-ico', 'aria-hidden': 'true' }, ICON[x.kind] || '•'),
           h('a', { href: x.link, class: 'grow' }, h('b', {}, x.title), h('div', { class: 'small dim' }, x.sub)),
           x.remind ? h('button', { class: 'sm', onclick: async (e) => { e.target.disabled = true; try { const s = await api('POST', `/api/invoices/${encodeURIComponent(x.remind)}/remind?${T()}`); toast('Reminder sent to ' + s.to); load(); } catch (err) { oops(err); e.target.disabled = false; } } }, 'Send reminder')

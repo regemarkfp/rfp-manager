@@ -696,29 +696,33 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
       try { await payGo(x.pay, { email }); } catch (e) { say(e.message); btn.disabled = false; }
     };
     // 1.63.0: the deliverables – each one's step, and the ones ready to review: watch, approve or ask for changes
-    const STEPS = ['Script', 'Film', 'Edit', 'Review', 'Approved'];
-    const reviewBox = (c) => {
-      const dv = c.deliverables;
+    // 1.64.0: the same for what the client signs off before a live broadcast (which = 'signoffs', id #signoff)
+    const reviewBox = (c, which = 'deliverables') => {
+      const dv = c[which], sign = which === 'signoffs', anchor = sign ? 'signoff' : 'review';
       if (!dv || !dv.list.length) return null;
-      const reload = () => get('/api/client/' + encodeURIComponent(key)).then((n) => { const s = box.querySelector('#review'); if (s) s.replaceWith(reviewBox(n)); }).catch(() => {});
+      const STEPS = dv.steps || ['Script', 'Film', 'Edit', 'Review', 'Approved'];
+      const reload = () => get('/api/client/' + encodeURIComponent(key)).then((n) => { const s = box.querySelector('#' + anchor); if (s) s.replaceWith(reviewBox(n, which) || ''); }).catch(() => {});
       const row = (r) => {
         const extra = r.used >= dv.rounds, form = el('div', { class: 'dv-form', hidden: true });
         const note = el('textarea', { rows: 3, maxlength: 2000, placeholder: 'What should change? Times help: "0:42 – shorter intro"', 'aria-label': 'What should change' });
         const name = el('input', { placeholder: 'Your name', maxlength: 80, 'aria-label': 'Your name' });
         const send = async (action, btn) => { btn.disabled = true; try { const x = await post(`/api/client/${encodeURIComponent(key)}/review/${encodeURIComponent(r.id)}`, { action, note: note.value, name: name.value }); say(action === 'approve' ? 'Approved – thank you!' : x.extra ? 'Sent. This is an extra round of changes: we will let you know the cost.' : 'Sent. We are on it.'); reload(); } catch (e) { say(e.message); btn.disabled = false; } };
-        form.append(extra ? el('p', { class: 'dv-warn' }, `The ${dv.rounds} round${dv.rounds === 1 ? '' : 's'} of changes included for each video ${dv.rounds === 1 ? 'is' : 'are'} used. More changes are an extra round, which we charge.`) : null,
+        form.append(extra ? el('p', { class: 'dv-warn' }, `The ${dv.rounds} round${dv.rounds === 1 ? '' : 's'} of changes included for each ${dv.one || 'video'} ${dv.rounds === 1 ? 'is' : 'are'} used. More changes are an extra round, which we charge.`) : null,
           note, name, el('div', { class: 'dv-acts' }, el('button', { class: 'primary', onclick: (e) => { if (!note.value.trim()) { note.focus(); return; } send('changes', e.target); } }, 'Send the changes'), el('button', { onclick: () => { form.hidden = true; } }, 'Cancel')));
         const at = STEPS.indexOf(r.stage);
         return el('div', { class: 'dv-row' + (r.review ? ' ready' : '') },
-          el('div', { class: 'dv-top' }, el('span', { class: 'dv-n' }, String(r.n)), el('div', { class: 'what' }, el('b', {}, r.title), el('span', { class: 'sub' }, [r.due && r.stage !== 'Approved' ? 'Due ' + r.due : '', `Changes used: ${r.used} of ${dv.rounds}`].filter(Boolean).join(' · '))),
-            r.link ? el('a', { class: 'dl', href: r.link, target: '_blank', rel: 'noopener' }, '▶ Watch') : null),
+          el('div', { class: 'dv-top' }, el('span', { class: 'dv-n' }, String(r.n)), el('div', { class: 'what' }, el('b', {}, r.title), el('span', { class: 'sub' }, [r.due && r.stage !== 'Approved' ? (sign ? 'Needed by ' : 'Due ') + r.due : '', `Changes used: ${r.used} of ${dv.rounds}`].filter(Boolean).join(' · '))),
+            r.link ? el('a', { class: 'dl', href: r.link, target: '_blank', rel: 'noopener' }, sign ? 'Open ↗' : '▶ Watch') : null),
           el('div', { class: 'dv-steps', 'aria-label': 'Step: ' + r.stage }, STEPS.map((s, i) => el('span', { class: i < at ? 'done' : i === at ? 'on' : '' }, s))),
-          r.review ? el('div', { class: 'dv-acts' }, el('button', { class: 'primary', onclick: async (e) => { if (await ask({ title: 'Approve ' + r.title + '?', text: 'We finish it as it is and deliver it.', ok: 'Approve' })) send('approve', e.target); } }, '✓ Approve'),
+          r.review ? el('div', { class: 'dv-acts' }, el('button', { class: 'primary', onclick: async (e) => { if (await ask({ title: 'Approve ' + r.title + '?', text: sign ? 'We use it as it is on the day.' : 'We finish it as it is and deliver it.', ok: 'Approve' })) send('approve', e.target); } }, '✓ Approve'),
             el('button', { onclick: () => { form.hidden = false; note.focus(); } }, 'Ask for changes')) : null,
           r.review ? form : null,
           r.history.length ? el('div', { class: 'dv-hist' }, r.history.slice().reverse().map((h) => el('div', {}, `${new Date(h.at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short' })} · ${h.name || 'You'} ${h.action === 'approve' ? 'approved it' : 'asked for changes' + (h.extra ? ' (extra round)' : '')}${h.note ? ': "' + h.note + '"' : ''}`))) : null);
       };
-      return el('div', { id: 'review' }, section(`Your videos · ${dv.approved} of ${dv.total} approved`, el('div', { class: 'dv-list' }, el('p', { class: 'sub' }, `${dv.list.filter((r) => r.review).length ? 'Ready for you: watch, then approve or ask for changes. ' : ''}Each video includes ${dv.rounds} round${dv.rounds === 1 ? '' : 's'} of changes.`), dv.list.map(row))));
+      const waiting = dv.list.filter((r) => r.review).length;
+      return el('div', { id: anchor }, section(sign ? `Before the broadcast: your approval · ${dv.approved} of ${dv.total} approved` : `Your videos · ${dv.approved} of ${dv.total} approved`, el('div', { class: 'dv-list' },
+        el('p', { class: 'sub' }, sign ? `${waiting ? 'Ready for you: have a look, then approve or ask for changes. ' : ''}We need your OK on these before the day. Each includes ${dv.rounds} round${dv.rounds === 1 ? '' : 's'} of changes.`
+          : `${waiting ? 'Ready for you: watch, then approve or ask for changes. ' : ''}Each video includes ${dv.rounds} round${dv.rounds === 1 ? '' : 's'} of changes.`), dv.list.map(row))));
     };
     get('/api/client/' + encodeURIComponent(key)).then((c) => {
       document.title = `${c.name} – ${c.company}`;
@@ -727,7 +731,7 @@ try { const t = new URLSearchParams(location.search).get('ticket'); if (/^tk_/.t
         c.description ? el('div', { class: 'desc-box' }, c.description) : null,
         c.rider ? el('div', { class: 'push-inline' }, el('span', {}, el('b', {}, 'Tech rider: '), c.rider.progress.total ? `${c.rider.progress.ok} of ${c.rider.progress.total} items sorted${c.rider.progress.issues ? `, ${c.rider.progress.issues} problem${c.rider.progress.issues === 1 ? '' : 's'}` : ''}. ` : '', 'What we bring and what we need from you.'), el('a', { href: c.rider.url, 'data-nav': '' }, el('button', { class: 'primary' }, c.rider.progress.total ? 'Open and answer' : 'Open'))) : null,
         el('div', { class: 'dls' }, el('a', { class: 'dl', href: c.callsheet, target: '_blank', rel: 'noopener' }, 'Call sheet (PDF)'), c.report ? el('a', { class: 'dl', href: c.report, target: '_blank', rel: 'noopener' }, 'Production report (PDF)') : null, c.watch ? el('a', { class: 'dl primary', href: c.watch }, '● Live stream') : null),
-        reviewBox(c),
+        reviewBox(c, 'signoffs'), reviewBox(c),
         c.matches.length ? section('Matches', el('div', { class: 'up-list' }, c.matches.map((m) => el('a', { class: 'up-row', href: '/match/' + m.id }, el('div', { class: 'what' }, el('b', {}, m.name), el('span', { class: 'sub' }, [m.date, m.status].filter(Boolean).join(' · '))))))) : null,
         c.videos.length ? section('Recordings', el('div', { class: 'up-list' }, c.videos.map((v) => el('a', { class: 'up-row', href: v.url }, el('div', { class: 'what' }, el('b', {}, new Date(v.start).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })), el('span', { class: 'sub' }, dur(v.duration))), el('span', { class: 'go' }, '▶'))))) : null,
         c.invoices.length ? section('Quotes & invoices', el('div', { class: 'up-list' }, c.invoices.map((x) => el('div', { class: 'up-row' + (want === x.number && x.pay ? ' hl' : '') },
