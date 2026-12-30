@@ -33,6 +33,12 @@ live scoring to each sport's federation rules, CasparCG graphics, advertising, a
 
 ## What's new
 
+### 1.65.0
+
+- **One Booking requests page.** The board from 1.63.0 is now simply "Booking requests" in the menu (with the count of waiting requests), with a search box and "+ New booking request"; the separate list is gone (old links open the board).
+- **Productions in three tabs: Upcoming, Completed and Cancelled**, each with its count. Upcoming shows the soonest first; Completed and Cancelled the newest first.
+- Tests: the advert playout test no longer fails now and then when the computer is busy (it checked the clip's volume a moment too early).
+
 ### 1.64.0
 
 The same workflow for live broadcasts:

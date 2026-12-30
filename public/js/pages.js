@@ -268,6 +268,11 @@
     const cols = e.cols.map((k) => fields.find((f) => f.k === k)).filter(Boolean);
     const dateF = cols.find((f) => f.t === 'date') || fields.find((f) => f.t === 'date' && !f.hidden);
     const body = h('div', {}), filterRow = h('div', { class: 'row list-filters' });
+    // 1.65.0: productions in three tabs – Upcoming (soonest first), Completed and Cancelled (newest first)
+    const PHASES = [['upcoming', 'Upcoming'], ['completed', 'Completed'], ['cancelled', 'Cancelled']];
+    const phaseOf = (d) => (d.data.status === 'Completed' ? 'completed' : d.data.status === 'Cancelled' ? 'cancelled' : 'upcoming');
+    if (type === 'production' && !st.phase) st.phase = 'upcoming';
+    const phaseTabs = h('div', { class: 'tabs', role: 'tablist', style: type === 'production' ? {} : { display: 'none' } });
     const bar = makeBulkBar(type, { picked, shown: () => shown, after: () => paint() });
     const paintFilters = (all, fl) => {
       const anyArchived = all.some((d) => d.data.archived);
@@ -287,7 +292,10 @@
       const all = App.sorted(type);
       const fl = filterFieldsOf(type, all);
       const words = st.q.toLowerCase().split(/\s+/).filter(Boolean);
+      if (type === 'production') phaseTabs.replaceChildren(...PHASES.map(([k, l]) => h('button', { class: k === st.phase ? 'on' : '', role: 'tab', 'aria-selected': String(k === st.phase), onclick: () => { st.phase = k; paint(); } },
+        l, h('span', { class: 'tab-n' }, String(all.filter((d) => phaseOf(d) === k).length)))));
       const docs = all.filter((d) => {
+        if (type === 'production' && phaseOf(d) !== st.phase) return false;
         if (st.archived === 'active' && d.data.archived) return false;
         if (st.archived === 'only' && !d.data.archived) return false;
         if (st.team) { const q = App.get(st.team); if (!q || !(q.players || []).some((r) => r && r.player === d.id)) return false; }
@@ -300,7 +308,7 @@
       if (sf) docs.sort((a, b) => { const x = sortKey(sf, a.data[sf.k]), y = sortKey(sf, b.data[sf.k]); if (x === y) return 0; if (x === null) return 1; if (y === null) return -1; return (x < y ? -1 : 1) * st.dir; });
       else if (st.order === 'new' || st.order === 'changed') { const t = (d) => (st.order === 'new' ? d.data.addedAt || d.updatedAt || 0 : d.updatedAt || 0); docs.sort((a, b) => t(b) - t(a)); }
       else {
-        if (type === 'production') docs.sort((a, b) => String(b.data.date || '').localeCompare(String(a.data.date || '')));
+        if (type === 'production') docs.sort((a, b) => (st.phase === 'upcoming' ? String(a.data.date || '9999').localeCompare(String(b.data.date || '9999')) : String(b.data.date || '').localeCompare(String(a.data.date || ''))));
         docs.sort((a, b) => (a.data.archived ? 1 : 0) - (b.data.archived ? 1 : 0));                   // archived last, greyed out
       }
       shown = docs;
@@ -318,6 +326,7 @@
             h('tbody', {}, docs.map((d) => h('tr', { class: 'click' + (picked.has(d.id) ? ' picked' : ''), tabindex: '0', style: d.data.archived ? { opacity: '.45' } : {}, onclick: () => { location.hash = `#/edit/${type}/${d.id}`; }, onkeydown: (ev) => { if (ev.key === 'Enter') location.hash = `#/edit/${type}/${d.id}`; } },
               multi ? tick(d) : null, cols.map((f) => h('td', { class: f.t === 'money' || f.t === 'number' ? 'r num' : '' }, cell(type, f, d.data[f.k], d.data))))))))
           : filtered ? h('div', { class: 'card empty' }, 'Nothing matches the search and filters. ', h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); st.q = ''; st.f = {}; st.archived = ''; st.from = ''; st.to = ''; route(); } }, 'Clear them'))
+            : type === 'production' && all.length ? h('div', { class: 'card empty' }, `No ${PHASES.find((x) => x[0] === st.phase)[1].toLowerCase()} productions.`)
             : h('div', { class: 'card empty big-empty' }, h('div', { class: 'em-title' }, `No ${e.plural.toLowerCase()} yet`), window.RFPHelp && RFPHelp.hint('#/list/' + type) ? h('p', { class: 'dim' }, RFPHelp.hint('#/list/' + type)) : null,
               App.canCreate(type) ? h('a', { class: 'btn primary', href: `#/edit/${type}/new` }, '+ Add the first ' + e.label.toLowerCase()) : null),
         type === 'advert' ? adReport() : null);
@@ -329,7 +338,7 @@
       type === 'song' && App.canEdit('song') ? h('button', { title: 'SongSelect lyrics (.txt), SongSelect .usr and ChordPro files', onclick: () => App.importSongs() }, 'Import song files…') : null,
       (type === 'song' || type === 'service') && (App.gfx || App.machine.outputKey) && App.can('score') ? h('a', { class: 'btn', href: '/live/worship.html' }, 'Worship control ↗') : null,
       !App.editable(type) && App.can('edit') ? h('a', { class: 'btn', href: App.onlineUrl(`#/list/${type}`), target: '_blank', rel: 'noopener', title: 'Records are managed on the website' }, 'Manage on the website ↗') : null,
-      App.canCreate(type) ? h('a', { class: 'btn primary', href: `#/edit/${type}/new` }, '+ New ' + e.label.toLowerCase()) : null), filterRow, bar, body);
+      App.canCreate(type) ? h('a', { class: 'btn primary', href: `#/edit/${type}/new` }, '+ New ' + e.label.toLowerCase()) : null), phaseTabs, filterRow, bar, body);
     return { el, keepScroll: true, onMessage: UI.debounce((m) => { if (m.type === 'doc') paint(); }, 200) };
   };
 

@@ -50,9 +50,8 @@ One Node.js app (no framework, no build step) that runs in two modes:
 10. No home street address in public data (SEO, Trust centre).
 
 ## Working
-- Run the tests with `npm test`; it takes about 3 minutes. Known flakes that pass when run alone:
-  - "adverts: run dates…" in scorerpads;
-  - sync "a new production PC links … images included".
+- Run the tests with `npm test`; it takes about 3 minutes. A known flake that passes when run alone: sync "a new
+  production PC links … images included". ("adverts: run dates…" was fixed in 1.65.0: it now waits for the clip volume.)
 - Screenshots and checks: the Playwright scripts in the migration kit's `tools/` boot a test server
   (`tests/helpers.js`) and shoot pages.
   - `phonescan.js` checks every page at 390×844 for anything sticking out sideways.

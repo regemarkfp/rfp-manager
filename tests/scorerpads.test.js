@@ -79,7 +79,8 @@ test('adverts: run dates, plays per day, position and real air time in the log',
   const d = payload(await until(() => cg.got.find((l) => / ADD 1 "rfp\/advert"/.test(l)), 3000, 'image advert'));
   assert.deepEqual([d.layout, d.x, d.y, d.w, d.h, d.fit, d.trans], ['custom', '70', '5', '25', '15', 'contain', 'left']);
   await until(() => cg.got.some((l) => /^PLAY 2-55 "ADS\/TVC" LOOP MIX \d+/.test(l)), 4000, 'clip on its own channel and layer');
-  assert.ok(cg.got.some((l) => /^MIXER 2-55 VOLUME 0\.5/.test(l)), cg.got.filter((l) => l.startsWith('MIXER')).join(' | '));
+  // 1.65.0: the volume is sent right after the PLAY, so wait for it (it came too late when the computer was busy)
+  await until(() => cg.got.some((l) => /^MIXER 2-55 VOLUME 0\.5/.test(l)), 4000, 'clip volume 50%');
   await until(() => cg.got.includes('STOP 2-55'), 4000, 'end of playlist');
   const entries = (await app.store.list(team, 'adlog')).flatMap((x) => x.data.entries);
   assert.deepEqual(entries.map((e) => e.name), ['Corner board', 'TVC']);              // the expired advert is skipped

@@ -1,7 +1,7 @@
 /* The agency workflow (1.63.0), from a lead to an approved video:
  *   · "Needs you" on the Dashboard: new requests, quotes not signed, late invoices (Send reminder), changes the client
  *     asked for and deliverables due (lib/needs.js)
- *   · #/requests – the booking requests as a board: New → Given to a producer → Accepted → Quoted → Booked, with the
+ *   · #/requests – the booking requests as a board (1.65.0: the only Booking requests page; #/list/booking opens it): New → Given to a producer → Accepted → Quoted → Booked, with the
  *     client's steps on each card (the form, the quote, the deposit)
  *   · #/deliverables – every production's deliverables as a board: Script → Film → Edit → Review → Approved
  *   · on a production: its deliverables with the client's answers and the rounds of changes used
@@ -36,9 +36,11 @@
   const CLOSED = ['Declined by producer', 'Not going ahead'];
   App.pages.requests = () => {
     const body = h('div', {});
-    let showClosed = false;
+    let showClosed = false, q = '';
     const paint = () => {
-      const all = App.list('booking').sort((a, b) => String(b.data.received || '').localeCompare(String(a.data.received || '')));
+      const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const all = App.list('booking').filter((b) => { const s = JSON.stringify(b.data).toLowerCase(); return words.every((w) => s.includes(w)); })
+        .sort((a, b) => String(b.data.received || '').localeCompare(String(a.data.received || '')));
       const cols = REQ.map(([key, label, color]) => ({ key, label, color })).concat(showClosed ? [{ key: 'closed', label: 'Not going ahead', color: '#777' }] : []);
       const cards = all.filter((b) => showClosed || !CLOSED.includes(b.data.status)).map((b) => ({ key: b.id, doc: b }));
       const tick = (ok, label) => h('span', { class: 'kb-tick' + (ok ? ' ok' : '') }, (ok ? '✓ ' : '○ ') + label);
@@ -54,9 +56,14 @@
           move: async (x, to) => { try { await App.save('booking', x.doc.id, { ...x.doc.data, status: to === 'closed' ? 'Not going ahead' : to }); toast(`${x.doc.data.name}: ${to === 'closed' ? 'not going ahead' : REQ.find((r) => r[0] === to)[1]}`); paint(); } catch (e) { oops(e); paint(); } } }));
     };
     paint();
-    return { el: h('div', {}, pageHead('Requests board', h('label', { class: 'row small', style: { gap: '6px' } }, h('input', { type: 'checkbox', onchange: (e) => { showClosed = e.target.checked; paint(); } }), 'Show the ones not going ahead'),
-      h('a', { class: 'btn', href: '#/list/booking' }, 'As a list')), body), onMessage: (m) => { if (m.type === 'doc' && m.doc.type === 'booking') paint(); } };
+    return { el: h('div', {}, pageHead('Booking requests', h('input', { type: 'search', placeholder: 'Search…', 'aria-label': 'Search', style: { width: '200px' }, oninput: UI.debounce((e) => { q = e.target.value; paint(); }, 150) }),
+      h('label', { class: 'row small', style: { gap: '6px' } }, h('input', { type: 'checkbox', onchange: (e) => { showClosed = e.target.checked; paint(); } }), 'Show the ones not going ahead'),
+      App.canCreate && App.canCreate('booking') ? h('a', { class: 'btn primary', href: '#/edit/booking/new' }, '+ New booking request') : null), body), onMessage: (m) => { if (m.type === 'doc' && m.doc.type === 'booking') paint(); } };
   };
+
+  // 1.65.0: one Booking requests page – the old list address opens the board
+  const list0 = App.pages.list;
+  App.pages.list = (type, ...rest) => { if (type !== 'booking') return list0(type, ...rest); location.replace('#/requests'); return { el: h('div', {}) }; };
 
   // ---- the deliverables board
   App.pages.deliverables = () => {
@@ -156,7 +163,7 @@
       let r; try { r = await api('GET', '/api/needs?' + T()); } catch { return; }
       card.hidden = !r.items.length;
       card.replaceChildren(h('div', { class: 'spread' }, h('h2', {}, 'Needs you', h('span', { class: 'kb-n', style: { marginLeft: '8px' } }, String(r.total))),
-        h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#/requests' }, 'Requests board'), h('a', { class: 'btn sm', href: '#/broadcasts' }, 'Broadcast board'), h('a', { class: 'btn sm', href: '#/deliverables' }, 'Deliverables'))),
+        h('div', { class: 'row' }, h('a', { class: 'btn sm', href: '#/requests' }, 'Booking requests'), h('a', { class: 'btn sm', href: '#/broadcasts' }, 'Broadcast board'), h('a', { class: 'btn sm', href: '#/deliverables' }, 'Deliverables'))),
         h('div', { class: 'needs-list' }, r.items.map((x) => h('div', { class: 'needs-row ' + x.kind }, h('span', { class: 'needs-ico', 'aria-hidden': 'true' }, ICON[x.kind] || '•'),
           h('a', { href: x.link, class: 'grow' }, h('b', {}, x.title), h('div', { class: 'small dim' }, x.sub)),
           x.remind ? h('button', { class: 'sm', onclick: async (e) => { e.target.disabled = true; try { const s = await api('POST', `/api/invoices/${encodeURIComponent(x.remind)}/remind?${T()}`); toast('Reminder sent to ' + s.to); load(); } catch (err) { oops(err); e.target.disabled = false; } } }, 'Send reminder')
